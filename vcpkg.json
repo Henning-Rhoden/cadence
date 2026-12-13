@@ -1,0 +1,10 @@
+{
+  "name": "cadence",
+  "version": "0.6.0",
+  "description": "Cadence audio player (non-Qt dependencies; install Qt 6.8 separately)",
+  "dependencies": [
+    "ffmpeg",
+    "taglib",
+    "sqlite3"
+  ]
+}

@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  build-test:
+    name: Build & tests (Release, warnings as errors)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config \
+            libavformat-dev libavcodec-dev libswresample-dev libavutil-dev \
+            libtag1-dev libsqlite3-dev libgl-dev libegl-dev libxkbcommon-dev \
+            clang-format clang-tidy
+
+      - name: Install Qt 6.8
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.2'
+          cache: true
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCADENCE_WARNINGS_AS_ERRORS=ON
+
+      - name: Build
+        run: cmake --build build -j"$(nproc)"
+
+      - name: Tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: QML smoke test (offscreen)
+        run: |
+          mkdir -p /tmp/cadence-data /tmp/cadence-config
+          XDG_DATA_HOME=/tmp/cadence-data XDG_CONFIG_HOME=/tmp/cadence-config \
+          QT_QPA_PLATFORM=offscreen ./build/src/app/cadence &
+          pid=$!
+          sleep 4
+          if ! kill -0 "$pid" 2>/dev/null; then
+            echo "cadence exited during smoke test"
+            wait "$pid" || true
+            exit 1
+          fi
+          kill "$pid"
+          wait "$pid" || true
+
+      - name: clang-format
+        run: git ls-files '*.cpp' '*.hpp' | xargs clang-format --dry-run --Werror
+
+      - name: clang-tidy
+        # The build itself may use GCC; its compile database contains a GCC-only
+        # warning switch. Let clang-tidy ignore that switch, but still report findings.
+        run: run-clang-tidy -p build -j"$(nproc)" -extra-arg=-Wno-unknown-warning-option 'src/(core|app)/.*\.cpp'
+
+  sanitizers:
+    name: ASan + UBSan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config \
+            libavformat-dev libavcodec-dev libswresample-dev libavutil-dev \
+            libtag1-dev libsqlite3-dev
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCADENCE_BUILD_APP=OFF
+          -DCADENCE_ENABLE_SANITIZERS=ON
+
+      - name: Build
+        run: cmake --build build -j"$(nproc)"
+
+      - name: Tests
+        env:
+          ASAN_OPTIONS: detect_leaks=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: ctest --test-dir build --output-on-failure
+
+  tsan:
+    name: ThreadSanitizer
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config \
+            libavformat-dev libavcodec-dev libswresample-dev libavutil-dev \
+            libtag1-dev libsqlite3-dev clang
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_CXX_COMPILER=clang++
+          -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          -DCADENCE_BUILD_APP=OFF
+          -DCADENCE_ENABLE_TSAN=ON
+
+      - name: Build
+        run: cmake --build build -j"$(nproc)"
+
+      - name: Tests
+        env:
+          # Qt/FFmpeg allocate and join threads outside our control; only our own races matter.
+          TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
+        run: ctest --test-dir build --output-on-failure
+

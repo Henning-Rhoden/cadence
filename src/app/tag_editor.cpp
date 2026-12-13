@@ -1,0 +1,227 @@
+#include "tag_editor.hpp"
+
+#include "logging.hpp"
+
+#include <QMetaObject>
+#include <QtConcurrent>
+
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <optional>
+#include <utility>
+
+namespace fs = std::filesystem;
+
+namespace cadence {
+
+namespace {
+
+template <typename T>
+void mergeField(std::optional<T>& acc, const T& value, bool& first) {
+    if (first) {
+        acc = value;
+        first = false;
+    } else if (acc && *acc != value) {
+        acc.reset(); // mixed
+    }
+}
+
+QString tagErrorText(TagWriteErrorCode code, const std::string& detail) {
+    QString where = QString::fromStdString(detail);
+    switch (code) {
+    case TagWriteErrorCode::NotFound:
+        return TagEditor::tr("Datei nicht gefunden: %1").arg(where);
+    case TagWriteErrorCode::OpenFailed:
+        return TagEditor::tr("Datei kann nicht geöffnet werden: %1").arg(where);
+    case TagWriteErrorCode::CoverFailed:
+        return TagEditor::tr("Cover konnte nicht geschrieben werden: %1").arg(where);
+    case TagWriteErrorCode::SaveFailed:
+        return TagEditor::tr("Speichern fehlgeschlagen: %1").arg(where);
+    }
+    return where;
+}
+
+/// Builds the field set from the QML map. Missing or null values mean "leave unchanged".
+TagEditFields fieldsFromMap(const QVariantMap& fields, const QString& coverPath, bool coverRemove) {
+    TagEditFields edit;
+    auto takeStr = [&](const char* key, std::optional<std::string>& target) {
+        const auto name = QString::fromUtf8(key);
+        if (!fields.contains(name))
+            return;
+        const QVariant v = fields.value(name);
+        if (!v.isValid() || v.isNull())
+            return;
+        target = v.toString().toStdString();
+    };
+    auto takeInt = [&](const char* key, std::optional<int>& target) {
+        const auto name = QString::fromUtf8(key);
+        if (!fields.contains(name))
+            return;
+        const QVariant v = fields.value(name);
+        if (!v.isValid() || v.isNull())
+            return;
+        target = v.toInt();
+    };
+    takeStr("title", edit.title);
+    takeStr("artist", edit.artist);
+    takeStr("album", edit.album);
+    takeStr("albumArtist", edit.albumArtist);
+    takeStr("genre", edit.genre);
+    takeStr("comment", edit.comment);
+    takeInt("year", edit.year);
+    takeInt("track", edit.track);
+    takeInt("disc", edit.disc);
+
+    if (coverRemove) {
+        edit.coverAction = TagEditFields::CoverAction::Remove;
+    } else if (!coverPath.isEmpty()) {
+        const fs::path img(coverPath.toStdString());
+        std::error_code ec;
+        if (!fs::is_regular_file(img, ec))
+            return edit; // reported by the caller before the batch starts
+        std::ifstream in(img, std::ios::binary);
+        if (!in)
+            return edit;
+        edit.coverBytes.assign(std::istreambuf_iterator<char>(in), {});
+        const auto ext = img.extension().string();
+        edit.coverMime = (ext == ".png" || ext == ".PNG") ? "image/png" : "image/jpeg";
+        edit.coverAction = TagEditFields::CoverAction::Replace;
+    }
+    return edit;
+}
+
+} // namespace
+
+TagEditor::TagEditor(QObject* parent) : QObject(parent) {
+    connect(&loadWatcher_, &QFutureWatcher<QVariantMap>::finished, this, &TagEditor::onLoadFinished);
+    connect(&saveWatcher_, &QFutureWatcher<SaveResult>::finished, this, &TagEditor::onSaveFinished);
+}
+
+TagEditor::~TagEditor() {
+    // A running batch must not outlive the object: workers post progress into `this`.
+    loadWatcher_.waitForFinished();
+    saveWatcher_.waitForFinished();
+}
+
+void TagEditor::setBusy(bool busy) {
+    if (busy_ == busy)
+        return;
+    busy_ = busy;
+    emit busyChanged();
+}
+
+void TagEditor::loadFields(const QStringList& paths) {
+    if (paths.isEmpty()) {
+        emit fieldsLoaded({});
+        return;
+    }
+    if (busy_) {
+        // Never leave a freshly opened dialog on "Lade …" forever.
+        emit fieldsLoaded({});
+        return;
+    }
+    setBusy(true);
+    loadWatcher_.setFuture(QtConcurrent::run([paths] { return loadFieldsSync(paths); }));
+}
+
+void TagEditor::saveFields(const QStringList& paths, const QVariantMap& fields, const QString& coverPath,
+                           bool coverRemove) {
+    if (busy_) {
+        emit saveFinished(false, 0, tr("Eine Tag-Aktion läuft bereits"));
+        return;
+    }
+    if (paths.isEmpty()) {
+        emit saveFinished(false, 0, tr("Keine Dateien ausgewählt"));
+        return;
+    }
+    if (!coverPath.isEmpty() && !std::filesystem::is_regular_file(coverPath.toStdString())) {
+        emit saveFinished(false, 0, tr("Cover-Datei nicht gefunden"));
+        return;
+    }
+    setBusy(true);
+    const TagEditFields edit = fieldsFromMap(fields, coverPath, coverRemove);
+    saveWatcher_.setFuture(
+        QtConcurrent::run([paths, edit, this] { return saveFieldsSync(paths, edit, this); }));
+}
+
+void TagEditor::onLoadFinished() {
+    const QVariantMap map = loadWatcher_.result();
+    setBusy(false);
+    emit fieldsLoaded(map);
+}
+
+void TagEditor::onSaveFinished() {
+    SaveResult result = saveWatcher_.result();
+    for (const auto& rec : result.records)
+        emit recordWritten(rec);
+    const bool ok = result.failed == 0;
+    const int written = static_cast<int>(result.records.size());
+    setBusy(false);
+    emit saveFinished(ok, written, result.lastError);
+}
+
+QVariantMap TagEditor::loadFieldsSync(const QStringList& paths) {
+    std::optional<std::string> title, artist, album, albumArtist, genre, comment;
+    std::optional<int> year, track, disc;
+    bool fTitle = true, fArtist = true, fAlbum = true, fAlbumArtist = true, fGenre = true;
+    bool fComment = true, fYear = true, fTrack = true, fDisc = true;
+
+    for (const QString& qp : paths) {
+        auto rec = readTrackRecord(qp.toStdString());
+        if (!rec)
+            continue;
+        mergeField(title, rec->title, fTitle);
+        mergeField(artist, rec->artist, fArtist);
+        mergeField(album, rec->album, fAlbum);
+        mergeField(albumArtist, rec->albumArtist, fAlbumArtist);
+        mergeField(genre, rec->genre, fGenre);
+        mergeField(comment, rec->comment, fComment);
+        mergeField(year, rec->year, fYear);
+        mergeField(track, rec->track, fTrack);
+        mergeField(disc, rec->disc, fDisc);
+    }
+
+    QVariantMap out;
+    auto putStr = [&](const char* key, const std::optional<std::string>& v) {
+        out.insert(QString::fromUtf8(key), v ? QVariant(QString::fromStdString(*v)) : QVariant());
+    };
+    auto putInt = [&](const char* key, const std::optional<int>& v) {
+        out.insert(QString::fromUtf8(key), v ? QVariant(*v) : QVariant());
+    };
+    putStr("title", title);
+    putStr("artist", artist);
+    putStr("album", album);
+    putStr("albumArtist", albumArtist);
+    putStr("genre", genre);
+    putStr("comment", comment);
+    putInt("year", year);
+    putInt("track", track);
+    putInt("disc", disc);
+    out.insert(QStringLiteral("count"), paths.size());
+    return out;
+}
+
+TagEditor::SaveResult TagEditor::saveFieldsSync(const QStringList& paths, const TagEditFields& edit,
+                                                TagEditor* self) {
+    SaveResult result;
+    const int total = static_cast<int>(paths.size());
+    int done = 0;
+    for (const QString& qp : paths) {
+        const auto path = qp.toStdString();
+        auto written = writeTrackTags(path, edit);
+        if (!written) {
+            ++result.failed;
+            result.lastError = tagErrorText(written.error().code, written.error().detail);
+            logf(LogLevel::Warning, "tag write failed for {}: {}", path, result.lastError.toStdString());
+        } else if (auto rec = readTrackRecord(path)) {
+            result.records.push_back(std::move(*rec));
+        }
+        ++done;
+        QMetaObject::invokeMethod(
+            self, [self, done, total] { emit self->saveProgress(done, total); }, Qt::QueuedConnection);
+    }
+    return result;
+}
+
+} // namespace cadence

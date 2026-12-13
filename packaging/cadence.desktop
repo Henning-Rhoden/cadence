@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Cadence
+GenericName=Music Player
+Comment=Modern audio player
+Exec=cadence %F
+Icon=cadence
+Terminal=false
+StartupNotify=true
+Categories=AudioVideo;Audio;Player;Qt;
+Keywords=music;audio;player;mp3;flac;ogg;opus;
+MimeType=audio/mpeg;audio/flac;audio/x-wav;audio/aac;audio/ogg;audio/opus;audio/x-vorbis+ogg;audio/mp4;

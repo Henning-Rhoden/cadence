@@ -1,0 +1,291 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+Item {
+    id: root
+    readonly property var scrobbler: Player.scrobbler
+    signal aboutRequested()
+    signal shortcutsRequested()
+
+    component Section: Rectangle {
+        id: section
+        property string title: ""
+        default property alias content: body.data
+        Layout.fillWidth: true
+        implicitHeight: body.implicitHeight + 44
+        radius: Theme.radiusL
+        color: Theme.bg2
+        border.width: 1
+        border.color: Theme.stroke
+        ColumnLayout {
+            id: body
+            anchors.fill: parent
+            anchors.margins: 18
+            spacing: 12
+            Text {
+                text: section.title.toUpperCase()
+                color: Theme.textTertiary
+                font.pixelSize: Theme.fontXS
+                font.letterSpacing: 1.4
+                font.weight: Font.DemiBold
+                font.family: Theme.fontFamily
+            }
+        }
+    }
+
+    component Label: Text {
+        Layout.preferredWidth: 190
+        color: Theme.textSecondary
+        font.pixelSize: Theme.fontS
+        font.family: Theme.fontFamily
+        verticalAlignment: Text.AlignVCenter
+    }
+
+    component Hint: Text {
+        Layout.fillWidth: true
+        wrapMode: Text.WordWrap
+        color: Theme.textTertiary
+        font.pixelSize: Theme.fontXS
+        font.family: Theme.fontFamily
+    }
+
+    Flickable {
+        anchors.fill: parent
+        anchors.margins: Theme.pagePadding
+        contentHeight: settingsColumn.implicitHeight + 20
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+        ColumnLayout {
+            id: settingsColumn
+            width: parent.width
+            spacing: Theme.spacingM
+
+            PageTitle {
+                eyebrow: qsTr("Cadence")
+                title: qsTr("Einstellungen")
+                subtitle: qsTr("Wiedergabe, Darstellung, Bibliothek und Integrationen")
+            }
+
+            Section {
+                title: qsTr("Wiedergabe")
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: qsTr("Ausgabegerät") }
+                    DarkComboBox {
+                        Layout.preferredWidth: 240
+                        values: Player.devices
+                        labels: Player.devices
+                        initialValue: Player.devices.length > 0 ? Player.devices[Player.deviceIndex] : ""
+                        onActivated: Player.deviceIndex = currentIndex
+                    }
+                    Item { Layout.fillWidth: true }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: qsTr("ReplayGain") }
+                    DarkComboBox {
+                        values: ["0", "1", "2"]
+                        labels: [qsTr("Aus"), qsTr("Titel"), qsTr("Album")]
+                        initialValue: String(Player.replayGainMode)
+                        onActivated: Player.replayGainMode = currentIndex
+                    }
+                    Hint { text: qsTr("Vorverstärkung: %1 dB").arg(Player.replayGainPreamp.toFixed(1)) }
+                    AppSlider {
+                        Layout.preferredWidth: 160
+                        value: (Player.replayGainPreamp + 15) / 30
+                        accessibleName: qsTr("ReplayGain-Vorverstärkung")
+                        onMoved: (v) => Player.replayGainPreamp = v * 30 - 15
+                        onCommitted: (v) => Player.replayGainPreamp = v * 30 - 15
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: qsTr("Crossfade") }
+                    AppButton {
+                        text: Player.crossfadeEnabled ? qsTr("An") : qsTr("Aus")
+                        tone: Player.crossfadeEnabled ? 0 : 1
+                        onClicked: Player.crossfadeEnabled = !Player.crossfadeEnabled
+                    }
+                    AppSlider {
+                        Layout.preferredWidth: 160
+                        value: (Player.crossfadeSeconds - 0.5) / 5.5
+                        enabled: Player.crossfadeEnabled
+                        accessibleName: qsTr("Crossfade-Dauer")
+                        onMoved: (v) => Player.crossfadeSeconds = 0.5 + v * 5.5
+                        onCommitted: (v) => Player.crossfadeSeconds = 0.5 + v * 5.5
+                    }
+                    Hint { text: qsTr("%1 s").arg(Player.crossfadeSeconds.toFixed(1)) }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: qsTr("Equalizer") }
+                    AppButton {
+                        text: Player.eqEnabled ? qsTr("Aktiv") : qsTr("Öffnen")
+                        tone: 1
+                        onClicked: equalizer.open()
+                    }
+                    Hint { text: qsTr("10-Band-Equalizer mit Presets; die Einstellung gilt sofort.") }
+                }
+            }
+
+            Section {
+                title: qsTr("Darstellung")
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: qsTr("Theme") }
+                    AppButton { text: qsTr("Dunkel"); tone: Player.theme === 0 ? 0 : 1; onClicked: Player.theme = 0 }
+                    AppButton { text: qsTr("Hell"); tone: Player.theme === 1 ? 0 : 1; onClicked: Player.theme = 1 }
+                    AppButton { text: qsTr("Kontrast"); tone: Player.theme === 2 ? 0 : 1; onClicked: Player.theme = 2 }
+                    Item { Layout.fillWidth: true }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: qsTr("Schriftgröße") }
+                    AppSlider {
+                        Layout.preferredWidth: 220
+                        value: (Player.uiScale - 0.8) / 0.6
+                        accessibleName: qsTr("Schriftgröße")
+                        onMoved: (v) => Player.uiScale = 0.8 + v * 0.6
+                        onCommitted: (v) => Player.uiScale = 0.8 + v * 0.6
+                    }
+                    Hint { text: Math.round(Player.uiScale * 100) + " %" }
+                }
+            }
+
+            Section {
+                title: qsTr("Bibliothek")
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: qsTr("Beim Start abgleichen") }
+                    AppButton {
+                        text: Player.autoScan ? qsTr("An") : qsTr("Aus")
+                        tone: Player.autoScan ? 0 : 1
+                        onClicked: Player.autoScan = !Player.autoScan
+                    }
+                    Hint { text: qsTr("Findet neue und entfernte Dateien beim Programmstart.") }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: qsTr("Ordner") }
+                    Hint { text: Player.library.roots.length === 0 ? qsTr("Noch keine Musikordner")
+                                                                  : Player.library.roots.join("  ·  ") }
+                    AppButton {
+                        text: qsTr("Jetzt einlesen")
+                        icon: "library"
+                        tone: 1
+                        onClicked: Player.rescanLibrary()
+                    }
+                }
+            }
+
+            Section {
+                title: qsTr("Desktop")
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: qsTr("In den Tray schließen") }
+                    AppButton {
+                        text: Player.closeToTray ? qsTr("An") : qsTr("Aus")
+                        tone: Player.closeToTray ? 0 : 1
+                        onClicked: Player.closeToTray = !Player.closeToTray
+                    }
+                    Hint { text: qsTr("Das Fenster wird beim Schließen nur verborgen; Beenden über das Tray-Menü.") }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: qsTr("Benachrichtigungen") }
+                    AppButton {
+                        text: Player.notificationsEnabled ? qsTr("An") : qsTr("Aus")
+                        tone: Player.notificationsEnabled ? 0 : 1
+                        onClicked: Player.notificationsEnabled = !Player.notificationsEnabled
+                    }
+                    Hint { text: qsTr("Trackwechsel als Desktop-Benachrichtigung, wenn verfügbar.") }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: qsTr("Sleep-Timer") }
+                    Repeater {
+                        model: [0, 15, 30, 60, 90]
+                        AppButton {
+                            required property int modelData
+                            text: modelData === 0 ? qsTr("Aus") : qsTr("%1 min").arg(modelData)
+                            tone: Player.sleepMinutes === modelData ? 0 : 1
+                            onClicked: Player.sleepMinutes = modelData
+                        }
+                    }
+                    Hint {
+                        text: Player.sleepMinutes > 0
+                              ? qsTr("Noch %1 min").arg(Math.ceil(Player.sleepRemainingSeconds / 60))
+                              : qsTr("Stoppt die Wiedergabe nach der gewählten Zeit.")
+                    }
+                }
+            }
+
+            Section {
+                title: qsTr("Scrobbling (ListenBrainz)")
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: qsTr("Aktiv") }
+                    AppButton {
+                        text: scrobbler.enabled ? qsTr("An") : qsTr("Aus")
+                        tone: scrobbler.enabled ? 0 : 1
+                        onClicked: scrobbler.enabled = !scrobbler.enabled
+                    }
+                    Hint { text: qsTr("API-Token aus den ListenBrainz-Einstellungen eintragen. Ohne Token bleibt alles offline.") }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: qsTr("Token") }
+                    TextField {
+                        id: tokenField
+                        Layout.fillWidth: true
+                        height: 34
+                        text: scrobbler.token
+                        placeholderText: qsTr("ListenBrainz user token")
+                        echoMode: TextInput.Password
+                        color: Theme.textPrimary
+                        font.pixelSize: Theme.fontS
+                        font.family: Theme.fontFamily
+                        selectByMouse: true
+                        background: Rectangle {
+                            radius: Theme.radiusS
+                            color: Theme.bg3
+                            border.width: 1
+                            border.color: tokenField.activeFocus ? Theme.accent : Theme.stroke
+                        }
+                        onEditingFinished: scrobbler.token = text
+                    }
+                    AppButton {
+                        text: qsTr("Prüfen")
+                        tone: 1
+                        onClicked: {
+                            scrobbler.token = tokenField.text
+                            scrobbler.validateToken()
+                        }
+                    }
+                }
+                Hint { text: scrobbler.status.length > 0 ? scrobbler.status : qsTr("Status: nicht verbunden") }
+            }
+
+            Section {
+                title: qsTr("Über Cadence")
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: qsTr("Version") }
+                    Hint { text: Player.version + "  ·  GPL-3.0  ·  Lokale Wiedergabe" }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: qsTr("Hilfe") }
+                    AppButton { text: qsTr("Tastenkürzel"); tone: 1; onClicked: root.shortcutsRequested() }
+                    AppButton { text: qsTr("Über Cadence"); tone: 1; onClicked: root.aboutRequested() }
+                    Item { Layout.fillWidth: true }
+                }
+            }
+        }
+    }
+
+    EqualizerDialog { id: equalizer }
+}

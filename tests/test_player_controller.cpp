@@ -1,0 +1,200 @@
+#include "player_controller.hpp"
+#include "playlist_model.hpp"
+#include "test_wav.hpp"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QEventLoop>
+#include <QTimer>
+#include <QUrl>
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <random>
+
+using namespace cadence;
+
+namespace {
+QCoreApplication* ensureApp() {
+    if (QCoreApplication::instance())
+        return QCoreApplication::instance();
+    static int argc = 1;
+    static char arg0[] = "cadence_tests";
+    static char* argv[] = {arg0, nullptr};
+    std::random_device rd;
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto dir = QStringLiteral("/tmp/cadence-pc-%1-%2").arg(stamp).arg(rd());
+    QDir().mkpath(dir);
+    qputenv("XDG_DATA_HOME", dir.toUtf8());
+    qputenv("XDG_CONFIG_HOME", dir.toUtf8());
+    QCoreApplication::setOrganizationName(QStringLiteral("CadenceTest"));
+    QCoreApplication::setApplicationName(QStringLiteral("CadenceTests"));
+    return new QCoreApplication(argc, argv);
+}
+
+void waitMs(int ms) {
+    QEventLoop loop;
+    QTimer::singleShot(ms, &loop, &QEventLoop::quit);
+    loop.exec();
+}
+
+TrackRecord wavRec(const std::filesystem::path& path, const char* title) {
+    TrackRecord t;
+    t.path = path.string();
+    t.title = title;
+    t.durationMs = 1000;
+    return t;
+}
+} // namespace
+
+TEST_CASE("PlayerController applyEqPreset refreshes every EQ slider value") {
+    ensureApp();
+    PlayerController p;
+
+    p.applyEqPreset(QStringLiteral("Rock"));
+    REQUIRE(p.eqEnabled());
+    REQUIRE(p.eqPreamp() == Catch::Approx(-1.0));
+    REQUIRE(p.eqBand(0) == Catch::Approx(4.0));
+    REQUIRE(p.eqBand(4) == Catch::Approx(-1.0));
+    REQUIRE(p.eqBand(9) == Catch::Approx(3.0));
+
+    p.applyEqPreset(QStringLiteral("Treble Boost"));
+    REQUIRE(p.eqBand(0) == Catch::Approx(0.0));
+    REQUIRE(p.eqBand(9) == Catch::Approx(6.0));
+
+    p.resetEq();
+    REQUIRE_FALSE(p.eqEnabled());
+    for (int band = 0; band < 10; ++band)
+        REQUIRE(p.eqBand(band) == Catch::Approx(0.0));
+    REQUIRE(p.eqPreamp() == Catch::Approx(0.0));
+}
+
+TEST_CASE("PlayerController formatTime pads minutes and hours") {
+    ensureApp();
+    REQUIRE(PlayerController::formatTime(0) == QStringLiteral("0:00"));
+    REQUIRE(PlayerController::formatTime(-100) == QStringLiteral("0:00"));
+    REQUIRE(PlayerController::formatTime(5000) == QStringLiteral("0:05"));
+    REQUIRE(PlayerController::formatTime(65000) == QStringLiteral("1:05"));
+    REQUIRE(PlayerController::formatTime(3600000) == QStringLiteral("1:00:00"));
+}
+
+TEST_CASE("PlayerController canGoNext and canGoPrevious follow repeat and queue") {
+    ensureApp();
+    PlayerController p;
+    REQUIRE_FALSE(p.canGoNext());
+    REQUIRE_FALSE(p.canGoPrevious());
+
+    const auto a = test::writeSineWav(1);
+    const auto b = test::writeSineWav(1, 880);
+    p.queue().append(wavRec(a, "A"));
+    p.queue().append(wavRec(b, "B"));
+    p.playQueueIndex(0);
+    waitMs(80);
+    REQUIRE(p.hasTrack());
+    REQUIRE(p.canGoNext());
+    REQUIRE_FALSE(p.canGoPrevious()); // under 3 s, no history
+    p.setRepeatMode(1);
+    REQUIRE(p.canGoNext());
+    p.setRepeatMode(2);
+    REQUIRE(p.canGoNext());
+    p.setRepeatMode(0);
+    p.playQueueIndex(1);
+    waitMs(80);
+    REQUIRE_FALSE(p.canGoNext());
+    REQUIRE(p.canGoPrevious());
+    std::filesystem::remove(a);
+    std::filesystem::remove(b);
+}
+
+TEST_CASE("PlayerController imports a CUE sheet as a real playlist") {
+    ensureApp();
+    PlayerController p;
+    const auto a = test::writeSineWav(1);
+    const auto b = test::writeSineWav(1, 880);
+    const auto dir = a.parent_path() / (a.stem().string() + "-cue");
+    std::filesystem::create_directories(dir);
+    const auto cue = dir / "album.cue";
+    {
+        std::ofstream out(cue);
+        out << "TITLE \"Cue Album\"\n"
+            << "FILE \"" << a.string() << "\" WAVE\n"
+            << "  TRACK 01 AUDIO\n"
+            << "    TITLE \"Wrong title\"\n"
+            << "FILE \"" << b.string() << "\" WAVE\n"
+            << "  TRACK 02 AUDIO\n";
+    }
+    p.importPlaylist(QUrl::fromLocalFile(QString::fromStdString(cue.string())));
+    REQUIRE(p.currentPlaylistId() > 0);
+    auto* tracks = qobject_cast<PlaylistTracksModel*>(p.playlistTracksObject());
+    REQUIRE(tracks != nullptr);
+    REQUIRE(tracks->count() == 2);
+    REQUIRE(tracks->playlistId() == p.currentPlaylistId());
+    std::filesystem::remove(a);
+    std::filesystem::remove(b);
+    std::error_code ec;
+    std::filesystem::remove_all(dir, ec);
+}
+
+TEST_CASE("PlayerController plays the selected path from a filtered playlist") {
+    ensureApp();
+    PlayerController p;
+    const auto a = test::writeSineWav(1);
+    const auto b = test::writeSineWav(1, 660);
+    const auto c = test::writeSineWav(1, 880);
+    const auto dir = a.parent_path() / (a.stem().string() + "-filtered");
+    std::filesystem::create_directories(dir);
+    const auto alpha = dir / "Alpha.wav";
+    const auto beta = dir / "Beta.wav";
+    const auto gamma = dir / "Gamma.wav";
+    std::filesystem::rename(a, alpha);
+    std::filesystem::rename(b, beta);
+    std::filesystem::rename(c, gamma);
+    const QStringList paths{QString::fromStdString(alpha.string()), QString::fromStdString(beta.string()),
+                            QString::fromStdString(gamma.string())};
+    const qint64 id = p.createPlaylistAndAdd(QStringLiteral("Filtered"), paths);
+    REQUIRE(id > 0);
+    p.openPlaylist(id);
+
+    auto* tracks = qobject_cast<PlaylistTracksModel*>(p.playlistTracksObject());
+    REQUIRE(tracks != nullptr);
+    REQUIRE(tracks->count() == 3);
+    tracks->setFilter(QStringLiteral("Gamma"));
+    REQUIRE(tracks->count() == 1);
+    REQUIRE(tracks->record(0)->path == gamma.string());
+
+    // QML passes the path of the selected visible row, so the raw playlist row stays correct
+    // even when the filter hides the preceding entries.
+    p.playPlaylistPath(id, QString::fromStdString(tracks->record(0)->path));
+    REQUIRE(p.path() == QString::fromStdString(gamma.string()));
+
+    std::error_code ec;
+    std::filesystem::remove_all(dir, ec);
+}
+
+TEST_CASE("PlayerController removeQueueRow of the current track continues with the next") {
+    ensureApp();
+    PlayerController p;
+    const auto a = test::writeSineWav(1);
+    const auto b = test::writeSineWav(1, 880);
+    const auto ua = p.queue().append(wavRec(a, "A"));
+    const auto ub = p.queue().append(wavRec(b, "B"));
+    p.playQueueIndex(0);
+    waitMs(80);
+    REQUIRE(p.currentUid() == ua);
+    p.removeQueueRow(0);
+    waitMs(80);
+    REQUIRE(p.queue().count() == 1);
+    REQUIRE(p.currentUid() == ub);
+    REQUIRE(p.hasTrack());
+    REQUIRE(p.title() == QStringLiteral("B"));
+    p.removeQueueRow(0);
+    waitMs(50);
+    REQUIRE(p.queue().count() == 0);
+    REQUIRE_FALSE(p.hasTrack());
+    std::filesystem::remove(a);
+    std::filesystem::remove(b);
+}

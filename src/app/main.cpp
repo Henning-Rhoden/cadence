@@ -1,0 +1,184 @@
+#include "cover_provider.hpp"
+#include "logging.hpp"
+#include "player_controller.hpp"
+#include "tray_controller.hpp"
+#ifdef CADENCE_HAS_MPRIS
+#include "mpris.hpp"
+#endif
+
+#include <QApplication>
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFileInfo>
+#include <QImage>
+#include <QLocalServer>
+#include <QLocalSocket>
+#include <QLocale>
+#include <QQmlApplicationEngine>
+#include <QQuickStyle>
+#include <QQuickWindow>
+#include <QStandardPaths>
+#include <QTimer>
+#include <QTranslator>
+
+#include <cstdlib>
+
+int main(int argc, char* argv[]) {
+    if (qEnvironmentVariableIsSet("CADENCE_DEBUG"))
+        cadence::setLogLevel(cadence::LogLevel::Debug);
+
+    QApplication app(argc, argv);
+    QGuiApplication::setApplicationName(QStringLiteral("Cadence"));
+    QGuiApplication::setOrganizationName(QStringLiteral("Cadence"));
+    QGuiApplication::setDesktopFileName(QStringLiteral("cadence"));
+    QGuiApplication::setApplicationVersion(QStringLiteral(CADENCE_VERSION));
+
+    const QString runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+    const QString serverName =
+        QStringLiteral("cadence-") +
+        QString::fromLatin1(
+            QCryptographicHash::hash((runtime + QDir::homePath()).toUtf8(), QCryptographicHash::Sha1)
+                .toHex()
+                .left(16));
+    const bool headlessCapture = qEnvironmentVariableIsSet("CADENCE_SCREENSHOT");
+    if (!headlessCapture) {
+        QLocalSocket probe;
+        probe.connectToServer(serverName);
+        if (probe.waitForConnected(200)) {
+            QByteArray payload;
+            for (int i = 1; i < argc; ++i)
+                payload += QByteArray(argv[i]) + '\n';
+            probe.write(payload);
+            probe.waitForBytesWritten(300);
+            probe.disconnectFromServer();
+            return 0;
+        }
+    }
+
+    QQuickStyle::setStyle(QStringLiteral("Basic")); // fully custom look on top of the neutral Basic style
+    QQmlApplicationEngine engine;
+    cadence::PlayerController* player = nullptr;
+    QList<QUrl> pendingIpc;
+    bool pendingRaise = false;
+
+    // Listen before loading QML: a second launch must find the first instance even while its
+    // window is still being constructed. URLs that arrive before the Player singleton exists
+    // are queued and handed over below.
+    QScopedPointer<QLocalServer> ipcServer;
+    if (!headlessCapture) {
+        ipcServer.reset(new QLocalServer);
+        if (!ipcServer->listen(serverName)) {
+            // Usually a stale socket after a crash. Only unlink once listen failed, so a live
+            // server is not removed just because the probe above was a moment too early.
+            QLocalServer::removeServer(serverName);
+            if (!ipcServer->listen(serverName))
+                cadence::log(cadence::LogLevel::Warning, "single-instance server could not listen");
+        }
+        QObject::connect(ipcServer.data(), &QLocalServer::newConnection, &app,
+                         [&engine, &player, &pendingIpc, &pendingRaise, ipcServer = ipcServer.data()] {
+                             while (auto* socket = ipcServer->nextPendingConnection()) {
+                                 QObject::connect(socket, &QLocalSocket::readyRead, socket,
+                                                  [socket, &engine, &player, &pendingIpc, &pendingRaise] {
+                                                      const auto data = socket->readAll();
+                                                      QList<QUrl> urls;
+                                                      for (const auto& line : data.split('\n')) {
+                                                          const QString arg =
+                                                              QString::fromUtf8(line).trimmed();
+                                                          if (arg.isEmpty())
+                                                              continue;
+                                                          urls << (arg.contains(QStringLiteral("://"))
+                                                                       ? QUrl(arg)
+                                                                       : QUrl::fromLocalFile(arg));
+                                                      }
+                                                      if (!urls.isEmpty()) {
+                                                          if (player)
+                                                              player->openFiles(urls);
+                                                          else {
+                                                              pendingIpc += urls;
+                                                              pendingRaise = true;
+                                                          }
+                                                      }
+                                                      if (!engine.rootObjects().isEmpty())
+                                                          if (auto* w = qobject_cast<QQuickWindow*>(
+                                                                  engine.rootObjects().constFirst())) {
+                                                              w->show();
+                                                              w->raise();
+                                                              w->requestActivate();
+                                                          }
+                                                      socket->disconnectFromServer();
+                                                  });
+                             }
+                         });
+    }
+
+    // Source strings are German. A bundled catalog is only used when the system language is
+    // something else, so German stays the reference language.
+    QTranslator translator;
+    if (QLocale::system().language() != QLocale::German &&
+        translator.load(QStringLiteral(":/i18n/cadence_en")))
+        QCoreApplication::installTranslator(&translator);
+
+    engine.addImageProvider(QStringLiteral("cover"), new cadence::CoverProvider);
+    QObject::connect(
+        &engine, &QQmlApplicationEngine::objectCreationFailed, &app,
+        [] { QCoreApplication::exit(EXIT_FAILURE); }, Qt::QueuedConnection);
+    engine.loadFromModule("Cadence", "Main");
+
+    player = engine.singletonInstance<cadence::PlayerController*>("Cadence", "Player");
+    if (!player) {
+        cadence::log(cadence::LogLevel::Error, "QML singleton 'Player' could not be created");
+        return EXIT_FAILURE;
+    }
+    if (!pendingIpc.isEmpty()) {
+        player->openFiles(pendingIpc);
+        pendingIpc.clear();
+    }
+
+#ifdef CADENCE_HAS_MPRIS
+    cadence::MprisService mpris(player);
+    if (!mpris.registered())
+        cadence::log(cadence::LogLevel::Warning, "MPRIS service not registered (no session bus?)");
+#endif
+
+    if (pendingRaise && !engine.rootObjects().isEmpty())
+        if (auto* w = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst())) {
+            w->show();
+            w->raise();
+            w->requestActivate();
+        }
+
+    cadence::TrayController tray(player, &engine);
+    player->setTrayAvailable(tray.available());
+
+    // files passed on the command line / "Open with"
+    const auto args = app.arguments();
+    if (args.size() > 1) {
+        QList<QUrl> urls;
+        for (int i = 1; i < args.size(); ++i) {
+            const QString& arg = args.at(i);
+            urls << (arg.contains(QStringLiteral("://")) ? QUrl(arg) : QUrl::fromLocalFile(arg));
+        }
+        player->openFiles(urls);
+    }
+
+    // Deterministic screenshot hook for docs/CI: render the window, save it, quit.
+    const QString shotPath = qEnvironmentVariable("CADENCE_SCREENSHOT");
+    if (!shotPath.isEmpty()) {
+        int delay = qEnvironmentVariableIntValue("CADENCE_SCREENSHOT_DELAY");
+        if (delay <= 0)
+            delay = 1600;
+        QTimer::singleShot(delay, &app, [&app, &engine, shotPath] {
+            if (engine.rootObjects().isEmpty()) {
+                cadence::log(cadence::LogLevel::Error, "screenshot: no root window");
+            } else if (auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst())) {
+                const QImage image = window->grabWindow();
+                if (image.isNull() || !image.save(shotPath))
+                    cadence::log(cadence::LogLevel::Error, "screenshot could not be saved");
+                else
+                    cadence::logf(cadence::LogLevel::Info, "screenshot saved to {}", shotPath.toStdString());
+            }
+            app.quit();
+        });
+    }
+    return app.exec();
+}

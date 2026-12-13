@@ -1,0 +1,156 @@
+import QtQuick
+import QtQuick.Controls
+
+// Small popup that lets a row be added to one of the stored playlists.
+Popup {
+    id: root
+    property int trackRow: -1
+    property var paths: []
+    signal picked(int playlistId)
+
+    width: 320
+    padding: 6
+    modal: false
+    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+    x: parent ? parent.width - width : 0
+    y: parent ? -height - 8 : 0
+
+    background: Rectangle {
+        radius: Theme.radiusL
+        color: Theme.bg2
+        border.color: Theme.strokeStrong
+    }
+    contentItem: Column {
+        spacing: 2
+        Text {
+            text: qsTr("Zu Playlist hinzufügen")
+            color: Theme.textTertiary
+            font.pixelSize: Theme.fontXS
+            font.letterSpacing: 1.1
+            font.family: Theme.fontFamily
+            leftPadding: 10
+            topPadding: 6
+            bottomPadding: 4
+        }
+        Text {
+            visible: Player.playlists.count === 0
+            text: qsTr("Noch keine Playlist – links unter „Playlists“ anlegen.")
+            wrapMode: Text.WordWrap
+            width: root.width - 24
+            leftPadding: 10
+            topPadding: 8
+            bottomPadding: 10
+            color: Theme.textSecondary
+            font.pixelSize: Theme.fontS
+            font.family: Theme.fontFamily
+        }
+        ListView {
+            width: root.width - 12
+            height: Math.min(contentHeight, 220)
+            clip: true
+            model: Player.playlists
+            delegate: Rectangle {
+                id: row
+                required property int index
+                required property var playlistId
+                required property string name
+                required property int trackCount
+                width: ListView.view.width
+                height: 38
+                radius: Theme.radiusM
+                color: hh.hovered ? Theme.bg3 : "transparent"
+                Behavior on color { ColorAnimation { duration: Theme.durFast } }
+                Row {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    spacing: 10
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "playlist"
+                        size: 16
+                        color: Theme.textSecondary
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 80
+                        text: row.name
+                        elide: Text.ElideRight
+                        color: Theme.textPrimary
+                        font.pixelSize: Theme.fontM
+                        font.family: Theme.fontFamily
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: row.trackCount
+                        color: Theme.textTertiary
+                        font.pixelSize: Theme.fontS
+                        font.family: Theme.fontFamily
+                    }
+                }
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Zu Playlist hinzufügen: %1").arg(row.name)
+                Accessible.onPressAction: {
+                    root.picked(row.playlistId)
+                    root.close()
+                }
+                HoverHandler { id: hh; cursorShape: Qt.PointingHandCursor }
+                TapHandler {
+                    onTapped: {
+                        root.picked(row.playlistId)
+                        root.close()
+                    }
+                }
+            }
+        }
+        Rectangle {
+            width: root.width - 24
+            height: 1
+            color: Theme.stroke
+            anchors.horizontalCenter: parent.horizontalCenter
+        }
+        Row {
+            width: root.width - 20
+            spacing: 6
+            anchors.horizontalCenter: parent.horizontalCenter
+            TextField {
+                id: newName
+                width: parent.width - createButton.width - 6
+                height: 32
+                placeholderText: qsTr("Neue Playlist …")
+                color: Theme.textPrimary
+                placeholderTextColor: Theme.textTertiary
+                font.pixelSize: Theme.fontS
+                font.family: Theme.fontFamily
+                selectByMouse: true
+                background: Rectangle {
+                    radius: Theme.radiusM
+                    color: Theme.bg3
+                    border.width: 1
+                    border.color: newName.activeFocus ? Theme.accent : Theme.stroke
+                }
+                onAccepted: root.createPlaylist()
+            }
+            AppButton {
+                id: createButton
+                text: qsTr("Anlegen")
+                icon: "plus"
+                buttonHeight: 32
+                horizontalPadding: 10
+                enabled: newName.text.trim().length > 0
+                onClicked: root.createPlaylist()
+            }
+        }
+    }
+
+    function createPlaylist() {
+        const name = newName.text.trim()
+        if (name.length === 0)
+            return
+        if (paths.length > 0)
+            Player.createPlaylistAndAdd(name, paths)
+        else
+            Player.createPlaylist(name)
+        newName.text = ""
+        close()
+    }
+}

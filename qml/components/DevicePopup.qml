@@ -1,0 +1,209 @@
+import QtQuick
+import QtQuick.Controls
+
+Popup {
+    id: root
+    padding: 8
+    width: 320
+    modal: false
+    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+
+    enter: Transition {
+        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.durBase }
+        NumberAnimation { property: "scale"; from: 0.94; to: 1; duration: Theme.durBase; easing.type: Theme.easeOut }
+    }
+    exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Theme.durFast } }
+
+    background: Rectangle {
+        radius: Theme.radiusL
+        color: Theme.bg2
+        border.color: Theme.strokeStrong
+    }
+
+    contentItem: Column {
+        spacing: 6
+        width: root.width - 16
+
+        Text {
+            text: qsTr("Ausgabegerät")
+            color: Theme.textTertiary; font.pixelSize: Theme.fontXS; font.letterSpacing: 1.1
+            font.family: Theme.fontFamily
+            leftPadding: 6; topPadding: 4; bottomPadding: 2
+        }
+        Repeater {
+            model: Player.devices
+            delegate: Rectangle {
+                id: row
+                required property int index
+                required property string modelData
+                readonly property bool current: Player.deviceIndex === index
+                width: parent.width
+                height: 36
+                radius: Theme.radiusM
+                color: current ? Theme.accentSoft : (hh.hovered ? Theme.bg3 : "transparent")
+                Behavior on color { ColorAnimation { duration: Theme.durFast } }
+                Row {
+                    anchors.fill: parent; anchors.leftMargin: 10; spacing: 10
+                    Icon { anchors.verticalCenter: parent.verticalCenter; name: "speaker"; size: 16
+                           color: row.current ? Theme.accent : Theme.textSecondary }
+                    Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40
+                           text: row.modelData; elide: Text.ElideRight
+                           color: row.current ? Theme.textPrimary : Theme.textSecondary
+                           font.pixelSize: Theme.fontM; font.family: Theme.fontFamily }
+                }
+                Accessible.role: Accessible.Button
+                Accessible.name: row.modelData
+                Accessible.selected: row.current
+                Accessible.onPressAction: { Player.deviceIndex = row.index; root.close() }
+                HoverHandler { id: hh; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: { Player.deviceIndex = row.index; root.close() } }
+            }
+        }
+
+        Rectangle {
+            width: parent.width
+            height: 1
+            color: Theme.stroke
+            opacity: 0.7
+        }
+
+        Text {
+            text: qsTr("ReplayGain")
+            color: Theme.textTertiary; font.pixelSize: Theme.fontXS; font.letterSpacing: 1.1
+            font.family: Theme.fontFamily
+            leftPadding: 6; topPadding: 4; bottomPadding: 2
+        }
+
+        Row {
+            spacing: 6
+            leftPadding: 2
+            Repeater {
+                model: [
+                    { label: qsTr("Aus"), mode: 0 },
+                    { label: qsTr("Track"), mode: 1 },
+                    { label: qsTr("Album"), mode: 2 }
+                ]
+                delegate: Rectangle {
+                    id: modeBtn
+                    required property var modelData
+                    width: (parent.parent.width - 28) / 3
+                    height: 32
+                    radius: Theme.radiusM
+                    readonly property bool current: Player.replayGainMode === modelData.mode
+                    color: current ? Theme.accentSoft : (modeHh.hovered ? Theme.bg3 : Theme.bg3)
+                    border.color: current ? Theme.accent : "transparent"
+                    border.width: current ? 1 : 0
+                    Text {
+                        anchors.centerIn: parent
+                        text: modeBtn.modelData.label
+                        color: modeBtn.current ? Theme.accent : Theme.textSecondary
+                        font.pixelSize: Theme.fontS
+                        font.family: Theme.fontFamily
+                        font.bold: modeBtn.current
+                    }
+                    HoverHandler { id: modeHh; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: Player.replayGainMode = modeBtn.modelData.mode }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modeBtn.modelData.label
+                    Accessible.checked: modeBtn.current
+                }
+            }
+        }
+
+        Column {
+            width: parent.width
+            spacing: 4
+            leftPadding: 6
+            rightPadding: 6
+            Text {
+                text: qsTr("Preamp  %1 dB").arg(Player.replayGainPreamp.toFixed(1))
+                color: Theme.textSecondary
+                font.pixelSize: Theme.fontS
+                font.family: Theme.fontFamily
+            }
+            AppSlider {
+                width: parent.width - 12
+                // Map −15…+15 dB ↔ 0…1
+                value: (Player.replayGainPreamp + 15) / 30
+                accessibleName: qsTr("ReplayGain Preamp")
+                onMoved: (v) => Player.replayGainPreamp = v * 30 - 15
+                onCommitted: (v) => Player.replayGainPreamp = v * 30 - 15
+            }
+            Text {
+                visible: Player.replayGainMode !== 0
+                text: qsTr("Angewendet: %1 dB").arg(
+                          (Player.appliedReplayGainDb >= 0 ? "+" : "") + Player.appliedReplayGainDb.toFixed(1))
+                color: Theme.textTertiary
+                font.pixelSize: Theme.fontXS
+                font.family: Theme.fontFamily
+            }
+        }
+
+        Rectangle {
+            width: parent.width
+            height: 1
+            color: Theme.stroke
+            opacity: 0.7
+        }
+
+        Text {
+            text: qsTr("Crossfade")
+            color: Theme.textTertiary; font.pixelSize: Theme.fontXS; font.letterSpacing: 1.1
+            font.family: Theme.fontFamily
+            leftPadding: 6; topPadding: 4; bottomPadding: 2
+        }
+
+        Row {
+            spacing: 8
+            leftPadding: 6
+            Rectangle {
+                width: onLab.implicitWidth + 20
+                height: 32
+                radius: Theme.radiusM
+                color: Player.crossfadeEnabled ? Theme.accentSoft : Theme.bg3
+                border.color: Player.crossfadeEnabled ? Theme.accent : "transparent"
+                border.width: Player.crossfadeEnabled ? 1 : 0
+                Text {
+                    id: onLab
+                    anchors.centerIn: parent
+                    text: Player.crossfadeEnabled ? qsTr("An") : qsTr("Aus")
+                    color: Player.crossfadeEnabled ? Theme.accent : Theme.textSecondary
+                    font.pixelSize: Theme.fontS
+                    font.family: Theme.fontFamily
+                    font.bold: Player.crossfadeEnabled
+                }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: Player.crossfadeEnabled = !Player.crossfadeEnabled }
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Equal-Power")
+                color: Theme.textTertiary
+                font.pixelSize: Theme.fontXS
+                font.family: Theme.fontFamily
+            }
+        }
+
+        Column {
+            width: parent.width
+            spacing: 4
+            leftPadding: 6
+            rightPadding: 6
+            visible: Player.crossfadeEnabled
+            Text {
+                text: qsTr("Dauer  %1 s").arg(Player.crossfadeSeconds.toFixed(1))
+                color: Theme.textSecondary
+                font.pixelSize: Theme.fontS
+                font.family: Theme.fontFamily
+            }
+            AppSlider {
+                width: parent.width - 12
+                // Map 0.5…6.0 s ↔ 0…1
+                value: (Player.crossfadeSeconds - 0.5) / 5.5
+                accessibleName: qsTr("Crossfade-Dauer")
+                onMoved: (v) => Player.crossfadeSeconds = v * 5.5 + 0.5
+                onCommitted: (v) => Player.crossfadeSeconds = v * 5.5 + 0.5
+            }
+        }
+    }
+}

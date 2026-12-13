@@ -1,0 +1,180 @@
+#include "mpris.hpp"
+
+#include "player_controller.hpp"
+
+#include <QCoreApplication>
+#include <QDBusAbstractAdaptor>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusObjectPath>
+#include <QUrl>
+#include <QVariantMap>
+
+namespace cadence {
+
+class MprisRootAdaptor : public QDBusAbstractAdaptor {
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.mpris.MediaPlayer2")
+    Q_PROPERTY(bool CanQuit READ canQuit CONSTANT)
+    Q_PROPERTY(bool CanRaise READ canRaise CONSTANT)
+    Q_PROPERTY(bool HasTrackList READ hasTrackList CONSTANT)
+    Q_PROPERTY(QString Identity READ identity CONSTANT)
+    Q_PROPERTY(QString DesktopEntry READ desktopEntry CONSTANT)
+    Q_PROPERTY(QStringList SupportedUriSchemes READ schemes CONSTANT)
+    Q_PROPERTY(QStringList SupportedMimeTypes READ mimes CONSTANT)
+  public:
+    explicit MprisRootAdaptor(QObject* parent) : QDBusAbstractAdaptor(parent) {}
+    bool canQuit() const { return true; }
+    bool canRaise() const { return false; }
+    bool hasTrackList() const { return false; }
+    QString identity() const { return QStringLiteral("Cadence"); }
+    QString desktopEntry() const { return QStringLiteral("cadence"); }
+    QStringList schemes() const { return {QStringLiteral("file")}; }
+    QStringList mimes() const {
+        return {QStringLiteral("audio/mpeg"),         QStringLiteral("audio/flac"),
+                QStringLiteral("audio/x-flac"),       QStringLiteral("audio/x-wav"),
+                QStringLiteral("audio/wav"),          QStringLiteral("audio/aac"),
+                QStringLiteral("audio/ogg"),          QStringLiteral("audio/opus"),
+                QStringLiteral("audio/x-vorbis+ogg"), QStringLiteral("audio/mp4"),
+                QStringLiteral("audio/x-m4a"),        QStringLiteral("audio/x-wavpack")};
+    }
+  public slots:
+    void Quit() { QMetaObject::invokeMethod(qApp, &QCoreApplication::quit, Qt::QueuedConnection); }
+    void Raise() {}
+};
+
+class MprisPlayerAdaptor : public QDBusAbstractAdaptor {
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.mpris.MediaPlayer2.Player")
+    Q_PROPERTY(QString PlaybackStatus READ playbackStatus)
+    Q_PROPERTY(QString LoopStatus READ loopStatus WRITE setLoopStatus)
+    Q_PROPERTY(double Rate READ rate WRITE setRate)
+    Q_PROPERTY(bool Shuffle READ shuffle WRITE setShuffle)
+    Q_PROPERTY(QVariantMap Metadata READ metadata)
+    Q_PROPERTY(double Volume READ volume WRITE setVolume)
+    Q_PROPERTY(qlonglong Position READ position)
+    Q_PROPERTY(double MinimumRate READ rate CONSTANT)
+    Q_PROPERTY(double MaximumRate READ rate CONSTANT)
+    Q_PROPERTY(bool CanGoNext READ canGoNext)
+    Q_PROPERTY(bool CanGoPrevious READ canGoPrevious)
+    Q_PROPERTY(bool CanPlay READ yes CONSTANT)
+    Q_PROPERTY(bool CanPause READ yes CONSTANT)
+    Q_PROPERTY(bool CanSeek READ canSeek)
+    Q_PROPERTY(bool CanControl READ yes CONSTANT)
+  public:
+    MprisPlayerAdaptor(PlayerController* p, QObject* parent) : QDBusAbstractAdaptor(parent), p_(p) {}
+
+    bool yes() const { return true; }
+    bool canGoNext() const { return p_->canGoNext(); }
+    bool canGoPrevious() const { return p_->canGoPrevious(); }
+    bool canSeek() const { return p_->hasTrack(); }
+    double rate() const { return 1.0; }
+    void setRate(double) {}
+    QString playbackStatus() const {
+        switch (p_->state()) {
+        case 1:
+            return QStringLiteral("Playing");
+        case 2:
+            return QStringLiteral("Paused");
+        default:
+            return QStringLiteral("Stopped");
+        }
+    }
+    QString loopStatus() const {
+        return p_->repeatMode() == 2   ? QStringLiteral("Track")
+               : p_->repeatMode() == 1 ? QStringLiteral("Playlist")
+                                       : QStringLiteral("None");
+    }
+    void setLoopStatus(const QString& s) { p_->setRepeatMode(s == "Track" ? 2 : s == "Playlist" ? 1 : 0); }
+    bool shuffle() const { return p_->shuffle(); }
+    void setShuffle(bool s) { p_->setShuffle(s); }
+    double volume() const { return p_->volume(); }
+    void setVolume(double v) { p_->setVolume(v); }
+    qlonglong position() const { return p_->positionMs() * 1000; }
+    QVariantMap metadata() const {
+        QVariantMap m;
+        m[QStringLiteral("mpris:trackid")] = QVariant::fromValue(
+            QDBusObjectPath(p_->hasTrack() ? QStringLiteral("/org/cadence/track/%1").arg(p_->currentUid())
+                                           : QStringLiteral("/org/mpris/MediaPlayer2/TrackList/NoTrack")));
+        if (p_->hasTrack()) {
+            m[QStringLiteral("xesam:title")] = p_->title();
+            m[QStringLiteral("xesam:artist")] = QStringList{p_->artist()};
+            m[QStringLiteral("xesam:album")] = p_->album();
+            m[QStringLiteral("mpris:length")] = static_cast<qlonglong>(p_->durationMs() * 1000);
+            m[QStringLiteral("xesam:url")] = QUrl::fromLocalFile(p_->path()).toString();
+        }
+        return m;
+    }
+
+  public slots:
+    void Next() { p_->next(); }
+    void Previous() { p_->previous(); }
+    void Pause() { p_->pause(); }
+    void PlayPause() { p_->togglePlay(); }
+    void Stop() { p_->stop(); }
+    void Play() { p_->play(); }
+    void Seek(qlonglong offsetUs) { p_->seekMs(p_->positionMs() + offsetUs / 1000); }
+    void SetPosition(const QDBusObjectPath& trackId, qlonglong posUs) {
+        if (trackId.path().isEmpty())
+            return;
+        const QString expected = QStringLiteral("/org/cadence/track/%1").arg(p_->currentUid());
+        if (!p_->hasTrack() || trackId.path() != expected)
+            return;
+        p_->seekMs(posUs / 1000);
+    }
+    void OpenUri(const QString& uri) { p_->openFiles({QUrl(uri)}); }
+
+  signals:
+    void Seeked(qlonglong positionUs);
+
+  private:
+    PlayerController* p_;
+};
+
+MprisService::MprisService(PlayerController* player, QObject* parent) : QObject(parent), player_(player) {
+    new MprisRootAdaptor(this);
+    auto* pa = new MprisPlayerAdaptor(player, this);
+    auto bus = QDBusConnection::sessionBus();
+    registered_ = bus.isConnected() &&
+                  bus.registerService(QStringLiteral("org.mpris.MediaPlayer2.cadence")) &&
+                  bus.registerObject(QStringLiteral("/org/mpris/MediaPlayer2"), this);
+    if (!registered_)
+        return;
+
+    connect(player, &PlayerController::seeked, pa, &MprisPlayerAdaptor::Seeked);
+    connect(player, &PlayerController::stateChanged, this, [this] { notifyProperties({"PlaybackStatus"}); });
+    connect(player, &PlayerController::trackChanged, this,
+            [this] { notifyProperties({"Metadata", "CanSeek", "CanGoNext", "CanGoPrevious"}); });
+    connect(&player->queue(), &QAbstractItemModel::rowsInserted, this,
+            [this] { notifyProperties({"CanGoNext", "CanGoPrevious"}); });
+    connect(&player->queue(), &QAbstractItemModel::rowsRemoved, this,
+            [this] { notifyProperties({"CanGoNext", "CanGoPrevious"}); });
+    connect(&player->queue(), &QAbstractItemModel::rowsMoved, this,
+            [this] { notifyProperties({"CanGoNext", "CanGoPrevious"}); });
+    connect(&player->queue(), &QAbstractItemModel::modelReset, this,
+            [this] { notifyProperties({"CanGoNext", "CanGoPrevious"}); });
+    connect(player, &PlayerController::durationChanged, this, [this] { notifyProperties({"Metadata"}); });
+    connect(player, &PlayerController::volumeChanged, this, [this] { notifyProperties({"Volume"}); });
+    connect(player, &PlayerController::shuffleChanged, this,
+            [this] { notifyProperties({"Shuffle", "CanGoNext", "CanGoPrevious"}); });
+    connect(player, &PlayerController::repeatModeChanged, this,
+            [this] { notifyProperties({"LoopStatus", "CanGoNext", "CanGoPrevious"}); });
+}
+
+void MprisService::notifyProperties(const QStringList& names) {
+    auto* pa = findChild<MprisPlayerAdaptor*>();
+    if (!pa)
+        return;
+    QVariantMap changed;
+    for (const auto& n : names)
+        changed.insert(n, pa->property(n.toUtf8().constData()));
+    auto msg = QDBusMessage::createSignal(QStringLiteral("/org/mpris/MediaPlayer2"),
+                                          QStringLiteral("org.freedesktop.DBus.Properties"),
+                                          QStringLiteral("PropertiesChanged"));
+    msg << QStringLiteral("org.mpris.MediaPlayer2.Player") << changed << QStringList{};
+    QDBusConnection::sessionBus().send(msg);
+}
+
+} // namespace cadence
+
+#include "mpris.moc"

@@ -1,0 +1,138 @@
+#include "online_metadata.hpp"
+
+#include <QDir>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QStandardPaths>
+#include <QUrlQuery>
+#include <QVariantMap>
+
+namespace cadence {
+
+namespace {
+QNetworkRequest mbRequest(const QUrl& url) {
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Cadence/0.6 (local music player)"));
+    req.setRawHeader("Accept", "application/json");
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    return req;
+}
+} // namespace
+
+OnlineMetadata::OnlineMetadata(QObject* parent) : QObject(parent) {}
+
+void OnlineMetadata::setLoading(bool on) {
+    if (loading_ == on)
+        return;
+    loading_ = on;
+    emit loadingChanged();
+}
+
+void OnlineMetadata::clear() {
+    if (auto* stale = searchReply_) {
+        searchReply_ = nullptr;
+        disconnect(stale, nullptr, this, nullptr);
+        stale->abort();
+        stale->deleteLater();
+    }
+    ++generation_;
+    results_.clear();
+    error_.clear();
+    setLoading(false);
+    emit resultsChanged();
+}
+
+void OnlineMetadata::search(const QString& artist, const QString& album) {
+    if (album.trimmed().isEmpty() && artist.trimmed().isEmpty())
+        return;
+    clear();
+    setLoading(true);
+    QUrl url(QStringLiteral("https://musicbrainz.org/ws/2/release"));
+    QUrlQuery q;
+    QString query;
+    if (!album.trimmed().isEmpty())
+        query += QStringLiteral("release:\"%1\"").arg(album.trimmed());
+    if (!artist.trimmed().isEmpty())
+        query += QStringLiteral(" AND artist:\"%1\"").arg(artist.trimmed());
+    q.addQueryItem(QStringLiteral("query"), query);
+    q.addQueryItem(QStringLiteral("fmt"), QStringLiteral("json"));
+    q.addQueryItem(QStringLiteral("limit"), QStringLiteral("10"));
+    url.setQuery(q);
+    const quint64 gen = generation_;
+    auto* requestReply = net_.get(mbRequest(url));
+    searchReply_ = requestReply;
+    connect(requestReply, &QNetworkReply::finished, this, [this, requestReply, gen] {
+        if (searchReply_ != requestReply)
+            return; // a newer request owns the member, leave this stale reply to its aborter
+        searchReply_ = nullptr;
+        requestReply->deleteLater();
+        if (gen != generation_)
+            return;
+        setLoading(false);
+        if (requestReply->error() != QNetworkReply::NoError) {
+            error_ = tr("MusicBrainz nicht erreichbar");
+            emit resultsChanged();
+            return;
+        }
+        const auto doc = QJsonDocument::fromJson(requestReply->readAll());
+        const auto releases = doc.object().value(QStringLiteral("releases")).toArray();
+        results_.clear();
+        for (const auto& value : releases) {
+            const auto obj = value.toObject();
+            QString credit;
+            const auto credits = obj.value(QStringLiteral("artist-credit")).toArray();
+            for (const auto& c : credits)
+                credit += c.toObject().value(QStringLiteral("name")).toString();
+            QVariantMap m;
+            m.insert(QStringLiteral("id"), obj.value(QStringLiteral("id")).toString());
+            m.insert(QStringLiteral("title"), obj.value(QStringLiteral("title")).toString());
+            m.insert(QStringLiteral("artist"), credit);
+            m.insert(QStringLiteral("date"), obj.value(QStringLiteral("date")).toString());
+            m.insert(QStringLiteral("country"), obj.value(QStringLiteral("country")).toString());
+            m.insert(QStringLiteral("trackCount"), obj.value(QStringLiteral("track-count")).toInt());
+            results_.append(m);
+        }
+        if (results_.isEmpty())
+            error_ = tr("Keine Treffer");
+        emit resultsChanged();
+    });
+}
+
+void OnlineMetadata::downloadCover(const QString& releaseId) {
+    if (releaseId.isEmpty())
+        return;
+    if (auto* stale = coverReply_) {
+        coverReply_ = nullptr;
+        disconnect(stale, nullptr, this, nullptr);
+        stale->abort();
+        stale->deleteLater();
+    }
+    const QUrl url(QStringLiteral("https://coverartarchive.org/release/%1/front-500").arg(releaseId));
+    auto* requestReply = net_.get(mbRequest(url));
+    coverReply_ = requestReply;
+    connect(requestReply, &QNetworkReply::finished, this, [this, requestReply, releaseId] {
+        if (coverReply_ != requestReply)
+            return; // a newer cover request owns the member
+        coverReply_ = nullptr;
+        requestReply->deleteLater();
+        if (requestReply->error() != QNetworkReply::NoError) {
+            emit failed(tr("Kein Cover gefunden"));
+            return;
+        }
+        const QString dir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+        QDir().mkpath(dir);
+        const QString file = QDir(dir).filePath(QStringLiteral("cadence-cover-%1.jpg").arg(releaseId));
+        QFile f(file);
+        if (!f.open(QIODevice::WriteOnly) || f.write(requestReply->readAll()) <= 0) {
+            emit failed(tr("Cover konnte nicht gespeichert werden"));
+            return;
+        }
+        emit coverReady(file);
+    });
+}
+
+} // namespace cadence

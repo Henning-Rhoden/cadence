@@ -1,0 +1,156 @@
+import QtQuick
+import QtQuick.Controls
+
+// Library sort button with its popup. The owning view decides when to show it.
+Rectangle {
+    id: sortButton
+    property int sortKey: 0
+    property bool descending: false
+    property bool narrow: false
+    signal sortKeyPicked(int key)
+    signal descendingToggled()
+
+    readonly property var labels: [qsTr("Titel"), qsTr("Künstler"), qsTr("Album"), qsTr("Dauer"),
+                                    qsTr("Zuletzt"), qsTr("Bewertung"), qsTr("Wiedergaben"),
+                                    qsTr("Jahr")]
+
+    implicitHeight: 36
+    implicitWidth: sortRow.implicitWidth + 22
+    radius: Theme.radiusS + 2
+    color: sortHover.hovered || sortPopup.visible ? Theme.bg3 : Theme.bgGlass
+    border.width: 1
+    border.color: sortPopup.visible ? Theme.strokeStrong : Theme.stroke
+    Behavior on color { ColorAnimation { duration: Theme.durFast } }
+
+    Row {
+        id: sortRow
+        anchors.centerIn: parent
+        spacing: 7
+        Icon {
+            name: "sort"
+            size: 13
+            color: sortPopup.visible ? Theme.accent : Theme.textSecondary
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Text {
+            visible: !sortButton.narrow
+            text: sortButton.labels[sortButton.sortKey]
+            color: Theme.textSecondary
+            font.pixelSize: Theme.fontS
+            font.family: Theme.fontFamily
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Text {
+            text: sortButton.descending ? "↓" : "↑"
+            color: Theme.textTertiary
+            font.pixelSize: Theme.fontS
+            font.family: Theme.fontFamily
+            anchors.verticalCenter: parent.verticalCenter
+        }
+    }
+    Accessible.role: Accessible.Button
+    Accessible.name: qsTr("Sortierung: %1").arg(sortButton.labels[sortButton.sortKey])
+    Accessible.onPressAction: sortPopup.opened ? sortPopup.close() : sortPopup.open()
+    HoverHandler { id: sortHover; cursorShape: Qt.PointingHandCursor }
+    TapHandler { onTapped: sortPopup.opened ? sortPopup.close() : sortPopup.open() }
+
+    Popup {
+        id: sortPopup
+        parent: sortButton
+        x: sortButton.width - width
+        y: sortButton.height + 6
+        width: 224
+        padding: 6
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        background: Rectangle {
+            radius: Theme.radiusM + 2
+            color: Theme.bg2
+            border.width: 1
+            border.color: Theme.strokeStrong
+        }
+        contentItem: Column {
+            spacing: 2
+            Text {
+                text: qsTr("SORTIEREN")
+                color: Theme.textTertiary
+                font.pixelSize: 9
+                font.letterSpacing: 1.5
+                font.weight: Font.DemiBold
+                font.family: Theme.fontFamily
+                leftPadding: 10
+                topPadding: 6
+                bottomPadding: 6
+            }
+            Repeater {
+                model: sortButton.labels
+                delegate: Rectangle {
+                    id: sortItem
+                    required property int index
+                    required property string modelData
+                    width: sortPopup.width - 12
+                    height: 34
+                    radius: Theme.radiusS
+                    color: sortButton.sortKey === index ? Theme.accentSoft
+                           : (sortItemHover.hovered ? Theme.bg3 : "transparent")
+                    Behavior on color { ColorAnimation { duration: Theme.durFast } }
+                    Row {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 8
+                        Icon {
+                            name: "check"
+                            size: 11
+                            color: Theme.accent
+                            visible: sortButton.sortKey === index
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: sortItem.modelData
+                            color: sortButton.sortKey === index ? Theme.textPrimary : Theme.textSecondary
+                            font.pixelSize: Theme.fontS
+                            font.family: Theme.fontFamily
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+                    HoverHandler { id: sortItemHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler {
+                        onTapped: {
+                            sortButton.sortKeyPicked(sortItem.index)
+                            sortPopup.close()
+                        }
+                    }
+                }
+            }
+            Rectangle { width: parent.width; height: 1; color: Theme.stroke }
+            Rectangle {
+                width: sortPopup.width - 12
+                height: 36
+                radius: Theme.radiusS
+                color: directionHover.hovered ? Theme.bg3 : "transparent"
+                Row {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    spacing: 8
+                    Icon {
+                        name: "check"
+                        size: 11
+                        color: Theme.accent
+                        visible: sortButton.descending
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        text: qsTr("Absteigend")
+                        color: Theme.textSecondary
+                        font.pixelSize: Theme.fontS
+                        font.family: Theme.fontFamily
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+                HoverHandler { id: directionHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: sortButton.descendingToggled() }
+            }
+        }
+    }
+}

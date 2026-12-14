@@ -1,8 +1,11 @@
 #include "spectrum.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstring>
 #include <numbers>
+#include <thread>
 
 namespace cadence {
 
@@ -21,7 +24,7 @@ float bandEdge(int band) {
 }
 } // namespace
 
-SpectrumAnalyzer::SpectrumAnalyzer() {
+SpectrumAnalyzer::SpectrumAnalyzer() : scratch_(kInputFrames * 2), input_(kInputFrames * 2) {
     for (std::size_t i = 0; i < kWindow; ++i) {
         const float t = static_cast<float>(i) / static_cast<float>(kWindow - 1);
         window_[i] = 0.5F - 0.5F * std::cos(2.0F * kPi * t);
@@ -44,7 +47,71 @@ SpectrumAnalyzer::SpectrumAnalyzer() {
         p.store(0.0F, std::memory_order_relaxed);
 }
 
-void SpectrumAnalyzer::push(const float* interleaved, std::size_t frames) noexcept {
+SpectrumAnalyzer::~SpectrumAnalyzer() {
+    stop();
+}
+
+void SpectrumAnalyzer::start() {
+    if (worker_.joinable())
+        return;
+    worker_ = std::jthread([this](const std::stop_token& st) { run(st); });
+}
+
+void SpectrumAnalyzer::stop() {
+    if (!worker_.joinable())
+        return;
+    worker_.request_stop();
+    worker_.join();
+}
+
+void SpectrumAnalyzer::feed(const float* interleaved, std::size_t frames) noexcept {
+    if (!interleaved || frames == 0)
+        return;
+    const auto head = inHead_.load(std::memory_order_relaxed);
+    const auto tail = inTail_.load(std::memory_order_acquire);
+    const auto usedFrames = static_cast<std::size_t>(head - tail) / 2;
+    if (usedFrames >= kInputFrames)
+        return; // worker is behind: drop, the visualizer must never stall the output
+    frames = std::min(frames, kInputFrames - usedFrames);
+    const std::size_t start = static_cast<std::size_t>(head) & (kInputMask * 2);
+    const std::size_t samples = frames * 2;
+    const std::size_t first = std::min(samples, kInputFrames * 2 - start);
+    std::memcpy(input_.data() + start, interleaved, first * sizeof(float));
+    if (samples > first)
+        std::memcpy(input_.data(), interleaved + first, (samples - first) * sizeof(float));
+    inHead_.store(head + samples, std::memory_order_release);
+}
+
+std::size_t SpectrumAnalyzer::drain() noexcept {
+    const auto tail = inTail_.load(std::memory_order_relaxed);
+    const auto head = inHead_.load(std::memory_order_acquire);
+    const auto samples = static_cast<std::size_t>(head - tail);
+    if (samples == 0)
+        return 0;
+    const std::size_t start = static_cast<std::size_t>(tail) & (kInputMask * 2);
+    const std::size_t first = std::min(samples, kInputFrames * 2 - start);
+    std::memcpy(scratch_.data(), input_.data() + start, first * sizeof(float));
+    if (samples > first)
+        std::memcpy(scratch_.data() + first, input_.data(), (samples - first) * sizeof(float));
+    inTail_.store(tail + samples, std::memory_order_release);
+    return samples / 2;
+}
+
+void SpectrumAnalyzer::run(const std::stop_token& st) noexcept {
+    while (!st.stop_requested()) {
+        const auto frames = drain();
+        if (frames > 0) {
+            consume(scratch_.data(), frames);
+            publish();
+        } else {
+            idle();
+            publish();
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+}
+
+void SpectrumAnalyzer::consume(const float* interleaved, std::size_t frames) noexcept {
     for (std::size_t i = 0; i < frames; ++i) {
         history_[write_] = 0.5F * (interleaved[i * 2] + interleaved[i * 2 + 1]);
         write_ = (write_ + 1) % kWindow;
@@ -54,6 +121,12 @@ void SpectrumAnalyzer::push(const float* interleaved, std::size_t frames) noexce
         pending_ = 0;
         analyze();
     }
+}
+
+void SpectrumAnalyzer::push(const float* interleaved, std::size_t frames) noexcept {
+    if (!interleaved || frames == 0)
+        return;
+    consume(interleaved, frames);
 }
 
 void SpectrumAnalyzer::idle() noexcept {

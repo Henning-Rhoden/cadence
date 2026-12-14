@@ -93,29 +93,95 @@ TEST_CASE("Preset lookup is case sensitive and names are exposed") {
     Equalizer eq;
     REQUIRE(eq.applyPreset("Flat"));
     REQUIRE_FALSE(eq.applyPreset("flat"));
-    REQUIRE(Equalizer::presetNames().size() == 12);
+    REQUIRE(Equalizer::presetNames().size() == 13);
 }
 
 TEST_CASE("Equalizer presets expose updated slider values") {
     Equalizer eq;
     REQUIRE(eq.applyPreset("Rock"));
     auto gains = eq.gainsDb();
-    REQUIRE(gains[0] == Catch::Approx(-1.0F)); // preamp
-    REQUIRE(gains[1] == Catch::Approx(4.0F));  // 31 Hz
-    REQUIRE(gains[5] == Catch::Approx(-1.0F)); // 500 Hz
-    REQUIRE(gains[10] == Catch::Approx(3.0F)); // 16 kHz
+    REQUIRE(gains[0] == Catch::Approx(-3.0F)); // preamp
+    REQUIRE(gains[1] == Catch::Approx(6.0F));  // 31 Hz
+    REQUIRE(gains[5] == Catch::Approx(-3.0F)); // 500 Hz
+    REQUIRE(gains[10] == Catch::Approx(5.0F)); // 16 kHz
 
     // Switching presets must replace every band, so the sliders cannot keep stale values.
     REQUIRE(eq.applyPreset("Treble Boost"));
     gains = eq.gainsDb();
-    REQUIRE(gains[0] == Catch::Approx(-1.0F));
+    REQUIRE(gains[0] == Catch::Approx(-3.0F));
     REQUIRE(gains[1] == Catch::Approx(0.0F));
-    REQUIRE(gains[10] == Catch::Approx(6.0F));
+    REQUIRE(gains[10] == Catch::Approx(8.0F));
 
     REQUIRE(eq.applyPreset("Flat"));
     gains = eq.gainsDb();
     for (const float gain : gains)
         REQUIRE(gain == Catch::Approx(0.0F));
+}
+
+TEST_CASE("Every preset changes the sound audibly and differs from the others") {
+    // Pink-ish noise (fixed generator) stands in for music: every octave carries energy, so a
+    // preset that only trims two bands would not pass. Guards against the near-flat curves that
+    // made presets like Jazz and Classical sound like nothing happened.
+    constexpr int kFrames = 9600;
+    std::vector<float> base(2 * static_cast<std::size_t>(kFrames));
+    unsigned seed = 12345;
+    double b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (int i = 0; i < kFrames; ++i) {
+        seed = seed * 1103515245U + 12345U;
+        const double w = static_cast<double>((seed >> 16) & 0x7fffU) / 16384.0 - 1.0;
+        b0 = 0.99886 * b0 + w * 0.0555179;
+        b1 = 0.99332 * b1 + w * 0.0750759;
+        b2 = 0.96900 * b2 + w * 0.1538520;
+        b3 = 0.86650 * b3 + w * 0.3104856;
+        b4 = 0.55000 * b4 + w * 0.5329522;
+        b5 = -0.7616 * b5 - w * 0.0168980;
+        const double v = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.05;
+        b6 = w * 0.115926;
+        base[static_cast<std::size_t>(2 * i)] = static_cast<float>(v);
+        base[static_cast<std::size_t>(2 * i + 1)] = static_cast<float>(v);
+    }
+
+    const auto names = Equalizer::presetNames();
+    std::vector<std::vector<float>> rendered;
+    double inputEnergy = 0.0;
+    for (const float v : base)
+        inputEnergy += static_cast<double>(v) * static_cast<double>(v);
+
+    for (const auto& name : names) {
+        Equalizer eq;
+        eq.setEnabled(true);
+        REQUIRE(eq.applyPreset(name));
+        std::vector<float> buf = base;
+        eq.process(buf.data(), kFrames);
+
+        double outputEnergy = 0.0;
+        double difference = 0.0;
+        for (std::size_t i = 0; i < buf.size(); ++i) {
+            outputEnergy += static_cast<double>(buf[i]) * static_cast<double>(buf[i]);
+            const double d = static_cast<double>(buf[i]) - static_cast<double>(base[i]);
+            difference += d * d;
+        }
+        REQUIRE(std::isfinite(outputEnergy));
+        // No preset may distort the loudness: stay inside +-3 dB.
+        REQUIRE(outputEnergy / inputEnergy < 2.0);
+        REQUIRE(outputEnergy / inputEnergy > 0.5);
+        if (name != "Flat")
+            REQUIRE(difference / inputEnergy > 0.001); // at least ~0.1 % of the signal
+        rendered.push_back(std::move(buf));
+    }
+
+    // No two presets may render the same audio.
+    for (std::size_t a = 0; a < rendered.size(); ++a) {
+        for (std::size_t b = a + 1; b < rendered.size(); ++b) {
+            double diff = 0.0;
+            for (std::size_t i = 0; i < rendered[a].size(); ++i) {
+                const double d = static_cast<double>(rendered[a][i]) - static_cast<double>(rendered[b][i]);
+                diff += d * d;
+            }
+            INFO("presets " << names[a] << " and " << names[b]);
+            REQUIRE(diff / inputEnergy > 0.0001);
+        }
+    }
 }
 
 TEST_CASE("Equalizer clamps gains and setGainsDb round-trips") {

@@ -50,14 +50,23 @@ struct Preset {
     float preamp;
 };
 
-// Classic presets – gentle, musical curves
+// Presets are deliberate audible curves, not near-flat trims: the previous table was so gentle
+// (Jazz and Classical stayed within 2 dB of flat) that switching to those presets sounded like
+// nothing happened. The preamp gives back the headroom the boosts take.
 constexpr Preset kPresets[] = {
-    {"Flat", {0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0},          {"Bass Boost", {6, 5, 3, 1, 0, 0, 0, 0, 0, 0}, -1},
-    {"Treble Boost", {0, 0, 0, 0, 0, 1, 2, 4, 5, 6}, -1}, {"Vocal", {-2, -1, 0, 2, 4, 4, 3, 1, 0, -1}, -1},
-    {"Rock", {4, 3, 1, 0, -1, 1, 2, 3, 3, 3}, -1},        {"Electronic", {5, 4, 1, 0, -2, 0, 1, 2, 4, 5}, -1},
-    {"Classical", {0, 0, 0, 0, 0, 0, -1, -1, -1, -2}, 0}, {"Soft", {2, 1, 0, 0, -1, -1, 0, 1, 2, 3}, 0},
-    {"Loudness", {5, 3, 0, -2, -3, -2, 0, 2, 4, 5}, -1},  {"Acoustic", {3, 2, 1, 0, 1, 2, 2, 1, 0, 0}, -1},
-    {"Metal", {4, 3, 0, -2, -1, 1, 3, 4, 4, 3}, -1},      {"Jazz", {3, 2, 0, 1, 2, 2, 1, 0, 1, 2}, -1},
+    {"Flat", {0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0},
+    {"Pop", {2, 2, 1, 2, 3, 3, 1, 0, 2, 3}, -1},
+    {"Bass Boost", {8, 7, 5, 3, 1, 0, 0, 0, 0, 0}, -3},
+    {"Treble Boost", {0, 0, 0, 0, 0, 2, 4, 6, 7, 8}, -3},
+    {"Vocal", {-6, -5, -2, 3, 5, 5, 4, 2, -1, -3}, -2},
+    {"Rock", {6, 5, 3, 0, -3, 1, 3, 5, 6, 5}, -3},
+    {"Electronic", {7, 6, 2, 0, -3, 1, 3, 5, 7, 8}, -3},
+    {"Classical", {0, 0, 0, 0, -1, -2, -3, -4, -5, -6}, 2},
+    {"Soft", {4, 3, 1, 0, -2, -2, 0, 2, 3, 4}, -2},
+    {"Loudness", {8, 6, 1, -3, -5, -4, 0, 4, 7, 8}, -3},
+    {"Acoustic", {4, 3, 2, 1, 1, 2, 3, 3, 2, 2}, -2},
+    {"Metal", {6, 4, 0, -4, -3, 2, 5, 7, 8, 6}, -3},
+    {"Jazz", {5, 4, 2, 0, 2, 1, -1, -2, -3, -3}, -2},
 };
 
 } // namespace

@@ -90,6 +90,7 @@ void appendUtf8(std::string& out, std::uint32_t cp) {
 struct Parser {
     const std::string& s;
     std::size_t i = 0;
+    int depth_ = 0;
 
     void skip() {
         while (i < s.size() && std::isspace(static_cast<unsigned char>(s[i])))
@@ -314,6 +315,13 @@ struct Parser {
     }
 
     std::optional<SmartGroup> group() {
+        if (depth_ >= kMaxGroupDepth)
+            return std::nullopt; // hostile or broken input: stop instead of overflowing the stack
+        ++depth_;
+        struct DepthGuard {
+            int& depth;
+            ~DepthGuard() { --depth; }
+        } guard{depth_};
         if (!match('{'))
             return std::nullopt;
         SmartGroup g;
@@ -372,8 +380,14 @@ void writeCondition(std::ostringstream& o, const SmartCondition& c) {
     o << "}";
 }
 
-void writeGroup(std::ostringstream& o, const SmartGroup& g) {
+void writeGroup(std::ostringstream& o, const SmartGroup& g, int depth = 0) {
     o << "{\"matchAll\":" << (g.matchAll ? "true" : "false") << ",\"children\":[";
+    // The deepest group the parser accepts is dropped to an empty group here, so what we write
+    // can always be read back.
+    if (depth + 1 >= kMaxGroupDepth) {
+        o << "]}";
+        return;
+    }
     for (std::size_t i = 0; i < g.children.size(); ++i) {
         if (i)
             o << ",";
@@ -383,7 +397,7 @@ void writeGroup(std::ostringstream& o, const SmartGroup& g) {
                 if constexpr (std::is_same_v<T, SmartCondition>)
                     writeCondition(o, node);
                 else
-                    writeGroup(o, node);
+                    writeGroup(o, node, depth + 1);
             },
             g.children[i]);
     }
@@ -506,7 +520,12 @@ bool emitCondition(const SmartCondition& c, SmartQuery& q, std::ostringstream& s
     return false;
 }
 
-bool emitGroup(const SmartGroup& g, SmartQuery& q, std::ostringstream& sql, std::int64_t nowMs) {
+bool emitGroup(const SmartGroup& g, SmartQuery& q, std::ostringstream& sql, std::int64_t nowMs,
+               int depth = 0) {
+    if (depth >= kMaxGroupDepth) {
+        sql << "0"; // too deep: match nothing instead of recursing into the stack guard page
+        return true;
+    }
     if (g.children.empty()) {
         sql << "1";
         return true;
@@ -521,7 +540,7 @@ bool emitGroup(const SmartGroup& g, SmartQuery& q, std::ostringstream& sql, std:
                 if constexpr (std::is_same_v<T, SmartCondition>)
                     return emitCondition(node, q, sql, nowMs);
                 else
-                    return emitGroup(node, q, sql, nowMs);
+                    return emitGroup(node, q, sql, nowMs, depth + 1);
             },
             g.children[i]);
         if (!ok)

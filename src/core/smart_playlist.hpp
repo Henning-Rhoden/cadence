@@ -17,6 +17,10 @@ struct SmartCondition {
     std::string value2; // for between
 };
 
+/// Deepest nesting the parser, writer and SQL builder accept. A hand-edited or damaged rule
+/// tree must not turn into unbounded recursion on the UI thread.
+inline constexpr int kMaxGroupDepth = 32;
+
 /// Nested group: children are conditions or further groups.
 struct SmartGroup {
     bool matchAll = true; // true = AND, false = OR

@@ -2,6 +2,7 @@
 #include "metadata.hpp"
 #include "test_wav.hpp"
 #include "types.hpp"
+#include "wait_until.hpp"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -9,10 +10,30 @@
 #include <chrono>
 #include <cmath>
 #include <filesystem>
-#include <thread>
 
 using namespace cadence;
 using namespace std::chrono_literals;
+
+namespace {
+
+/// Drains pending engine events and checks whether the engine reports `uid`.
+bool waitTrack(AudioEngine& e, TrackUid uid) {
+    return testutil::waitUntil([&e, uid] {
+        while (e.pollEvent()) {
+        }
+        return e.snapshot().track == uid;
+    });
+}
+
+bool waitForState(AudioEngine& e, PlayState state) {
+    return testutil::waitUntil([&e, state] {
+        while (e.pollEvent()) {
+        }
+        return e.snapshot().state == state;
+    });
+}
+
+} // namespace
 
 TEST_CASE("AudioEngine clamps volume, mute, crossfade and equalizer") {
     AudioEngine e;
@@ -63,48 +84,27 @@ TEST_CASE("AudioEngine loads a WAV and reports the track in the snapshot") {
     AudioEngine e;
     const auto path = test::writeSineWav(1);
     e.load(42, path.string(), true);
-    bool seen = false;
-    for (int i = 0; i < 80; ++i) {
-        std::this_thread::sleep_for(25ms);
-        const auto s = e.snapshot();
-        if (s.track == 42) {
-            seen = true;
-            REQUIRE(s.durationMs > 0);
-            break;
-        }
-        while (e.pollEvent()) {
-        }
-    }
+    const bool seen = waitTrack(e, 42);
+    const auto s = e.snapshot();
     e.stop();
     std::filesystem::remove(path);
     REQUIRE(seen);
+    REQUIRE(s.durationMs > 0);
 }
-
-namespace {
-bool waitTrack(AudioEngine& e, TrackUid uid, int tries = 80) {
-    for (int i = 0; i < tries; ++i) {
-        while (e.pollEvent()) {
-        }
-        if (e.snapshot().track == uid)
-            return true;
-        std::this_thread::sleep_for(25ms);
-    }
-    return false;
-}
-} // namespace
 
 TEST_CASE("AudioEngine reports the start offset of a paused load") {
     AudioEngine e;
     const auto path = test::writeSineWav(3);
     // Restoring the queue loads paused at the saved position; the UI must show it immediately.
     e.load(5, path.string(), /*autoplay=*/false, 1500);
-    REQUIRE(waitTrack(e, 5));
+    const bool seen = waitTrack(e, 5);
     const auto s = e.snapshot();
+    e.stop();
+    std::filesystem::remove(path);
+    REQUIRE(seen);
     REQUIRE(s.state == PlayState::Paused);
     REQUIRE(s.positionMs >= 1400);
     REQUIRE(s.positionMs <= 1600);
-    e.stop();
-    std::filesystem::remove(path);
 }
 
 TEST_CASE("AudioEngine setNext does not restart an already scheduled crossfade") {
@@ -113,21 +113,24 @@ TEST_CASE("AudioEngine setNext does not restart an already scheduled crossfade")
     const auto a = test::writeSineWav(4);
     const auto b = test::writeSineWav(4, 660);
     e.load(1, a.string(), true);
-    REQUIRE(waitTrack(e, 1));
+    const bool loaded = waitTrack(e, 1);
+    REQUIRE(loaded);
 
     e.setNext(2, b.string());
+    // Prove a negative: nothing may happen inside the crossfade window.
     std::this_thread::sleep_for(150ms);
-    REQUIRE(e.snapshot().track == 1); // the follow-up must not start early
+    const auto first = e.snapshot();
+    REQUIRE(first.track == 1);
 
     // A repeated setNext (e.g. the UI resending the queue) keeps the scheduled hand-over intact.
     e.setNext(2, b.string());
     std::this_thread::sleep_for(150ms);
-    REQUIRE(e.snapshot().track == 1);
-    REQUIRE(e.snapshot().state == PlayState::Playing);
-
+    const auto s = e.snapshot();
     e.stop();
     std::filesystem::remove(a);
     std::filesystem::remove(b);
+    REQUIRE(s.track == 1);
+    REQUIRE(s.state == PlayState::Playing);
 }
 
 TEST_CASE("AudioEngine pause, play and seek update the snapshot") {
@@ -135,39 +138,48 @@ TEST_CASE("AudioEngine pause, play and seek update the snapshot") {
     const auto path = test::writeSineWav(2);
     e.load(7, path.string(), true);
     REQUIRE(waitTrack(e, 7));
+
     e.pause();
-    bool paused = false;
-    for (int i = 0; i < 40; ++i) {
-        if (e.snapshot().state == PlayState::Paused) {
-            paused = true;
-            break;
-        }
-        std::this_thread::sleep_for(20ms);
-    }
-    REQUIRE(paused);
+    REQUIRE(waitForState(e, PlayState::Paused));
+
     e.play();
-    bool playing = false;
-    for (int i = 0; i < 40; ++i) {
-        if (e.snapshot().state == PlayState::Playing) {
-            playing = true;
-            break;
-        }
-        std::this_thread::sleep_for(20ms);
-    }
-    REQUIRE(playing);
+    REQUIRE(waitForState(e, PlayState::Playing));
+
     e.seekMs(500);
-    bool sought = false;
-    for (int i = 0; i < 40; ++i) {
-        const auto ms = e.snapshot().positionMs;
-        if (ms >= 400 && ms <= 700) {
-            sought = true;
-            break;
+    const bool sought = testutil::waitUntil([&e] {
+        while (e.pollEvent()) {
         }
-        std::this_thread::sleep_for(20ms);
-    }
+        const auto ms = e.snapshot().positionMs;
+        return ms >= 400 && ms <= 700;
+    });
     e.stop();
     std::filesystem::remove(path);
     REQUIRE(sought);
+}
+
+TEST_CASE("AudioEngine keeps playing while EQ presets are switched") {
+    AudioEngine e;
+    const auto path = test::writeSineWav(4);
+    e.load(11, path.string(), true);
+    REQUIRE(waitTrack(e, 11));
+    REQUIRE(testutil::waitUntil([&e] { return e.snapshot().level > 0.05F; }));
+
+    // Switching presets (which also enables the EQ) must not stop the output: the audible
+    // level has to stay alive and the state has to stay Playing.
+    for (const char* preset : {"Rock", "Flat", "Bass Boost", "Treble Boost", "Flat", "Rock"}) {
+        REQUIRE(e.applyEqPreset(preset));
+        e.setEqEnabled(true);
+        const bool alive = testutil::waitUntil([&e] {
+            const auto s = e.snapshot();
+            return s.state == PlayState::Playing && s.level > 0.05F;
+        });
+        REQUIRE(alive);
+    }
+
+    const auto s = e.snapshot();
+    e.stop();
+    std::filesystem::remove(path);
+    REQUIRE(s.state == PlayState::Playing);
 }
 
 TEST_CASE("AudioEngine publishes spectrum bands while playing") {
@@ -176,17 +188,15 @@ TEST_CASE("AudioEngine publishes spectrum bands while playing") {
     e.load(9, path.string(), true);
     REQUIRE(waitTrack(e, 9));
 
-    float total = 0.0F;
-    for (int i = 0; i < 80 && total <= 0.2F; ++i) {
-        std::this_thread::sleep_for(25ms);
-        const auto s = e.snapshot();
-        total = 0.0F;
-        for (const float v : s.spectrum)
+    const bool shown = testutil::waitUntil([&e] {
+        float total = 0.0F;
+        for (const float v : e.snapshot().spectrum)
             total += v;
-    }
+        return total > 0.2F;
+    });
     e.stop();
     std::filesystem::remove(path);
-    REQUIRE(total > 0.2F);
+    REQUIRE(shown);
 }
 
 TEST_CASE("AudioEngine setNext advances to the follow-up track") {
@@ -197,18 +207,7 @@ TEST_CASE("AudioEngine setNext advances to the follow-up track") {
     REQUIRE(waitTrack(e, 1));
     e.setNext(2, b.string());
     e.seekMs(800);
-    bool advanced = false;
-    for (int i = 0; i < 120; ++i) {
-        while (auto ev = e.pollEvent()) {
-            if (ev->kind == EngineEvent::Kind::QueueEnded)
-                break;
-        }
-        if (e.snapshot().track == 2) {
-            advanced = true;
-            break;
-        }
-        std::this_thread::sleep_for(25ms);
-    }
+    const bool advanced = waitTrack(e, 2);
     e.stop();
     std::filesystem::remove(a);
     std::filesystem::remove(b);
@@ -218,18 +217,20 @@ TEST_CASE("AudioEngine setNext advances to the follow-up track") {
 TEST_CASE("AudioEngine reports a stable error code for unreadable files") {
     AudioEngine e;
     e.load(77, "/nonexistent/cadence-missing-file.flac", /*autoplay=*/false);
-    bool saw = false;
-    for (int i = 0; i < 80 && !saw; ++i) {
+    EngineError code = EngineError::None;
+    std::string detail;
+    const bool saw = testutil::waitUntil([&] {
         while (auto ev = e.pollEvent()) {
             if (ev->kind == EngineEvent::Kind::Error && ev->track == 77) {
-                saw = true;
-                REQUIRE(ev->code == EngineError::DecodeOpen);
-                REQUIRE_FALSE(ev->detail.empty());
+                code = ev->code;
+                detail = ev->detail;
+                return true;
             }
         }
-        if (!saw)
-            std::this_thread::sleep_for(25ms);
-    }
+        return false;
+    });
     e.stop();
     REQUIRE(saw);
+    REQUIRE(code == EngineError::DecodeOpen);
+    REQUIRE_FALSE(detail.empty());
 }

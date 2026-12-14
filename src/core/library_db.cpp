@@ -149,11 +149,52 @@ float columnRg(const Stmt& st, int col) {
     return static_cast<float>(st.columnReal(col));
 }
 
-/// Columns: id, path, title, artist, album, duration_ms,
-///          genre, year, bitrate, sample_rate, channels, format,
-///          rg_track_gain, rg_track_peak, rg_album_gain, rg_album_peak,
-///          rating, play_count, last_played_ms, added_ms,
-///          album_artist, track_num, disc_num, comment
+/// Canonical track column order. `trackFromRow` below and every SELECT list are derived from
+/// this, so a new column only has to be added in one place. Order must match the mapping in
+/// `trackFromRow`.
+constexpr std::array<std::string_view, 24> kTrackFields = {"id",
+                                                           "path",
+                                                           "title",
+                                                           "artist",
+                                                           "album",
+                                                           "duration_ms",
+                                                           "genre",
+                                                           "year",
+                                                           "bitrate",
+                                                           "sample_rate",
+                                                           "channels",
+                                                           "format",
+                                                           "rg_track_gain",
+                                                           "rg_track_peak",
+                                                           "rg_album_gain",
+                                                           "rg_album_peak",
+                                                           "rating",
+                                                           "play_count",
+                                                           "last_played_ms",
+                                                           "added_ms",
+                                                           "album_artist",
+                                                           "track_num",
+                                                           "disc_num",
+                                                           "comment"};
+
+static_assert(kTrackFields.size() == 24, "trackFromRow maps exactly 24 columns");
+
+/// `t.id,t.path,…` – built once, used by every query that reads a full track row.
+const std::string& trackSelect() {
+    static const std::string sql = [] {
+        std::string out;
+        for (std::size_t i = 0; i < kTrackFields.size(); ++i) {
+            if (i != 0)
+                out.push_back(',');
+            out += "t.";
+            out += kTrackFields[i];
+        }
+        return out;
+    }();
+    return sql;
+}
+
+/// Maps one row in `trackSelect()` order.
 TrackRecord trackFromRow(const Stmt& st, int base = 0) {
     TrackRecord r;
     r.id = st.column64(base + 0);
@@ -183,17 +224,147 @@ TrackRecord trackFromRow(const Stmt& st, int base = 0) {
     return r;
 }
 
-constexpr const char* kTrackSelect = "t.id,t.path,t.title,t.artist,t.album,t.duration_ms,"
-                                     "t.genre,t.year,t.bitrate,t.sample_rate,t.channels,t.format,"
-                                     "t.rg_track_gain,t.rg_track_peak,t.rg_album_gain,t.rg_album_peak,"
-                                     "t.rating,t.play_count,t.last_played_ms,t.added_ms,"
-                                     "t.album_artist,t.track_num,t.disc_num,t.comment";
-
 bool addColumnIfMissing(sqlite3* db, const char* table, const char* column, const char* decl) {
     if (hasColumn(db, table, column))
         return true;
     std::string sql = std::string("ALTER TABLE ") + table + " ADD COLUMN " + column + " " + decl;
     return exec(db, sql.c_str());
+}
+
+/// Schema version of the library database. Bump this when the schema changes and extend
+/// `migrateSchema` with the matching, idempotent step.
+inline constexpr int kSchemaVersion = 5;
+
+int readUserVersion(sqlite3* db) {
+    Stmt st(db, "PRAGMA user_version");
+    return st.row() ? st.columnInt(0) : 0;
+}
+
+/// Brings an old (or brand new) database to `kSchemaVersion`.
+///
+/// Every step is idempotent – `CREATE … IF NOT EXISTS` for tables, a column probe for the
+/// `ALTER TABLE` steps – so a database written by an older build converges without a special
+/// case. The version guard only skips the whole block once the schema is current. `fts` reports
+/// whether FTS5 search is usable afterwards (the LIKE fallback is complete without it).
+bool migrateSchema(sqlite3* db, bool& fts) {
+    if (readUserVersion(db) >= kSchemaVersion && tableExists(db, "tracks")) {
+        fts = tableExists(db, "tracks_fts");
+        return true;
+    }
+
+    bool ok = true;
+    if (!hasColumn(db, "tracks", "root"))
+        ok = exec(db, "ALTER TABLE tracks ADD COLUMN root TEXT NOT NULL DEFAULT ''");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "genre", "TEXT NOT NULL DEFAULT ''");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "year", "INTEGER NOT NULL DEFAULT 0");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "bitrate", "INTEGER NOT NULL DEFAULT 0");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "sample_rate", "INTEGER NOT NULL DEFAULT 0");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "channels", "INTEGER NOT NULL DEFAULT 0");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "format", "TEXT NOT NULL DEFAULT ''");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "rg_track_gain", "REAL");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "rg_track_peak", "REAL");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "rg_album_gain", "REAL");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "rg_album_peak", "REAL");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "rating", "INTEGER NOT NULL DEFAULT 0");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "play_count", "INTEGER NOT NULL DEFAULT 0");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "last_played_ms", "INTEGER NOT NULL DEFAULT 0");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "added_ms", "INTEGER NOT NULL DEFAULT 0");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "album_artist", "TEXT NOT NULL DEFAULT ''");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "track_num", "INTEGER NOT NULL DEFAULT 0");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "disc_num", "INTEGER NOT NULL DEFAULT 0");
+    if (ok)
+        ok = addColumnIfMissing(db, "tracks", "comment", "TEXT NOT NULL DEFAULT ''");
+
+    // Indexes depend on the migrated columns, so they are created only after the ALTERs above.
+    if (ok)
+        ok = exec(db, R"sql(
+            CREATE INDEX IF NOT EXISTS idx_tracks_artist ON tracks(artist, album, title);
+            CREATE INDEX IF NOT EXISTS idx_tracks_root ON tracks(root);
+            CREATE INDEX IF NOT EXISTS idx_tracks_genre ON tracks(genre);
+            CREATE INDEX IF NOT EXISTS idx_tracks_rating ON tracks(rating);
+        )sql");
+
+    if (ok) {
+        bool existed = tableExists(db, "tracks_fts");
+        // Older databases have a three-column FTS table. Triggers below reference `genre`,
+        // so a stale schema would make trigger creation fail and silently kill search.
+        if (existed) {
+            Stmt cols(db, "PRAGMA table_info(tracks_fts)");
+            bool hasGenre = false;
+            bool hasAlbumArtist = false;
+            while (cols.row()) {
+                if (cols.columnText(1) == "genre")
+                    hasGenre = true;
+                if (cols.columnText(1) == "album_artist")
+                    hasAlbumArtist = true;
+            }
+            if (!hasGenre || !hasAlbumArtist) {
+                log(LogLevel::Info, "rebuilding FTS index with album artist column");
+                sqlite3_exec(db, "DROP TRIGGER IF EXISTS tracks_ai", nullptr, nullptr, nullptr);
+                sqlite3_exec(db, "DROP TRIGGER IF EXISTS tracks_ad", nullptr, nullptr, nullptr);
+                sqlite3_exec(db, "DROP TRIGGER IF EXISTS tracks_au", nullptr, nullptr, nullptr);
+                sqlite3_exec(db, "DROP TABLE IF EXISTS tracks_fts", nullptr, nullptr, nullptr);
+                existed = false;
+            }
+        }
+        ok = exec(db, R"sql(
+            CREATE VIRTUAL TABLE IF NOT EXISTS tracks_fts USING fts5(
+                title, artist, album, album_artist, genre, comment,
+                content='tracks', content_rowid='id',
+                tokenize='unicode61 remove_diacritics 2'
+            );
+            CREATE TRIGGER IF NOT EXISTS tracks_ai AFTER INSERT ON tracks BEGIN
+                INSERT INTO tracks_fts(rowid,title,artist,album,album_artist,genre,comment)
+                VALUES (new.id,new.title,new.artist,new.album,new.album_artist,new.genre,new.comment);
+            END;
+            CREATE TRIGGER IF NOT EXISTS tracks_ad AFTER DELETE ON tracks BEGIN
+                INSERT INTO tracks_fts(tracks_fts,rowid,title,artist,album,album_artist,genre,comment)
+                VALUES ('delete',old.id,old.title,old.artist,old.album,old.album_artist,old.genre,old.comment);
+            END;
+            CREATE TRIGGER IF NOT EXISTS tracks_au AFTER UPDATE ON tracks BEGIN
+                INSERT INTO tracks_fts(tracks_fts,rowid,title,artist,album,album_artist,genre,comment)
+                VALUES ('delete',old.id,old.title,old.artist,old.album,old.album_artist,old.genre,old.comment);
+                INSERT INTO tracks_fts(rowid,title,artist,album,album_artist,genre,comment)
+                VALUES (new.id,new.title,new.artist,new.album,new.album_artist,new.genre,new.comment);
+            END;
+        )sql");
+        if (ok) {
+            fts = true;
+            if (!existed)
+                exec(db, "INSERT INTO tracks_fts(tracks_fts) VALUES('rebuild')");
+        } else {
+            log(LogLevel::Warning, "FTS5 unavailable, falling back to LIKE search");
+            fts = false;
+            ok = true; // the LIKE fallback is complete; a missing FTS5 module is not a schema error
+            sqlite3_exec(db, "DROP TRIGGER IF EXISTS tracks_ai", nullptr, nullptr, nullptr);
+            sqlite3_exec(db, "DROP TRIGGER IF EXISTS tracks_ad", nullptr, nullptr, nullptr);
+            sqlite3_exec(db, "DROP TRIGGER IF EXISTS tracks_au", nullptr, nullptr, nullptr);
+            sqlite3_exec(db, "DROP TABLE IF EXISTS tracks_fts", nullptr, nullptr, nullptr);
+        }
+    }
+
+    if (ok) {
+        const std::string sql = "PRAGMA user_version=" + std::to_string(kSchemaVersion);
+        ok = exec(db, sql.c_str());
+    }
+    return ok;
 }
 
 } // namespace
@@ -273,115 +444,10 @@ std::expected<LibraryDb, std::string> LibraryDb::open(const std::filesystem::pat
     )sql";
     bool ok = exec(db, schema);
 
-    // incremental migrations for existing databases
-    if (ok && !hasColumn(db, "tracks", "root"))
-        ok = exec(db, "ALTER TABLE tracks ADD COLUMN root TEXT NOT NULL DEFAULT ''");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "genre", "TEXT NOT NULL DEFAULT ''");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "year", "INTEGER NOT NULL DEFAULT 0");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "bitrate", "INTEGER NOT NULL DEFAULT 0");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "sample_rate", "INTEGER NOT NULL DEFAULT 0");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "channels", "INTEGER NOT NULL DEFAULT 0");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "format", "TEXT NOT NULL DEFAULT ''");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "rg_track_gain", "REAL");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "rg_track_peak", "REAL");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "rg_album_gain", "REAL");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "rg_album_peak", "REAL");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "rating", "INTEGER NOT NULL DEFAULT 0");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "play_count", "INTEGER NOT NULL DEFAULT 0");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "last_played_ms", "INTEGER NOT NULL DEFAULT 0");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "added_ms", "INTEGER NOT NULL DEFAULT 0");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "album_artist", "TEXT NOT NULL DEFAULT ''");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "track_num", "INTEGER NOT NULL DEFAULT 0");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "disc_num", "INTEGER NOT NULL DEFAULT 0");
-    if (ok)
-        ok = addColumnIfMissing(db, "tracks", "comment", "TEXT NOT NULL DEFAULT ''");
-
-    // Indexes depend on migrated columns, so they are created only after the ALTERs above.
-    if (ok)
-        ok = exec(db, R"sql(
-            CREATE INDEX IF NOT EXISTS idx_tracks_artist ON tracks(artist, album, title);
-            CREATE INDEX IF NOT EXISTS idx_tracks_root ON tracks(root);
-            CREATE INDEX IF NOT EXISTS idx_tracks_genre ON tracks(genre);
-            CREATE INDEX IF NOT EXISTS idx_tracks_rating ON tracks(rating);
-        )sql");
-
+    // All schema steps run through one versioned, idempotent path (see migrateSchema).
     bool fts = false;
-    if (ok) {
-        bool existed = tableExists(db, "tracks_fts");
-        // Older databases have a three-column FTS table. Triggers below reference `genre`,
-        // so a stale schema would make trigger creation fail and silently kill search.
-        if (existed) {
-            Stmt cols(db, "PRAGMA table_info(tracks_fts)");
-            bool hasGenre = false;
-            bool hasAlbumArtist = false;
-            while (cols.row()) {
-                if (cols.columnText(1) == "genre")
-                    hasGenre = true;
-                if (cols.columnText(1) == "album_artist")
-                    hasAlbumArtist = true;
-            }
-            if (!hasGenre || !hasAlbumArtist) {
-                log(LogLevel::Info, "rebuilding FTS index with album artist column");
-                sqlite3_exec(db, "DROP TRIGGER IF EXISTS tracks_ai", nullptr, nullptr, nullptr);
-                sqlite3_exec(db, "DROP TRIGGER IF EXISTS tracks_ad", nullptr, nullptr, nullptr);
-                sqlite3_exec(db, "DROP TRIGGER IF EXISTS tracks_au", nullptr, nullptr, nullptr);
-                sqlite3_exec(db, "DROP TABLE IF EXISTS tracks_fts", nullptr, nullptr, nullptr);
-                existed = false;
-            }
-        }
-        ok = exec(db, R"sql(
-            CREATE VIRTUAL TABLE IF NOT EXISTS tracks_fts USING fts5(
-                title, artist, album, album_artist, genre, comment,
-                content='tracks', content_rowid='id',
-                tokenize='unicode61 remove_diacritics 2'
-            );
-            CREATE TRIGGER IF NOT EXISTS tracks_ai AFTER INSERT ON tracks BEGIN
-                INSERT INTO tracks_fts(rowid,title,artist,album,album_artist,genre,comment)
-                VALUES (new.id,new.title,new.artist,new.album,new.album_artist,new.genre,new.comment);
-            END;
-            CREATE TRIGGER IF NOT EXISTS tracks_ad AFTER DELETE ON tracks BEGIN
-                INSERT INTO tracks_fts(tracks_fts,rowid,title,artist,album,album_artist,genre,comment)
-                VALUES ('delete',old.id,old.title,old.artist,old.album,old.album_artist,old.genre,old.comment);
-            END;
-            CREATE TRIGGER IF NOT EXISTS tracks_au AFTER UPDATE ON tracks BEGIN
-                INSERT INTO tracks_fts(tracks_fts,rowid,title,artist,album,album_artist,genre,comment)
-                VALUES ('delete',old.id,old.title,old.artist,old.album,old.album_artist,old.genre,old.comment);
-                INSERT INTO tracks_fts(rowid,title,artist,album,album_artist,genre,comment)
-                VALUES (new.id,new.title,new.artist,new.album,new.album_artist,new.genre,new.comment);
-            END;
-        )sql");
-        if (ok) {
-            fts = true;
-            if (!existed)
-                exec(db, "INSERT INTO tracks_fts(tracks_fts) VALUES('rebuild')");
-        } else {
-            log(LogLevel::Warning, "FTS5 unavailable, falling back to LIKE search");
-            fts = false;
-            ok = true; // the LIKE fallback is complete; a missing FTS5 module is not a schema error
-            sqlite3_exec(db, "DROP TRIGGER IF EXISTS tracks_ai", nullptr, nullptr, nullptr);
-            sqlite3_exec(db, "DROP TRIGGER IF EXISTS tracks_ad", nullptr, nullptr, nullptr);
-            sqlite3_exec(db, "DROP TRIGGER IF EXISTS tracks_au", nullptr, nullptr, nullptr);
-            sqlite3_exec(db, "DROP TABLE IF EXISTS tracks_fts", nullptr, nullptr, nullptr);
-        }
-        exec(db, "PRAGMA user_version=4");
-    }
+    if (ok)
+        ok = migrateSchema(db, fts);
 
     if (!ok) {
         sqlite3_close(db);
@@ -523,7 +589,7 @@ std::vector<TrackRecord> LibraryDb::search(const std::string& query, int limit, 
     }
     order += ", t.id ASC";
 
-    const std::string select = std::string("SELECT ") + kTrackSelect + " FROM tracks t ";
+    const std::string select = std::string("SELECT ") + trackSelect() + " FROM tracks t ";
     const bool rootFilter = !root.empty();
     const std::string match = fts_ ? ftsQuery(query) : std::string{};
     if (fts_ && !match.empty() && !query.empty()) {
@@ -609,7 +675,7 @@ std::int64_t LibraryDb::countMatching(const std::string& query, const std::strin
 
 std::vector<TrackRecord> LibraryDb::albumTracks(const std::string& album, const std::string& albumArtist,
                                                 const std::string& query, const std::string& root) const {
-    std::string sql = std::string("SELECT ") + kTrackSelect +
+    std::string sql = std::string("SELECT ") + trackSelect() +
                       " FROM tracks t WHERE t.album=?1 COLLATE NOCASE AND "
                       "COALESCE(NULLIF(t.album_artist,''), t.artist)=?2 COLLATE NOCASE ";
     if (!root.empty())
@@ -637,7 +703,7 @@ std::vector<TrackRecord> LibraryDb::albumTracks(const std::string& album, const 
 std::vector<TrackRecord> LibraryDb::artistTracks(const std::string& artist, const std::string& query,
                                                  const std::string& root) const {
     std::string sql =
-        std::string("SELECT ") + kTrackSelect + " FROM tracks t WHERE t.artist=?1 COLLATE NOCASE ";
+        std::string("SELECT ") + trackSelect() + " FROM tracks t WHERE t.artist=?1 COLLATE NOCASE ";
     if (!root.empty())
         sql += "AND t.root=?3 ";
     if (!query.empty())
@@ -706,7 +772,7 @@ bool LibraryDb::updateTags(const TrackRecord& rec) {
 }
 
 std::optional<TrackRecord> LibraryDb::trackByPath(const std::string& path) const {
-    Stmt st(db_, (std::string("SELECT ") + kTrackSelect + " FROM tracks t WHERE t.path=?1").c_str());
+    Stmt st(db_, (std::string("SELECT ") + trackSelect() + " FROM tracks t WHERE t.path=?1").c_str());
     st.text(1, path);
     if (st.row())
         return trackFromRow(st);
@@ -1127,7 +1193,7 @@ std::vector<TrackRecord> LibraryDb::evaluateSmartRules(const SmartGroup& rules, 
                                                        const std::string& sortField, bool sortDesc) const {
     SmartQuery q = buildSmartQuery(rules);
     const std::string orderCol = smartSortColumn(sortField);
-    std::string sql = std::string("SELECT ") + kTrackSelect + " FROM tracks t WHERE " +
+    std::string sql = std::string("SELECT ") + trackSelect() + " FROM tracks t WHERE " +
                       (q.whereSql.empty() ? "1" : q.whereSql) + " ORDER BY " + orderCol +
                       (sortDesc ? " DESC" : " ASC") + ", t.id ASC";
     if (limit > 0)

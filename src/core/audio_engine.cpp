@@ -64,7 +64,8 @@ constexpr int kMaxCrossfadeMs = 6000;
 struct AudioEngine::Impl {
     // --- lock-free plumbing ---
     FrameRing ring{kRingFrames};
-    moodycamel::ReaderWriterQueue<Command> commands{64};
+    // Deep enough that a burst (seek drag, queue edits, device change) never fills it.
+    moodycamel::ReaderWriterQueue<Command> commands{256};
     moodycamel::ReaderWriterQueue<EngineEvent> events{64};
 
     // --- atomics shared with the audio callback ---
@@ -227,6 +228,7 @@ struct AudioEngine::Impl {
         } else if (!device.start(-1)) {
             postError(EngineError::OutputDeviceOpen);
         }
+        spectrum.start();
         worker = std::jthread([this](const std::stop_token& st) { run(st); });
     }
 
@@ -236,6 +238,7 @@ struct AudioEngine::Impl {
         if (worker.joinable())
             worker.join();
         device.stop();
+        spectrum.stop();
     }
 
     void post(EngineEvent e) { events.enqueue(std::move(e)); }
@@ -245,13 +248,17 @@ struct AudioEngine::Impl {
     void wake() { cv.notify_one(); }
     void send(const Command& c) {
         // Bounded retry: dropping a load would leave the UI waiting for a snapshot that never comes.
-        // Keep the total stall short, this runs on the UI thread.
-        for (int attempt = 0; attempt < 5; ++attempt) {
+        // Yield first: with a 256-slot queue a full queue means the decode thread is busy for a
+        // moment, and yielding costs the UI thread far less than a sleep.
+        for (int attempt = 0; attempt < 64; ++attempt) {
             if (commands.try_enqueue(c)) {
                 wake();
                 return;
             }
-            std::this_thread::sleep_for(100us);
+            if (attempt < 8)
+                std::this_thread::yield();
+            else
+                std::this_thread::sleep_for(50us);
         }
         log(LogLevel::Error, "engine command queue full, command dropped");
         // 0 instead of currentUid: that field belongs to the worker thread and reading it here
@@ -314,12 +321,10 @@ struct AudioEngine::Impl {
         const float prev = level.load(std::memory_order_relaxed);
         level.store(std::max(peak, prev * 0.92F), std::memory_order_relaxed);
 
-        // Visualizer: analyze what is actually audible (after volume / ReplayGain).
+        // Visualizer: hand what is actually audible (after volume / ReplayGain) to the analysis
+        // thread. Only a memcpy into a small queue happens here, no FFT.
         if (got > 0)
-            spectrum.push(out, got);
-        else
-            spectrum.idle();
-        spectrum.publish();
+            spectrum.feed(out, got);
     }
 
     // ---------------------------------------------------------------- devices

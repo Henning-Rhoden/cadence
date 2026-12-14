@@ -1,5 +1,7 @@
 #include "online_metadata.hpp"
 
+#include "types.hpp"
+
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
@@ -16,7 +18,7 @@ namespace cadence {
 namespace {
 QNetworkRequest mbRequest(const QUrl& url) {
     QNetworkRequest req(url);
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Cadence/0.6 (local music player)"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(kUserAgent));
     req.setRawHeader("Accept", "application/json");
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     return req;

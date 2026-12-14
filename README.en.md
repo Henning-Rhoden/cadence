@@ -313,6 +313,9 @@ tests/qml_smoke.sh build/release/src/app/cadence
   and sounded as if nothing had happened. Every preset now has a clear curve, the preamp gives the
   headroom of the boosts back, and "Pop" is new. The dialog marks the applied preset; a test checks
   that each preset changes the sound measurably and that no two presets render the same audio.
+- **Audit follow-ups**: the shortcuts dialog now closes with Escape (it had no focus and only the
+  × button worked). Every network request sends a User-Agent with the real program version instead
+  of the hard-coded 0.6.
 - **Spectrum without audio-thread load**: the FFT now runs on its own thread. The callback only
   copies into a small SPSC queue (8000 frames, drop instead of wait) – no DSP work in the
   real-time path, so weak hardware cannot underrun because of the visualizer.

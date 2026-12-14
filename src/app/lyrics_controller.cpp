@@ -1,5 +1,7 @@
 #include "lyrics_controller.hpp"
 
+#include "types.hpp"
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -86,7 +88,7 @@ void LyricsController::fetchOnline() {
         q.addQueryItem(QStringLiteral("duration"), QString::number(durationMs_ / 1000));
     url.setQuery(q);
     QNetworkRequest req(url);
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Cadence/0.6 (local music player)"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(kUserAgent));
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     const quint64 gen = generation_;
     auto* requestReply = net_.get(req);

@@ -10,6 +10,8 @@ Popup {
     height: Math.min(640, Overlay.overlay ? Overlay.overlay.height - 48 : 640)
     padding: 22
     modal: true
+    // Without focus the popup never sees Escape and only the × button would close it.
+    focus: true
     anchors.centerIn: Overlay.overlay
     closePolicy: Popup.CloseOnEscape
 

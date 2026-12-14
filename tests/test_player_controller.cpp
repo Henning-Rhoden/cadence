@@ -102,9 +102,8 @@ TEST_CASE("PlayerController keeps playing while EQ presets are switched") {
     for (const char* preset : {"Rock", "Flat", "Loudness", "Flat"}) {
         p.applyEqPreset(QString::fromLatin1(preset));
         const qint64 before = p.positionMs();
-        const bool advancing = waitFor([&p, before] {
-            return p.state() == 1 && p.positionMs() > before + 100;
-        });
+        const bool advancing =
+            waitFor([&p, before] { return p.state() == 1 && p.positionMs() > before + 100; });
         REQUIRE(advancing);
     }
 

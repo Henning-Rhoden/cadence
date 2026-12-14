@@ -323,6 +323,9 @@ Smoke-/Doku-Hooks: `CADENCE_START_PAGE` (0–7), `CADENCE_LIBRARY_VIEW` (0–2),
   den Headroom der Anhebungen zurück, „Pop“ ist neu. Das gerade aktive Preset ist im Dialog
   markiert; ein eigener Test prüft, dass jedes Preset den Klang messbar ändert und kein zweites
   Preset dasselbe Ergebnis liefert.
+- **Audit-Nachbesserungen**: Der Tastenkürzel-Dialog schließt jetzt mit Escape (er hatte keinen
+  Fokus und ließ sich nur über das × beenden). Alle Netzanfragen senden einen User-Agent mit der
+  echten Programmversion statt der fest eingebauten 0.6.
 - **Spektrum ohne Last im Audio-Callback**: Die FFT läuft jetzt in einem eigenen Thread. Der
   Callback kopiert nur noch in eine kleine SPSC-Warteschlange (8000 Frames, verwerfen statt
   warten) – kein Rechenaufwand mehr im Echtzeitpfad, damit auch auf schwacher Hardware keine

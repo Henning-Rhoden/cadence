@@ -21,6 +21,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 endif()
 
 target_include_directories(cadence_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(cadence_core PUBLIC CADENCE_VERSION="${PROJECT_VERSION}")
 target_include_directories(cadence_core SYSTEM PRIVATE ${miniaudio_SOURCE_DIR})
 target_link_libraries(cadence_core
     PUBLIC  cadence_options

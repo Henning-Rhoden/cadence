@@ -2,10 +2,19 @@
 #include <array>
 #include <cstdint>
 #include <string>
+#include <string_view>
+
+// One User-Agent for every network request (Qt and FFmpeg). Defined by the build from the
+// project version so it cannot fall behind the release again.
+#ifndef CADENCE_VERSION
+#define CADENCE_VERSION "0.0"
+#endif
 
 namespace cadence {
 
 using TrackUid = std::uint64_t; // unique id of a queue entry (0 = none)
+
+inline constexpr std::string_view kUserAgent = "Cadence/" CADENCE_VERSION " (local music player)";
 
 inline constexpr int kSampleRate = 48000; // engine-internal format: f32, stereo, 48 kHz
 inline constexpr int kChannels = 2;

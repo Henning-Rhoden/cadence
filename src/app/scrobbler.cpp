@@ -1,5 +1,7 @@
 #include "scrobbler.hpp"
 
+#include "types.hpp"
+
 #include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -54,7 +56,7 @@ void Scrobbler::submitListen(const QString& title, const QString& artist, const 
 QNetworkRequest Scrobbler::request() const {
     QNetworkRequest req(QUrl(QStringLiteral("https://api.listenbrainz.org/1/submit-listens")));
     req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Cadence/0.6"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(kUserAgent));
     req.setRawHeader("Authorization", "Token " + token_.toUtf8());
     return req;
 }
@@ -100,7 +102,7 @@ void Scrobbler::validateToken() {
     }
     QNetworkRequest req(QUrl(QStringLiteral("https://api.listenbrainz.org/1/validate-token")));
     req.setRawHeader("Authorization", "Token " + token_.toUtf8());
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Cadence/0.6"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(kUserAgent));
     auto* reply = net_.get(req);
     connect(reply, &QNetworkReply::finished, this, [this, reply] {
         reply->deleteLater();

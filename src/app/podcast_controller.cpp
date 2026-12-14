@@ -1,5 +1,7 @@
 #include "podcast_controller.hpp"
 
+#include "types.hpp"
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -64,7 +66,7 @@ void PodcastController::search(const QString& query) {
     q.addQueryItem(QStringLiteral("term"), query.trimmed());
     url.setQuery(q);
     QNetworkRequest req(url);
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Cadence/0.6"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(kUserAgent));
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     const quint64 gen = generation_;
     auto* requestReply = net_.get(req);
@@ -166,7 +168,7 @@ void PodcastController::openFeedUrl(const QString& feedUrl, const QString& title
     episodes_.clear();
     emit episodesChanged();
     QNetworkRequest req{QUrl(feedUrl)};
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Cadence/0.6"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(kUserAgent));
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     auto* requestReply = net_.get(req);
     feedReply_ = requestReply;

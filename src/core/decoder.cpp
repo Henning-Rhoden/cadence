@@ -119,7 +119,7 @@ std::expected<std::unique_ptr<Decoder>, DecodeFailure> Decoder::open(const std::
         av_dict_set(&opts, "reconnect", "1", 0);
         av_dict_set(&opts, "reconnect_streamed", "1", 0);
         av_dict_set(&opts, "reconnect_delay_max", "5", 0);
-        av_dict_set(&opts, "user_agent", "Cadence/0.6 (local music player)", 0);
+        av_dict_set(&opts, "user_agent", kUserAgent.data(), 0);
     }
     int r = avformat_open_input(&impl->fmt, path.c_str(), nullptr, &opts);
     av_dict_free(&opts);

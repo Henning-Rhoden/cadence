@@ -1,5 +1,7 @@
 #include "radio_controller.hpp"
 
+#include "types.hpp"
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -51,7 +53,7 @@ void RadioController::search(const QString& query, const QString& tag) {
     q.addQueryItem(QStringLiteral("reverse"), QStringLiteral("true"));
     url.setQuery(q);
     QNetworkRequest req(url);
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Cadence/0.6"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(kUserAgent));
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     const quint64 gen = generation_;
     auto* requestReply = net_.get(req);

@@ -662,9 +662,9 @@ std::int64_t LibraryDb::countMatching(const std::string& query, const std::strin
     }
     Stmt st(db_, (std::string(R"sql(
         SELECT COUNT(*) FROM tracks
-        WHERE (title LIKE '%'||?1||'%' ESCAPE '\\' OR artist LIKE '%'||?1||'%' ESCAPE '\\'
-           OR album LIKE '%'||?1||'%' ESCAPE '\\' OR genre LIKE '%'||?1||'%' ESCAPE '\\'
-           OR album_artist LIKE '%'||?1||'%' ESCAPE '\\' OR comment LIKE '%'||?1||'%' ESCAPE '\\'))sql") +
+        WHERE (title LIKE '%'||?1||'%' ESCAPE '\' OR artist LIKE '%'||?1||'%' ESCAPE '\'
+           OR album LIKE '%'||?1||'%' ESCAPE '\' OR genre LIKE '%'||?1||'%' ESCAPE '\'
+           OR album_artist LIKE '%'||?1||'%' ESCAPE '\' OR comment LIKE '%'||?1||'%' ESCAPE '\'))sql") +
                   (root.empty() ? "" : " AND root=?2"))
                      .c_str());
     st.text(1, likePattern(query));
@@ -1159,6 +1159,8 @@ std::vector<SmartPlaylistDef> LibraryDb::smartPlaylists() const {
         d.name = st.columnText(1);
         if (auto g = smartRulesFromJson(st.columnText(2)))
             d.root = std::move(*g);
+        else
+            logf(LogLevel::Warning, "smart playlist '{}' has unreadable rules, showing all tracks", d.name);
         d.limitCount = st.columnInt(3);
         d.sortField = st.columnText(4);
         d.sortDesc = st.columnInt(5) != 0;

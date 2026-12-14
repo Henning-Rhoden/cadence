@@ -16,6 +16,9 @@ class PlaylistModel : public QAbstractListModel {
     QML_ELEMENT
     QML_UNCREATABLE("owned by Player")
     Q_PROPERTY(int count READ count NOTIFY countChanged)
+    /// Bumped on every reload, so QML text that reads a playlist by id re-evaluates even when
+    /// the number of playlists did not change (rename, new cover track, …).
+    Q_PROPERTY(int revision READ revision NOTIFY revisionChanged)
 
   public:
     enum Roles : std::uint16_t {
@@ -33,15 +36,18 @@ class PlaylistModel : public QAbstractListModel {
     QHash<int, QByteArray> roleNames() const override;
 
     int count() const { return static_cast<int>(items_.size()); }
+    int revision() const { return revision_; }
     [[nodiscard]] const PlaylistInfo* at(int row) const;
     Q_INVOKABLE QString coverPath(qint64 id) const;
     void reload(LibraryDb* db);
 
   signals:
     void countChanged();
+    void revisionChanged();
 
   private:
     std::vector<PlaylistInfo> items_;
+    int revision_ = 0;
 };
 
 /// Tracks of one opened playlist.

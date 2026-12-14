@@ -11,11 +11,11 @@ Item {
     readonly property bool hasOpen: Player.currentPlaylistId > 0
     readonly property bool canSaveQueue: Player.queue.count > 0
     readonly property string currentName: {
-        const revision = playlists.count // re-evaluate after rename/reload
+        const revision = playlists.revision // re-evaluate after rename/reload
         return hasOpen ? Player.playlistName(Player.currentPlaylistId) : ""
     }
     readonly property string currentCoverPath: {
-        const revision = playlists.count // re-evaluate after reorder/reload
+        const revision = playlists.revision // re-evaluate after reorder/reload
         return hasOpen ? playlists.coverPath(Player.currentPlaylistId) : ""
     }
 

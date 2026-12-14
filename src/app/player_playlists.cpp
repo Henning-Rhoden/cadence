@@ -367,9 +367,10 @@ qint64 PlayerController::createSmartPlaylist(const QString& name, const QString&
     const QString clean = name.trimmed();
     if (clean.isEmpty() || !db_)
         return -1;
+    // An unreadable rule set must not silently become "all tracks": refuse it like update does.
     auto group = smartRulesFromJson(rulesJson.toStdString());
     if (!group)
-        group = SmartGroup{};
+        return -1;
     const auto id =
         db_->createSmartPlaylist(clean.toStdString(), *group, limit, sortField.toStdString(), sortDesc);
     if (id > 0) {

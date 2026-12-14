@@ -51,7 +51,9 @@ void PlaylistModel::reload(LibraryDb* db) {
     beginResetModel();
     items_ = db ? db->playlists() : std::vector<PlaylistInfo>{};
     endResetModel();
+    ++revision_;
     emit countChanged();
+    emit revisionChanged();
 }
 
 QVariant PlaylistTracksModel::data(const QModelIndex& idx, int role) const {

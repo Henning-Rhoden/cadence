@@ -251,6 +251,10 @@ Popup {
         if (!rules || !Array.isArray(rules.children)) {
             rules = { matchAll: true, children: [] }
         }
+        // Assign the name explicitly: an earlier user edit broke the text binding, so the
+        // field would otherwise keep the name of the previously edited playlist.
+        nameInput.text = playlistName
+        limitInput.text = limitCount > 0 ? String(limitCount) : ""
         rebuild()
         open()
     }
@@ -306,7 +310,6 @@ Popup {
             Layout.fillWidth: true
             Layout.preferredHeight: 40
             placeholderText: qsTr("Name der Smart Playlist")
-            text: root.playlistName
             color: Theme.textPrimary
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontM
@@ -354,8 +357,8 @@ Popup {
                 font.family: Theme.fontFamily
             }
             TextField {
+                id: limitInput
                 Layout.preferredWidth: 80
-                text: root.limitCount > 0 ? String(root.limitCount) : ""
                 placeholderText: qsTr("∞")
                 color: Theme.textPrimary
                 font.family: Theme.fontFamily

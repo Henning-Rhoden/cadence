@@ -616,3 +616,19 @@ TEST_CASE("LibraryDb search sorts rating play count and year") {
     REQUIRE(db->setRating("/m/a.flac", 99));
     REQUIRE(db->trackByPath("/m/a.flac")->rating == 5);
 }
+
+TEST_CASE("countMatching agrees with search on the LIKE fallback") {
+    resetDb();
+    auto db = LibraryDb::open(kFile);
+    REQUIRE(db);
+    TrackRecord t;
+    t.path = "/m/space.flac";
+    t.title = "Two Words";
+    t.artist = "Band";
+    REQUIRE(db->upsert(t, 1, "/m") > 0);
+    // A whitespace-only query produces no FTS tokens, so both calls use the LIKE fallback.
+    REQUIRE(db->search(" ").size() == 1);
+    REQUIRE(db->countMatching(" ") == 1);
+    REQUIRE(db->countMatching(" ", "/m") == 1);
+    REQUIRE(db->search(" ", 10, 0, TrackSort::Title, false, "/m").size() == 1);
+}

@@ -48,10 +48,16 @@ QImage CoverProvider::placeholder(const QString& seed, int px) {
 }
 
 QImage CoverProvider::requestImage(const QString& id, QSize* size, const QSize& requestedSize) {
-    // Optional "?t=…" suffix is only for QML cache-busting; strip before filesystem access.
+    // Optional "?t=…" suffix is only for QML cache-busting; strip it before filesystem access.
+    // A '?' inside a real file name must survive, so only a numeric timestamp suffix is removed.
     QString path = QUrl::fromPercentEncoding(id.toUtf8());
-    if (const qsizetype q = path.indexOf(QLatin1Char('?')); q >= 0)
-        path = path.left(q);
+    if (const qsizetype q = path.lastIndexOf(QStringLiteral("?t=")); q >= 0) {
+        const QString stamp = path.mid(q + 3);
+        const bool numeric = !stamp.isEmpty() &&
+                             std::all_of(stamp.cbegin(), stamp.cend(), [](QChar c) { return c.isDigit(); });
+        if (numeric)
+            path = path.left(q);
+    }
     const int px = requestedSize.width() > 0
                        ? static_cast<int>(std::min<qsizetype>(requestedSize.width(), kCachePx))
                        : 512;

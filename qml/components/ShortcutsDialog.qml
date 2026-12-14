@@ -2,31 +2,31 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+// Keyboard reference that doubles as an editor: click a key chip, press the new combination.
+// Sequences live in the Keymap singleton, so every window shortcut follows a change at once.
 Popup {
     id: root
-    width: 460
-    height: Math.min(560, Overlay.overlay ? Overlay.overlay.height - 48 : 560)
+    width: 560
+    height: Math.min(640, Overlay.overlay ? Overlay.overlay.height - 48 : 640)
     padding: 22
     modal: true
     anchors.centerIn: Overlay.overlay
     closePolicy: Popup.CloseOnEscape
 
-    readonly property var shortcuts: [
-        ["Space", qsTr("Wiedergabe / Pause")],
-        ["N / P", qsTr("Nächster / vorheriger Titel")],
-        ["← / →", qsTr("5 Sekunden zurück / vor")],
-        ["↑ / ↓", qsTr("Lautstärke")],
-        ["M", qsTr("Stumm")],
-        ["S", qsTr("Zufallswiedergabe")],
-        ["R", qsTr("Wiederholen")],
-        ["1 – 5", qsTr("Wiedergabe, Queue, Bibliothek, Playlists, Smart")],
-        ["6 – 8", qsTr("Radio, Podcasts, Einstellungen")],
-        ["Ctrl+O", qsTr("Dateien öffnen")],
-        ["Ctrl+F", qsTr("Bibliothek durchsuchen")],
-        ["Ctrl+Shift+R", qsTr("Bibliothek neu einlesen")],
-        ["F1", qsTr("Über Cadence")],
-        ["Esc", qsTr("Dialog / Suche schließen")]
-    ]
+    function beginCapture(action) {
+        captureLayer.action = action
+        captureLayer.visible = true
+        UiState.capturingKeys = true
+        captureLayer.forceActiveFocus()
+    }
+
+    function endCapture() {
+        captureLayer.visible = false
+        captureLayer.action = ""
+        UiState.capturingKeys = false
+    }
+
+    onClosed: endCapture()
 
     background: Rectangle {
         radius: Theme.radiusXL
@@ -35,16 +35,29 @@ Popup {
         border.color: Theme.strokeStrong
     }
 
-    contentItem: ColumnLayout {
-        spacing: Theme.spacingM
+    contentItem: Item {
+        // Layout and capture layer are siblings, so the layer may cover the whole dialog.
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: Theme.spacingM
+
         RowLayout {
             Layout.fillWidth: true
-            Text {
-                text: qsTr("Tastenkürzel")
-                color: Theme.textPrimary
-                font.pixelSize: Theme.fontXL - 4
-                font.weight: Font.DemiBold
-                font.family: Theme.fontFamily
+            ColumnLayout {
+                spacing: 2
+                Text {
+                    text: qsTr("Tastenkürzel")
+                    color: Theme.textPrimary
+                    font.pixelSize: Theme.fontXL - 4
+                    font.weight: Font.DemiBold
+                    font.family: Theme.fontFamily
+                }
+                Text {
+                    text: qsTr("Klicke auf eine Taste und drücke die neue Kombination.")
+                    color: Theme.textTertiary
+                    font.pixelSize: Theme.fontXS
+                    font.family: Theme.fontFamily
+                }
             }
             Item { Layout.fillWidth: true }
             IconButton {
@@ -55,40 +68,137 @@ Popup {
                 onClicked: root.close()
             }
         }
+
         ListView {
+            id: list
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
-            model: root.shortcuts
-            spacing: 6
+            model: Keymap.actions
+            spacing: 4
+            boundsBehavior: Flickable.StopAtBounds
+
             delegate: RowLayout {
+                id: row
                 required property var modelData
-                width: ListView.view.width
-                spacing: 12
+                width: list.width
+                spacing: 10
+
                 Rectangle {
-                    implicitWidth: 108
-                    height: 26
-                    radius: 6
-                    color: Theme.bg3
+                    id: chip
+                    implicitWidth: 132
+                    height: 28
+                    radius: 7
+                    color: chipHover.hovered ? Theme.bg4 : Theme.bg3
                     border.width: 1
-                    border.color: Theme.stroke
+                    border.color: Keymap.isCustom(row.modelData.id) ? Theme.accentBorder : Theme.stroke
+                    Behavior on color { ColorAnimation { duration: Theme.durFast } }
+
                     Text {
                         anchors.centerIn: parent
-                        text: modelData[0]
+                        text: Keymap.displaySequence(row.modelData.id)
                         color: Theme.accent
                         font.pixelSize: Theme.fontXS
                         font.weight: Font.DemiBold
                         font.family: Theme.fontFamily
+                        elide: Text.ElideRight
+                        width: parent.width - 16
+                        horizontalAlignment: Text.AlignHCenter
                     }
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("%1 ändern").arg(row.modelData.label)
+                    Accessible.onPressAction: root.beginCapture(row.modelData.id)
+                    HoverHandler { id: chipHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: root.beginCapture(row.modelData.id) }
                 }
+
                 Text {
                     Layout.fillWidth: true
-                    text: modelData[1]
+                    text: row.modelData.label
                     color: Theme.textSecondary
                     font.pixelSize: Theme.fontS
                     font.family: Theme.fontFamily
+                    elide: Text.ElideRight
+                }
+
+                IconButton {
+                    icon: "back"
+                    iconSize: 12
+                    buttonSize: 24
+                    visible: Keymap.isCustom(row.modelData.id)
+                    tooltip: qsTr("Auf Standard zurücksetzen")
+                    onClicked: Keymap.clearBinding(row.modelData.id)
                 }
             }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Text {
+                text: qsTr("Esc schließt den Dialog.")
+                color: Theme.textTertiary
+                font.pixelSize: Theme.fontXS
+                font.family: Theme.fontFamily
+            }
+            Item { Layout.fillWidth: true }
+                AppButton {
+                    text: qsTr("Alle zurücksetzen")
+                    tone: 1
+                    onClicked: Keymap.resetAll()
+                }
+            }
+        }
+    }
+
+    // Full-size capture layer. It takes the keyboard while visible; all global shortcuts are
+    // disabled through UiState.capturingKeys, otherwise the window would swallow the key press.
+    Rectangle {
+        id: captureLayer
+        anchors.fill: parent
+        anchors.margins: -1
+        radius: Theme.radiusXL
+        color: Theme.scrim
+        visible: false
+        z: 20
+        property string action: ""
+
+        focus: visible
+        Keys.onPressed: (event) => {
+            event.accepted = true
+            if (event.key === Qt.Key_Escape) {
+                root.endCapture()
+                return
+            }
+            const seq = Keymap.sequenceForEvent(event)
+            if (seq === "")
+                return // modifier only
+            Keymap.setBinding(captureLayer.action, seq)
+            root.endCapture()
+        }
+
+        ColumnLayout {
+            anchors.centerIn: parent
+            spacing: 10
+            Text {
+                Layout.alignment: Qt.AlignHCenter
+                text: qsTr("Neue Taste drücken …")
+                color: Theme.textPrimary
+                font.pixelSize: Theme.fontL
+                font.family: Theme.fontFamily
+            }
+            Text {
+                Layout.alignment: Qt.AlignHCenter
+                text: qsTr("Esc bricht ab. Eine belegte Kombination wandert zu diesem Befehl.")
+                color: Theme.textTertiary
+                font.pixelSize: Theme.fontXS
+                font.family: Theme.fontFamily
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.endCapture()
         }
     }
 }

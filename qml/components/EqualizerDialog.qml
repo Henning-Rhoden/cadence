@@ -91,12 +91,16 @@ Popup {
                         height: 32
                         width: presetLabel.implicitWidth + 14
                         radius: Theme.radiusM
-                        color: chipHh.hovered ? Theme.bg4 : Theme.bg3
+                        // The applied preset is highlighted, so a tap always shows a visible result.
+                        readonly property bool active: Player.eqPreset === presetChip.modelData
+                        color: active ? Theme.accentSoft : (chipHh.hovered ? Theme.bg4 : Theme.bg3)
+                        border.width: 1
+                        border.color: active ? Theme.accent : "transparent"
                         Text {
                             id: presetLabel
                             anchors.centerIn: parent
                             text: presetChip.modelData
-                            color: Theme.textSecondary
+                            color: presetChip.active ? Theme.accent : Theme.textSecondary
                             font.pixelSize: Theme.fontXS
                             font.family: Theme.fontFamily
                         }

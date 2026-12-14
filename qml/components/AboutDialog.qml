@@ -272,7 +272,7 @@ Popup {
                             qsTr("ListenBrainz-Scrobbling (optional)"),
                             qsTr("MPRIS & Media-Tasten"),
                             qsTr("Geräte-Hotplug mit Recovery"),
-                            qsTr("Tastatur-Navigation & Shortcut-Übersicht"),
+                            qsTr("Frei belegbare Tastenkürzel"),
                             qsTr("Als Nächstes rechts im Blick"),
                             qsTr("Crossfade mit Equal-Power"),
                             qsTr("10-Band-Equalizer & ReplayGain"),

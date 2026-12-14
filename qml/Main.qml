@@ -15,7 +15,12 @@ ApplicationWindow {
     title: Player.hasTrack ? Player.title + " – " + Player.artist + " · Cadence" : "Cadence"
 
     property int page: 0 // 0 now playing … 7 settings
-    readonly property bool typing: activeFocusItem !== null && activeFocusItem.hasOwnProperty("cursorPosition")
+    // A text input owns the keyboard: global single-letter shortcuts would steal the keystrokes.
+    readonly property bool typing: activeFocusItem !== null
+                                  && (activeFocusItem instanceof TextInput
+                                      || activeFocusItem instanceof TextEdit
+                                      || activeFocusItem.hasOwnProperty("cursorPosition"))
+    readonly property bool shortcutsEnabled: !typing && !UiState.capturingKeys
 
     Settings {
         id: appSettings
@@ -37,6 +42,8 @@ ApplicationWindow {
         page = Player.startPage > 0 ? Player.startPage : appSettings.page
         if (Player.aboutOnStart)
             aboutDialog.openDialog()
+        if (Player.shortcutsOnStart)
+            shortcutsDialog.open()
     }
 
     onClosing: (close) => {
@@ -229,26 +236,56 @@ ApplicationWindow {
     }
 
     // ------------------------------------------------------------ shortcuts
-    Shortcut { sequence: "Space"; enabled: !win.typing; onActivated: Player.togglePlay() }
-    Shortcut { sequence: "Left"; enabled: !win.typing && !libraryView.gridFocused; onActivated: Player.seekMs(Player.positionMs - 5000) }
-    Shortcut { sequence: "Right"; enabled: !win.typing && !libraryView.gridFocused; onActivated: Player.seekMs(Player.positionMs + 5000) }
-    Shortcut { sequence: "Up"; enabled: !win.typing && !UiState.listFocused; onActivated: Player.volume = Player.volume + 0.05 }
-    Shortcut { sequence: "Down"; enabled: !win.typing && !UiState.listFocused; onActivated: Player.volume = Player.volume - 0.05 }
-    Shortcut { sequence: "M"; enabled: !win.typing; onActivated: Player.toggleMute() }
-    Shortcut { sequence: "N"; enabled: !win.typing; onActivated: Player.next() }
-    Shortcut { sequence: "P"; enabled: !win.typing; onActivated: Player.previous() }
-    Shortcut { sequence: "S"; enabled: !win.typing; onActivated: Player.shuffle = !Player.shuffle }
-    Shortcut { sequence: "R"; enabled: !win.typing; onActivated: Player.cycleRepeat() }
-    Shortcut { sequence: "Ctrl+O"; enabled: !win.typing; onActivated: fileDialog.open() }
-    Shortcut { sequence: "Ctrl+F"; enabled: !win.typing; onActivated: { win.page = 2; libraryView.focusSearch() } }
-    Shortcut { sequence: "Ctrl+Shift+R"; enabled: !win.typing; onActivated: Player.rescanLibrary() }
-    Shortcut { sequence: "F1"; onActivated: aboutDialog.openDialog() }
-    Shortcut { sequence: "1"; enabled: !win.typing; onActivated: win.page = 0 }
-    Shortcut { sequence: "2"; enabled: !win.typing; onActivated: win.page = 1 }
-    Shortcut { sequence: "3"; enabled: !win.typing; onActivated: win.page = 2 }
-    Shortcut { sequence: "4"; enabled: !win.typing; onActivated: win.page = 3 }
-    Shortcut { sequence: "5"; enabled: !win.typing; onActivated: win.page = 4 }
-    Shortcut { sequence: "6"; enabled: !win.typing; onActivated: win.page = 5 }
-    Shortcut { sequence: "7"; enabled: !win.typing; onActivated: win.page = 6 }
-    Shortcut { sequence: "8"; enabled: !win.typing; onActivated: win.page = 7 }
+    // Sequences come from the Keymap singleton, so the shortcuts dialog can reassign them.
+    Shortcut { sequence: Keymap.sequence("play"); enabled: win.shortcutsEnabled; onActivated: Player.togglePlay() }
+    Shortcut {
+        sequence: Keymap.sequence("seekBack")
+        enabled: win.shortcutsEnabled && !libraryView.gridFocused
+        onActivated: Player.seekMs(Player.positionMs - 5000)
+    }
+    Shortcut {
+        sequence: Keymap.sequence("seekFwd")
+        enabled: win.shortcutsEnabled && !libraryView.gridFocused
+        onActivated: Player.seekMs(Player.positionMs + 5000)
+    }
+    Shortcut {
+        sequence: Keymap.sequence("volUp")
+        enabled: win.shortcutsEnabled && !UiState.listFocused
+        onActivated: Player.volume = Player.volume + 0.05
+    }
+    Shortcut {
+        sequence: Keymap.sequence("volDown")
+        enabled: win.shortcutsEnabled && !UiState.listFocused
+        onActivated: Player.volume = Player.volume - 0.05
+    }
+    Shortcut { sequence: Keymap.sequence("mute"); enabled: win.shortcutsEnabled; onActivated: Player.toggleMute() }
+    Shortcut { sequence: Keymap.sequence("next"); enabled: win.shortcutsEnabled; onActivated: Player.next() }
+    Shortcut { sequence: Keymap.sequence("previous"); enabled: win.shortcutsEnabled; onActivated: Player.previous() }
+    Shortcut {
+        sequence: Keymap.sequence("shuffle")
+        enabled: win.shortcutsEnabled
+        onActivated: Player.shuffle = !Player.shuffle
+    }
+    Shortcut { sequence: Keymap.sequence("repeat"); enabled: win.shortcutsEnabled; onActivated: Player.cycleRepeat() }
+    Shortcut { sequence: Keymap.sequence("openFiles"); enabled: win.shortcutsEnabled; onActivated: fileDialog.open() }
+    Shortcut {
+        sequence: Keymap.sequence("search")
+        enabled: win.shortcutsEnabled
+        onActivated: { win.page = 2; libraryView.focusSearch() }
+    }
+    Shortcut { sequence: Keymap.sequence("rescan"); enabled: win.shortcutsEnabled; onActivated: Player.rescanLibrary() }
+    Shortcut { sequence: Keymap.sequence("about"); enabled: win.shortcutsEnabled; onActivated: aboutDialog.openDialog() }
+    Shortcut {
+        sequence: Keymap.sequence("shortcuts")
+        enabled: win.shortcutsEnabled
+        onActivated: shortcutsDialog.open()
+    }
+    Shortcut { sequence: Keymap.sequence("page0"); enabled: win.shortcutsEnabled; onActivated: win.page = 0 }
+    Shortcut { sequence: Keymap.sequence("page1"); enabled: win.shortcutsEnabled; onActivated: win.page = 1 }
+    Shortcut { sequence: Keymap.sequence("page2"); enabled: win.shortcutsEnabled; onActivated: win.page = 2 }
+    Shortcut { sequence: Keymap.sequence("page3"); enabled: win.shortcutsEnabled; onActivated: win.page = 3 }
+    Shortcut { sequence: Keymap.sequence("page4"); enabled: win.shortcutsEnabled; onActivated: win.page = 4 }
+    Shortcut { sequence: Keymap.sequence("page5"); enabled: win.shortcutsEnabled; onActivated: win.page = 5 }
+    Shortcut { sequence: Keymap.sequence("page6"); enabled: win.shortcutsEnabled; onActivated: win.page = 6 }
+    Shortcut { sequence: Keymap.sequence("page7"); enabled: win.shortcutsEnabled; onActivated: win.page = 7 }
 }

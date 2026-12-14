@@ -39,20 +39,9 @@ jobs:
       - name: Tests
         run: ctest --test-dir build --output-on-failure
 
-      - name: QML smoke test (offscreen)
-        run: |
-          mkdir -p /tmp/cadence-data /tmp/cadence-config
-          XDG_DATA_HOME=/tmp/cadence-data XDG_CONFIG_HOME=/tmp/cadence-config \
-          QT_QPA_PLATFORM=offscreen ./build/src/app/cadence &
-          pid=$!
-          sleep 4
-          if ! kill -0 "$pid" 2>/dev/null; then
-            echo "cadence exited during smoke test"
-            wait "$pid" || true
-            exit 1
-          fi
-          kill "$pid"
-          wait "$pid" || true
+      - name: QML smoke test (all pages, offscreen)
+        # Loads every page, renders one screenshot each and fails on QML errors.
+        run: tests/qml_smoke.sh build/src/app/cadence
 
       - name: clang-format
         run: git ls-files '*.cpp' '*.hpp' | xargs clang-format --dry-run --Werror

@@ -31,9 +31,9 @@ Die englische Fassung nutzt die englischen Screenshots unter `docs/screenshots/e
 - **Mehr als lokale Dateien**: Internetradio aus dem Radio-Browser-Verzeichnis mit Favoriten,
   Podcast-Suche über iTunes plus RSS-Folgen, Lyrics aus `.lrc`/`.txt` oder LRCLIB und
   MusicBrainz/Cover Art Archive für Metadaten und Cover.
-- **Dein Desktop**: drei Themes (Dunkel, Hell, Kontrast), skalierbare Schrift, Sleep-Timer,
-  Tray-Menü mit Benachrichtigungen, eine einzige Instanz für alle Dateiübergaben und
-  wiederhergestellte Fenstergröße/-position.
+- **Dein Desktop**: drei Themes (Dunkel, Hell, Kontrast), skalierbare Schrift, frei belegbare
+  Tastenkürzel, Sleep-Timer, Tray-Menü mit Benachrichtigungen, eine einzige Instanz für alle
+  Dateiübergaben und wiederhergestellte Fenstergröße/-position.
 - **Weiter, wo du aufgehört hast**: Warteschlange, aktueller Titel und Position werden beim
   Beenden gesichert und beim nächsten Start wiederhergestellt. `CADENCE_NO_QUEUE_RESTORE=1`
   schaltet das ab.
@@ -114,7 +114,7 @@ Die englische Fassung nutzt die englischen Screenshots unter `docs/screenshots/e
 | Import/Export | M3U/M3U8- und CUE-Import, Playlist- und Queue-Export als M3U8 |
 | Integration | MPRIS, Media-Tasten, Sperrbildschirm, `playerctl`, Tray mit Benachrichtigungen, Single-Instance-Dateiübergabe |
 | Metadaten | TagLib lesen **und schreiben** (im Hintergrund-Thread mit Fortschritt, die UI bleibt bedienbar); Genre, Jahr, Track/Disc, Kommentar, Albuminterpret; ReplayGain-Tags; Cover ersetzen/entfernen; Cover aus ID3v2, FLAC, MP4, OGG/Opus, WAV und Ordnerdateien; Online-Vorschläge |
-| Oberfläche | Studio-Dark-Theme plus Hell/Kontrast, UI-Skalierung, zentrale Farb-Tokens, maskierte Cover, Wellenform mit Zeitvorschau, Animationen, Kontextmenüs (Rechtsklick), Tastaturfokus inkl. Space/Enter, A11y-Rollen/Namen, vollständiger englischer Katalog |
+| Oberfläche | Studio-Dark-Theme plus Hell/Kontrast, UI-Skalierung, zentrale Farb-Tokens, maskierte Cover, Wellenform mit Zeitvorschau, Animationen, Kontextmenüs (Rechtsklick), frei belegbare Tastenkürzel, Tastaturfokus inkl. Space/Enter, A11y-Rollen/Namen, vollständiger englischer Katalog |
 | Packaging | Desktop-Datei, Icon, CMake-Install, AppImage-Skript, Qt-Bundle-Option |
 
 ## Bedienung
@@ -127,6 +127,11 @@ Die englische Fassung nutzt die englischen Screenshots unter `docs/screenshots/e
 | `Ctrl+O` | Dateien öffnen | `Ctrl+F` | Bibliothek durchsuchen |
 | `Ctrl+Shift+R` | Bibliothek neu einlesen | `F1` | Über Cadence |
 | `1`–`8` | Wiedergabe / Warteschlange / Bibliothek / Playlists / Smart Playlists / Radio / Podcasts / Einstellungen | `?` | Tastenkürzel |
+
+Alle Tasten sind frei belegbar: Im Dialog „Tastenkürzel“ (`?`) genügt ein Klick auf die Taste,
+danach drückst du die neue Kombination. `Esc` bricht ab, „Alle zurücksetzen“ stellt die
+Standards wieder her. Eine Kombination, die schon vergeben ist, wandert zum neuen Befehl; die
+Belegung wird in `QSettings` gespeichert und überlebt den Neustart.
 | `↑` / `↓` | Liste: Auswahl | | |
 | `Enter` | Auswahl abspielen | `Esc` | Suche leeren / Fokus zurück |
 
@@ -238,16 +243,20 @@ mit Warnung. `LINUXDEPLOY_TAG` / `LINUXDEPLOY_PLUGIN_QT_TAG` pinnen die Release-
 ```
 src/core/   Qt-freie Engine: AudioEngine, DeviceOutput, Decoder, FrameRing,
             Crossfade-Mixer, SegmentTable, Waveform, Metadaten, SQLite, M3U, CUE, Logging
-src/app/    Qt-Schicht: PlayerController (QML-Singleton „Player“), Modelle,
-            TagEditor (asynchron), SessionState, QueueNavigator, CoverProvider,
-            WaveformItem, MPRIS, LyricsController, OnlineMetadata, Scrobbler,
-            RadioController, PodcastController, TrayController
-qml/        Theme.qml, Main.qml und Komponenten (AppHeader, Sidebar, PlayerBar,
-            NowPlaying, Queue, Library, Playlists, Radio, Podcasts, Settings, About …)
+src/app/    Qt-Schicht: PlayerController (QML-Singleton „Player“) mit player_playlists.cpp
+            (Playlists, Smart Rules, M3U/CUE), Modelle, TagEditor (asynchron), SessionState,
+            QueueNavigator, CoverProvider, WaveformItem, MPRIS, LyricsController,
+            OnlineMetadata, Scrobbler, RadioController, PodcastController, TrayController,
+            EngineErrors (Fehlertexte), PlaybackSettings (QSettings-Schlüssel)
+qml/        Theme.qml, Keymap.qml (Tastenkürzel), UiState.qml, Main.qml und Komponenten
+            (AppHeader, Sidebar, PlayerBar, NowPlaying, Queue, Library, Playlists,
+            ShortcutsDialog, Radio, Podcasts, Settings, About …)
 resources/  SVG-Icons
-tests/      Catch2-Tests für Ring, Decoder, M3U, SQLite/FTS/Paging, Alben-Gruppierung,
-            Tag-Schreiben inkl. Cover, Cover, Smart Rules, EQ (inkl. Thread-Stress),
-            Crossfade-Mixer, Queue-Persistenz, TagEditor und Navigation
+tests/      Catch2-Tests für Ring, Decoder, M3U, CUE, SQLite/FTS/Paging, Schema-
+            Migration, Alben-Gruppierung, Tag-Schreiben inkl. Cover, Cover, Smart Rules
+            (inkl. Verschachtelungsgrenze), Parser-Robustheit, EQ (inkl. Thread-Stress),
+            Crossfade-Mixer, Queue-Persistenz, TagEditor und Navigation.
+            `tests/qml_smoke.sh` lädt alle acht Seiten offscreen und bricht bei QML-Fehlern ab.
 translations/ .ts-Katalog (Quellsprache Deutsch) für Qt Linguist
 docs/       Architektur und Screenshots
 packaging/  Desktop-Datei und AppImage-Skript
@@ -274,9 +283,16 @@ CADENCE_START_PAGE=2 QT_QPA_PLATFORM=offscreen \
 ./build/release/src/app/cadence
 ```
 
+Alle acht Seiten inklusive QML-Fehlerprüfung:
+
+```bash
+tests/qml_smoke.sh build/release/src/app/cadence
+```
+
 Smoke-/Doku-Hooks: `CADENCE_START_PAGE` (0–7), `CADENCE_LIBRARY_VIEW` (0–2),
-`CADENCE_OPEN_PLAYLIST`, `CADENCE_SCAN_ROOT`, `CADENCE_SHOW_ABOUT`, `CADENCE_SCREENSHOT`,
-`CADENCE_SCREENSHOT_DELAY`, `CADENCE_DEBUG`, `CADENCE_THEME` (0–2), `CADENCE_UI_SCALE`.
+`CADENCE_OPEN_PLAYLIST`, `CADENCE_SCAN_ROOT`, `CADENCE_SHOW_ABOUT`, `CADENCE_SHOW_SHORTCUTS`,
+`CADENCE_SCREENSHOT`, `CADENCE_SCREENSHOT_DELAY`, `CADENCE_DEBUG`, `CADENCE_THEME` (0–2),
+`CADENCE_UI_SCALE`.
 `CADENCE_NO_QUEUE_RESTORE=1` startet mit leerer Warteschlange, `CADENCE_NO_AUTO_SCAN=1`
 überspringt den Start-Abgleich (für reproduzierbare Läufe).
 
@@ -300,6 +316,54 @@ Smoke-/Doku-Hooks: `CADENCE_START_PAGE` (0–7), `CADENCE_LIBRARY_VIEW` (0–2),
 
 
 ## Changelog
+
+### 0.8.0
+- **Hörbare Equalizer-Presets**: Einige Kurven lagen nur 1–2 dB neben „Flat“ (Jazz, Classical) und
+  klangen, als wäre nichts passiert. Alle Presets sind jetzt deutlich abgestimmt, der Preamp gibt
+  den Headroom der Anhebungen zurück, „Pop“ ist neu. Das gerade aktive Preset ist im Dialog
+  markiert; ein eigener Test prüft, dass jedes Preset den Klang messbar ändert und kein zweites
+  Preset dasselbe Ergebnis liefert.
+- **Spektrum ohne Last im Audio-Callback**: Die FFT läuft jetzt in einem eigenen Thread. Der
+  Callback kopiert nur noch in eine kleine SPSC-Warteschlange (8000 Frames, verwerfen statt
+  warten) – kein Rechenaufwand mehr im Echtzeitpfad, damit auch auf schwacher Hardware keine
+  Aussetzer durch den Visualizer.
+- **Schemaversion statt Spaltenraten**: `library_db.cpp` kennt eine Schemaversion (jetzt 5) und
+  migriert gebündelt über `PRAGMA user_version`. Ein aktueller Bestand wird beim Start nur noch
+  gelesen, nicht mehr Schritt für Schritt geprüft. Die Track-Spalten stehen einmal in einem
+  Katalog (`kTrackFields`), aus dem alle SELECT-Listen entstehen; `trackFromRow` und die
+  Abfragen können nicht mehr auseinanderlaufen.
+- **Absturz im Regel-Parser behoben**: Verschachtelte Smart-Playlist-Regeln hatten keine
+  Tiefenbegrenzung – ein manipuliertes oder kaputtes `rules_json` konnte den Stack sprengen.
+  Parser, Serialisierung und SQL-Builder stoppen jetzt bei 32 Ebenen (`kMaxGroupDepth`).
+- **Keine UI-Blockade mehr**: Beim Ablegen unbekannter Dateien werden Tags in einem Worker
+  gelesen (bekannte Dateien kommen weiter sofort aus der Bibliothek); Wünsche werden in einer
+  Warteschlange abgearbeitet. Das Entfernen eines Bibliotheksordners, dessen Scan noch läuft,
+  wartet nicht mehr auf den Verzeichnisdurchlauf, sondern beendet ihn und räumt danach auf.
+- **Ruhigerer UI-Thread bei Engpässen**: Die Kommando-Warteschlange der Engine fasst 256 statt
+  64 Einträge, und das Senden wartet mit `yield` statt mit `sleep`.
+- **Aufgeräumter Controller**: Playlists, Smart Playlists und der M3U/CUE-Import liegen in
+  `player_playlists.cpp` (dieselbe Klasse, eigene Datei). Danach folgen `player_transport.cpp`
+  (Wiedergabe), `player_queue.cpp` (Warteschlange) und `player_settings.cpp` (Einstellungen,
+  Geräte, ReplayGain, Equalizer, Crossfade) – `player_controller.cpp` schrumpft von 1788 auf
+  366 Zeilen und enthält nur noch Konstruktion, Signale und Bibliotheks-Weiterleitung. Fehlertexte liegen in `engine_errors.*` (gleicher Übersetzungskontext),
+  alle `QSettings`-Schlüssel in `playback_settings.*`, und die Bibliotheksverbindung heißt jetzt
+  `db_` statt irreführend `playlistDb_`.
+- **Tastenkürzel frei belegbar**: Neuer `Keymap`-Singleton mit Speicherung in `QSettings`; der
+  Dialog „Tastenkürzel“ (`?`) ist Editor und Übersicht zugleich. Eine belegte Kombination
+  wandert zum neuen Befehl, „Alle zurücksetzen“ stellt die Standards her. Während des Belegens
+  sind die globalen Kürzel aus, damit der Tastendruck nicht im Fenster verschwindet.
+- **Saubere Tipp-Erkennung**: Globale Kürzel pausieren jetzt über `instanceof TextInput/TextEdit`
+  statt über einen Namensvergleich.
+- **i18n**: Katalog mit `lupdate -no-obsolete` neu erzeugt (9 veraltete Einträge entfernt),
+  zusammengeklebte Sätze durch ganze Sätze ersetzt, Pluralformen für Alben/Titel ergänzt,
+  589 Strings, keine offenen Übersetzungen.
+- **Tests und CI**: 115 Testfälle (neu: Schema-Migration, Parser-Robustheit mit zufällig
+  beschädigten M3U/CUE/Regel-Dateien, Verschachtelungsgrenze, Wiedergabe unter Preset-Wechseln,
+  EQ-Persistenz und Hörbarkeit jedes Presets). Zeitbasierte Schleifen laufen über einen
+  gemeinsamen Helfer `waitUntil`. `tests/qml_smoke.sh` lädt alle acht Seiten offscreen und bricht
+  bei QML-Fehlern ab; die CI nutzt genau dieses Skript.
+- **Screenshots**: Alle Seiten neu erzeugt (Deutsch und Englisch) mit einer frischen
+  Demo-Bibliothek und dem aktuellen Build; Radio und Podcasts zeigen den leeren Ausgangszustand.
 
 ### 0.7.0
 - **Bibliothek mit Drilldown**: Alben und Künstler öffnen ihre exakte Trackliste in Disc-/Track-

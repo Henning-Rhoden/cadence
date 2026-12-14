@@ -24,7 +24,7 @@
   `tr()` (siehe `PlayerController::describeEngineError`). Alles landet zusätzlich im Log
   (`src/core/logging.cpp`).
 * **Audio-Callback** berührt nur `FrameRing`, Atomics (Volume, Mute, ReplayGain-Linear, State, Peak-Level, Flush) und den Equalizer (Biquad-Bank).
-* **Equalizer**: 10-Band Graphic EQ (31…16 kHz) + Preamp. Korrekter Triple-Buffer (ein Writer, ein Reader): der UI-Thread beschreibt nur seinen privaten Back-Slot und tauscht ihn per `exchange` gegen den Middle-Slot; der Callback liest ausschließlich seinen privaten Front-Slot und übernimmt beim Blockanfang eine neue Bank. Der Filterzustand (`z1/z2`) liegt audio-privat und nicht in den Bänken, damit der Writer keinen Speicher überschreibt, den der Callback noch liest (dieses Rennen hat TSan gefunden und der Test `Equalizer processes safely …` deckt es ab). Kein Lock im RT-Pfad, keine Warteschleife im UI-Thread. Presets: Flat, Bass/Treble Boost, Vocal, Rock, Electronic, Classical, Soft, Loudness, Acoustic, Metal, Jazz.
+* **Equalizer**: 10-Band Graphic EQ (31…16 kHz) + Preamp. Korrekter Triple-Buffer (ein Writer, ein Reader): der UI-Thread beschreibt nur seinen privaten Back-Slot und tauscht ihn per `exchange` gegen den Middle-Slot; der Callback liest ausschließlich seinen privaten Front-Slot und übernimmt beim Blockanfang eine neue Bank. Der Filterzustand (`z1/z2`) liegt audio-privat und nicht in den Bänken, damit der Writer keinen Speicher überschreibt, den der Callback noch liest (dieses Rennen hat TSan gefunden und der Test `Equalizer processes safely …` deckt es ab). Kein Lock im RT-Pfad, keine Warteschleife im UI-Thread. Presets: Flat, Pop, Bass/Treble Boost, Vocal, Rock, Electronic, Classical, Soft, Loudness, Acoustic, Metal, Jazz. Die Kurven sind bewusst deutlich (mehrere dB, Preamp gibt den Headroom zurück) – flache Kurven wirkten im Test wie „nichts passiert“. `test_equalizer.cpp` prüft mit rosa Rauschen, dass jedes Preset den Klang messbar ändert und kein zweites Preset dasselbe Audio liefert.
 * **Crossfade**: Optional (default off), equal-power sin/cos, 0,5–6 s. Der Mixer selbst ist eine
   freie, RT-sichere Funktion in `src/core/crossfade.*` (ohne Engine-Zustand, unit-getestet). Ring ≈ 11 s Look-ahead. Decode-Thread mischt die letzten Frames von A mit den ersten von B; nicht gemischte Restframes beider Seiten bleiben in Carry-Puffern erhalten, es gehen keine Samples
 verloren. Beim Übergang wird die Segmentposition um die noch nicht geschriebenen Pufferframes
@@ -86,7 +86,7 @@ Datei nicht doppelt dekodieren.
 
 ## Datenbank
 
-SQLite im WAL-Modus, **eine Verbindung pro Thread** (UI, Scanner). Schema (`user_version=4`):
+SQLite im WAL-Modus, **eine Verbindung pro Thread** (UI, Scanner). Schema (`user_version=5`):
 
 ```sql
 tracks(
@@ -106,7 +106,14 @@ smart_playlists(id, name, rules_json, match_all, limit_count, sort_field, sort_d
                 created_ms, updated_ms)
 ```
 
-* Migration von älteren Versionen erfolgt inkrementell über `ALTER TABLE … ADD COLUMN`.
+* Die Schemaversion steht in `PRAGMA user_version` (`kSchemaVersion` = 5). `migrateSchema()`
+  führt alle Schritte aus, solange der Bestand älter ist; jeder Schritt ist idempotent
+  (`CREATE … IF NOT EXISTS`, Spaltenprüfung vor `ALTER TABLE … ADD COLUMN`), damit auch eine
+  Datenbank ohne Versionsstempel konvergiert. Ist die Version aktuell, wird nur noch geprüft,
+  ob die Tabellen existieren – der Start prüft dann keine Spalte mehr einzeln.
+* Die Track-Spalten stehen **einmal** als Katalog (`kTrackFields` in `library_db.cpp`);
+  `trackSelect()` baut daraus jede SELECT-Liste, und `trackFromRow()` bildet dieselbe Reihenfolge
+  ab. Eine neue Spalte wird damit an einer Stelle ergänzt, nicht an dreien.
 * `upsert` überschreibt **nie** `rating`, `play_count` oder `last_played_ms`.
 * Play-Count wird erhöht, wenn ein Titel ≥ 50 % gehört wurde (PlayerController).
 * FTS5 hält sich per Triggern synchron; schlägt die FTS-Erstellung fehl, fällt die Suche auf
@@ -153,6 +160,11 @@ bei `directoryChanged` nur der geänderte Ordner plus direkte Kinder. Entfernte 
 Watches unter dem Präfix. Die Watcher werden beim Start aus der Datenbank wieder eingerichtet.
 Parallele Scan-Wünsche landen in einer Queue statt verworfen zu werden.
 
+Wird ein Root entfernt, während genau dieser Root gescannt wird, setzt `removeRoot()` nur
+`pendingRootRemoval_` und fordert den Stop an. Die eigentliche Arbeit (Zeilen löschen, Watches
+abziehen, Modell neu laden) erledigt `finishScan()` in `dropRoot()` – der UI-Thread wartet damit
+nie auf einen Verzeichnisdurchlauf, der bei einem abgezogenen Netzlaufwerk Minuten dauern kann.
+
 ## Tag-Editing
 
 `writeTrackTags` (TagLib PropertyMap + klassisches Tag-Interface) schreibt nur gesetzte Felder
@@ -176,6 +188,13 @@ bleibt, und lädt ihn per `setNext()` vor. `Play` nach `Stop` lädt den aktuelle
 die Engine ihren Decoder beim Stop freigegeben hat. Seeks werden im Controller 25 ms lang
 koalesziert, damit Waveform-Dragging keine Command-Flut erzeugt; die UI zeigt das Ziel sofort
 (optimistisch, 400 ms Guard).
+
+Abgelegte oder aus dem Kontextmenü eingereihte Pfade laufen über `requestPaths()`: Bekannte
+Dateien beantwortet die Bibliothek sofort per Indexabfrage, nur unbekannte Pfade werden in einem
+`QtConcurrent`-Worker per TagLib gelesen. Wünsche landen in einer geordneten Liste, damit zwei
+schnelle Aktionen nicht vertauscht werden; ein Netzlaufwerk blockiert damit nie die Oberfläche.
+Der Kommando-Puffer der Engine fasst 256 Einträge, und `AudioEngine::send()` wartet mit
+`std::this_thread::yield()` statt mit `sleep_for`, weil es auf dem UI-Thread läuft.
 
 ## Online-Dienste und Streams
 
@@ -247,7 +266,9 @@ ist – Deutsch bleibt die Referenzsprache. Die Engine- und Tag-Fehlercodes werd
 ## UI-Schicht
 
 * `Player` (QML-Singleton) kapselt Engine, `QueueModel`, `LibraryModel`, `PlaylistModel` und
-  `PlaylistTracksModel`. QML kennt keine Engine-Interna.
+  `PlaylistTracksModel`. QML kennt keine Engine-Interna. Die Tastenkürzel liegen im
+  `Keymap`-Singleton, der reine Oberflächenzustand (fokussierte Liste, Tastenaufnahme) in
+  `UiState`.
 * Jeder Queue-Eintrag hat eine eindeutige `TrackUid`; dieselbe UID meldet die Engine zurück.
 * Bibliothek: Ansichten Titel/Alben/Künstler, Root-Chips, Sortiermenü, Scan-Fortschritt,
   Pagination über `canFetchMore`/`fetchMore`. Das Menü setzt `sortKey`/`sortDescending` am
@@ -300,24 +321,72 @@ ist – Deutsch bleibt die Referenzsprache. Die Engine- und Tag-Fehlercodes werd
 ## Threading-Invarianten
 
 1. Control-Methoden von `AudioEngine` nur vom UI-Thread aufrufen.
-2. Im Audio-Callback: keine Allocation, keine Locks, kein I/O.
+2. Im Audio-Callback: keine Allocation, keine Locks, kein I/O, keine FFT (das Spektrum läuft in
+   einem eigenen Thread, der Callback kopiert nur).
 3. `FrameRing::discardAll()` nie vom Producer, solange das Gerät läuft.
 4. SQLite: eine Verbindung pro Thread (WAL), Scanner und Playlist-Schreibpfad getrennt.
 5. Snapshot/Events sind lock-frei bzw. kurz mutexgeschützt; nie im RT-Pfad.
 
 ## Visualizer
 
-`SpectrumAnalyzer` (`src/core/spectrum.*`) läuft im Audio-Callback: 1024-Punkt-FFT mit
-Hann-Fenster über einen 960-Frame-Hop (50 Updates/s), 32 logarithmisch verteilte Bänder von
-40 Hz bis 16 kHz, Attack/Release-geglättet und als `std::atomic<float>`-Array veröffentlicht.
+`SpectrumAnalyzer` (`src/core/spectrum.*`) rechnet **nicht** im Audio-Callback: Die FFT (1024
+Punkte, Hann-Fenster, 960-Frame-Hop ≈ 50 Updates/s, 32 logarithmische Bänder von 40 Hz bis
+16 kHz) läuft in einem eigenen `std::jthread`.
+
+Der Callback ruft nur noch `feed()`, das die interleaved Frames per `memcpy` in eine SPSC-
+Warteschlange von 8000 Frames (≈ 170 ms) kopiert. Ist die Schlange voll, werden Frames
+verworfen – ein Visualizer darf die Ausgabe nie bremsen. Der Analyse-Thread leert die Schlange
+alle 10 ms, faltet auf Mono, rechnet bei Hop-Grenzen, glättet Attack/Release und veröffentlicht
+die Bänder als `std::atomic<float>`-Array. Kommen keine Frames (Pause, Stop), läuft `idle()` und
+die Balken laufen aus.
+
 `AudioEngine::snapshot()` kopiert die Bänder nach `Snapshot::spectrum`; `PlayerController` reicht
 sie als `QVariantList` weiter und feuert `spectrumChanged` nur, wenn sich ein Band um mehr als
-0.01 bewegt. Ohne Audio ruft der Callback `idle()`, sodass die Balken auslaufen.
+0.01 bewegt. `push()`/`idle()`/`publish()` bleiben als synchroner Pfad für Tests und Werkzeuge
+erhalten.
 
 Die Farben liefert das QML-Singleton `Palette` (`CoverPalette`): Es dekodiert die Cover-Bytes aus
 dem Metadaten-Cache auf 48 px, gewichtet ein Hue-Histogramm nach Sättigung/Helligkeit und hält bis
 zu drei nutzbare Farben in einem `QCache` (Schlüssel: Pfad + Cover-Cache-Stempel). `NowPlayingView`
 zeichnet damit die Spektrum-Krone aus 28 Balken über dem Cover und färbt die Ambient-Kreise ein.
+
+## Tastenkürzel
+
+`Keymap` (`qml/Keymap.qml`, Singleton) hält die Aktionen in einer Liste `{ id, label, def }` und
+die Abweichungen als JSON in `QSettings` (`shortcuts/overrides`). `Main.qml` bindet jede
+`Shortcut`-Sequenz an `Keymap.sequence(id)`; weil die Funktion die Property `bindings` liest,
+aktualisieren sich alle Bindings, sobald eine Taste geändert wird. `Keymap.setBinding()`
+löst eine bereits vergebene Kombination beim alten Befehl, damit kein Kürzel tot wird.
+
+Der Dialog `ShortcutsDialog` ist Übersicht und Editor: Klick auf die Taste, dann die neue
+Kombination drücken; `Keymap.sequenceForEvent()` baut aus `event.key`, `event.modifiers` und
+`event.text` den Qt-Namen („Ctrl+Shift+R“). Während des Belegens setzt der Dialog
+`UiState.capturingKeys`, und `Main.qml` schaltet alle globalen Kürzel ab – sonst würde das
+Fenster genau die Taste abfangen, die zugewiesen werden soll.
+
+## Module und Verantwortlichkeiten
+
+`PlayerController` ist die QML-Fassade; vier Dinge sind bewusst ausgelagert, weil sie sonst in
+derselben Datei mitwachsen:
+
+* `src/app/player_playlists.cpp` – dieselbe Klasse, andere Übersetzungseinheit: Playlists,
+  Smart Playlists und der M3U/CUE-Import.
+* `src/app/player_transport.cpp` – Wiedergabe: `tick()`, Engine-Events, Gapless-Preload,
+  Play/Pause/Stop/Seek, Lautstärke, Shuffle/Repeat, Streams und die Warteschlangen-Navigation
+  (`canGoNext`/`canGoPrevious`).
+* `src/app/player_queue.cpp` – Warteschlangen-Inhalt: `upNext()`, Nachladen aus der Bibliothek,
+  Verzeichnis-Wünsche, Entfernen und Leeren.
+* `src/app/player_settings.cpp` – alles Gespeicherte: `QSettings`-Laden/Speichern, Sleep-Timer,
+  Theme/Scale, Gerätewahl, ReplayGain, Equalizer und Crossfade.
+* `player_controller.cpp` selbst enthält nur noch Konstruktion, Signale, Bibliotheks-/Import-
+  Weiterleitung und Track-Infos. Alle Dateien definieren dieselbe Klasse, jede Funktion steht
+  genau einmal.
+* `src/app/engine_errors.*` – übersetzt `EngineError`-Codes in Sätze. Kontext ist
+  `cadence::PlayerController` (so schreibt lupdate ihn für namensraumgebundene QObjects), und
+  jeder Aufruf übergibt den Quelltext als Literal – sonst würde lupdate die Texte nicht finden.
+* `src/app/playback_settings.*` – alle `QSettings`-Schlüssel für Wiedergabe und Darstellung an
+  einer Stelle, inklusive Klemmung der Werte beim Laden.
+* `src/app/session_state.*` – Queue-Persistenz (unverändert).
 
 ## Tests
 
@@ -335,11 +404,22 @@ erwarteten Band, Bass vor Höhen, Auslaufen in Stille) und das Veröffentlichen 
 (`LIMIT/OFFSET`, Wildcard-Escaping), der `removeMissing`-Sweep mit Keep-Liste und ein
 Crossfade-Fall, in dem `setNext` einen laufenden Übergang nicht neu startet. Dazu kommen der
 exakte Album-/Künstler-Drilldown samt Disc-/Track-Reihenfolge, die Albuminterpret-/Kommentar-
-Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 104 Testfälle. CI baut mit `-Werror` und prüft clang-format/clang-tidy. Die 86
-kernseitigen Fälle laufen zusätzlich unter ASan/UBSan und TSan; die App-/QML-Controller-Tests
-benötigen den normalen Build mit `CADENCE_BUILD_APP=ON`. Die GUI wird im CI nur als 4-Sekunden-Offscreen-Start geprüft (kein
-Absturz, keine QML-Ladefehler); die Seiten und Delegates entstehen für die Screenshots über die
-Hooks `CADENCE_START_PAGE` und `CADENCE_SCREENSHOT`.
+Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 111 Testfälle. Neu sind die Schemamigration (Version wird gestempelt, ein Bestand ohne
+Versionsstempel wird ohne Datenverlust nachgezogen), die Parser-Robustheit (M3U, CUE und Regel-JSON
+mit zufällig abgeschnittenen oder veränderten Bytes) und die Verschachtelungsgrenze der
+Smart-Playlist-Regeln. Zeitbasierte Warteschleifen laufen über `tests/wait_until.hpp`, damit
+Timeouts nicht pro Test anders ausfallen.
+
+CI baut mit `-Werror` und prüft clang-format/clang-tidy. Die kernseitigen Fälle laufen zusätzlich
+unter ASan/UBSan und TSan; die App-/QML-Controller-Tests benötigen den normalen Build mit
+`CADENCE_BUILD_APP=ON`.
+
+Für die Oberfläche gibt es `tests/qml_smoke.sh`: Es startet die App achtmal (eine Seite pro Lauf)
+offscreen, lässt sie über `CADENCE_SCREENSHOT` genau ein Bild rendern und durchsucht das Log nach
+QML-Fehlern (`is not a type`, `ReferenceError`, `Binding loop`, …). Damit ist jede Seite und jede
+Karte mindestens einmal instanziiert; Interaktionen deckt es nicht ab. Die CI nutzt dasselbe
+Skript, die Screenshots für die Doku entstehen weiterhin über `CADENCE_START_PAGE`,
+`CADENCE_LIBRARY_VIEW` und `CADENCE_SCREENSHOT`.
 `docs/screenshots` (deutsch) und `docs/screenshots/en` (englisch, `LANG=en_US.UTF-8`) entstehen
 über den Screenshot-Hook unter Xvfb; eine Demo-Bibliothek mit selbst erzeugten Covern und die
 Hooks `CADENCE_START_PAGE`, `CADENCE_LIBRARY_VIEW`, `CADENCE_OPEN_PLAYLIST` und

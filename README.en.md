@@ -28,8 +28,9 @@ Created by **Henning Rhoden (Henne)** – design & development.
 - **More than local files**: internet radio from the Radio-Browser directory with favourites,
   podcast search via iTunes plus RSS episodes, lyrics from `.lrc`/`.txt` or LRCLIB, and
   MusicBrainz/Cover Art Archive for metadata and artwork.
-- **Your desktop**: three themes (dark, light, contrast), scalable type, sleep timer, tray menu
-  with notifications, a single instance for file hand-offs and restored window size/position.
+- **Your desktop**: three themes (dark, light, contrast), scalable type, freely assignable
+  keyboard shortcuts, sleep timer, tray menu with notifications, a single instance for file
+  hand-offs and restored window size/position.
 - **Pick up where you left off**: the queue, current track and position are stored on exit and
   restored on the next start. `CADENCE_NO_QUEUE_RESTORE=1` turns that off.
 - **Everything in view**: the playing page shows the next tracks in their own column; queue
@@ -122,6 +123,10 @@ Created by **Henning Rhoden (Henne)** – design & development.
 | `Ctrl+O` | Open files | `Ctrl+F` | Search the library |
 | `Ctrl+Shift+R` | Rescan library | `F1` | About Cadence |
 | `1`–`8` | Playback / queue / library / playlists / smart playlists / radio / podcasts / settings | `?` | Keyboard shortcuts |
+
+Every key can be reassigned: open the shortcuts dialog (`?`), click a key and press the new
+combination. `Esc` cancels and “Reset all” restores the defaults. A combination that is already
+in use moves to the new command. The bindings are stored in `QSettings` and survive a restart.
 | `↑` / `↓` | List selection | | |
 | `Enter` | Play selection | `Esc` | Clear search / return focus |
 
@@ -231,16 +236,20 @@ warning, and `LINUXDEPLOY_TAG` / `LINUXDEPLOY_PLUGIN_QT_TAG` pin the release tag
 ```
 src/core/   Qt-free engine: AudioEngine, DeviceOutput, Decoder, FrameRing,
             crossfade mixer, SegmentTable, Waveform, metadata, SQLite, M3U, CUE, logging
-src/app/    Qt layer: PlayerController (QML singleton "Player"), models,
-            TagEditor (async), SessionState, QueueNavigator, CoverProvider,
-            WaveformItem, MPRIS, LyricsController, OnlineMetadata, Scrobbler,
-            RadioController, PodcastController, TrayController
-qml/        Theme.qml, Main.qml and components (AppHeader, Sidebar, PlayerBar,
-            NowPlaying, Queue, Library, Playlists, Radio, Podcasts, Settings, About …)
+src/app/    Qt layer: PlayerController (QML singleton "Player") with player_playlists.cpp
+            (playlists, smart rules, M3U/CUE), models, TagEditor (async), SessionState,
+            QueueNavigator, CoverProvider, WaveformItem, MPRIS, LyricsController,
+            OnlineMetadata, Scrobbler, RadioController, PodcastController, TrayController,
+            EngineErrors (error texts), PlaybackSettings (QSettings keys)
+qml/        Theme.qml, Keymap.qml (shortcuts), UiState.qml, Main.qml and components
+            (AppHeader, Sidebar, PlayerBar, NowPlaying, Queue, Library, Playlists,
+            ShortcutsDialog, Radio, Podcasts, Settings, About …)
 resources/  SVG icons
-tests/      Catch2 tests for ring, decoder, M3U, SQLite/FTS/paging, album grouping,
-            tag writing incl. artwork, artwork, smart rules, EQ (incl. thread stress),
-            crossfade mixer, queue persistence, TagEditor and navigation
+tests/      Catch2 tests for ring, decoder, M3U, CUE, SQLite/FTS/paging, schema
+            migration, album grouping, tag writing incl. artwork, artwork, smart rules
+            (incl. nesting limit), parser robustness, EQ (incl. thread stress),
+            crossfade mixer, queue persistence, TagEditor and navigation.
+            `tests/qml_smoke.sh` loads all eight pages offscreen and fails on QML errors.
 translations/ .ts catalogue (source language German) for Qt Linguist
 docs/       Architecture and screenshots
 packaging/  Desktop file and AppImage script
@@ -268,10 +277,16 @@ CADENCE_START_PAGE=2 QT_QPA_PLATFORM=offscreen \
 ```
 
 Smoke/docs hooks: `CADENCE_START_PAGE` (0–7), `CADENCE_LIBRARY_VIEW` (0–2),
-`CADENCE_OPEN_PLAYLIST`, `CADENCE_SCAN_ROOT`, `CADENCE_SHOW_ABOUT`, `CADENCE_SCREENSHOT`,
-`CADENCE_SCREENSHOT_DELAY`, `CADENCE_DEBUG`, `CADENCE_THEME` (0–2), `CADENCE_UI_SCALE`.
-`CADENCE_NO_QUEUE_RESTORE=1` starts with an empty queue and `CADENCE_NO_AUTO_SCAN=1` skips the
-startup sync for reproducible runs.
+`CADENCE_OPEN_PLAYLIST`, `CADENCE_SCAN_ROOT`, `CADENCE_SHOW_ABOUT`, `CADENCE_SHOW_SHORTCUTS`,
+`CADENCE_SCREENSHOT`, `CADENCE_SCREENSHOT_DELAY`, `CADENCE_DEBUG`, `CADENCE_THEME` (0–2),
+`CADENCE_UI_SCALE`. `CADENCE_NO_QUEUE_RESTORE=1` starts with an empty queue and
+`CADENCE_NO_AUTO_SCAN=1` skips the startup sync for reproducible runs.
+
+All eight pages plus a QML error check:
+
+```bash
+tests/qml_smoke.sh build/release/src/app/cadence
+```
 
 ## Known limits
 
@@ -292,6 +307,48 @@ startup sync for reproducible runs.
 
 
 ## Changelog
+
+### 0.8.0
+- **Audible equalizer presets**: several curves sat only 1–2 dB away from flat (Jazz, Classical)
+  and sounded as if nothing had happened. Every preset now has a clear curve, the preamp gives the
+  headroom of the boosts back, and "Pop" is new. The dialog marks the applied preset; a test checks
+  that each preset changes the sound measurably and that no two presets render the same audio.
+- **Spectrum without audio-thread load**: the FFT now runs on its own thread. The callback only
+  copies into a small SPSC queue (8000 frames, drop instead of wait) – no DSP work in the
+  real-time path, so weak hardware cannot underrun because of the visualizer.
+- **Schema version instead of column probing**: `library_db.cpp` knows a schema version (now 5)
+  and migrates through `PRAGMA user_version`. An up-to-date library is simply read at start.
+  Track columns live in one catalogue (`kTrackFields`) that all SELECT lists are built from, so
+  `trackFromRow` and the queries cannot drift apart.
+- **Parser crash fixed**: nested smart-playlist rules had no depth limit – a damaged
+  `rules_json` could overflow the stack. Parser, serialiser and SQL builder now stop at 32
+  levels (`kMaxGroupDepth`).
+- **No more UI stalls**: dropping unknown files reads tags on a worker (known files still come
+  straight from the library) and requests are queued in order. Removing a library folder whose
+  scan is running no longer waits for the directory walk; it stops the scan and cleans up after.
+- **Calmer UI thread under load**: the engine command queue holds 256 entries instead of 64, and
+  sending yields instead of sleeping.
+- **Tidier controller**: playlists, smart playlists and the M3U/CUE import live in
+  `player_playlists.cpp` (same class, own file), then `player_transport.cpp` (playback),
+  `player_queue.cpp` (queue) and `player_settings.cpp` (settings, devices, ReplayGain, equalizer,
+  crossfade) – `player_controller.cpp` drops from 1788 to 366 lines and now holds only
+  construction, signals and library forwarding. Error texts moved to `engine_errors.*` (same translation context), all `QSettings` keys
+  to `playback_settings.*`, and the library connection is `db_` instead of the misleading
+  `playlistDb_`.
+- **Assignable shortcuts**: new `Keymap` singleton persisted in `QSettings`; the shortcuts dialog
+  (`?`) is reference and editor at once. A combination already in use moves to the new command,
+  “Reset all” restores the defaults. Global shortcuts are off while capturing a key.
+- **Clean typing detection**: global shortcuts pause via `instanceof TextInput/TextEdit`
+  instead of a name comparison.
+- **i18n**: catalogue rebuilt with `lupdate -no-obsolete` (9 stale entries removed), glued
+  sentences replaced by full ones, plural forms added for albums/tracks, 589 strings, no open
+  translations.
+- **Tests and CI**: 115 test cases (new: schema migration, parser robustness with randomly
+  damaged M3U/CUE/rule files, nesting limit, playback across preset switches, EQ persistence and
+  the audibility of every preset). Time-based loops share one `waitUntil` helper.
+  `tests/qml_smoke.sh` loads all eight pages offscreen and fails on QML errors; CI uses it.
+- **Screenshots**: every page re-shot (German and English) from a fresh demo library with the
+  current build; Radio and Podcasts show the empty starting state.
 
 ### 0.7.0
 - **Library drill-down**: albums and artists open their exact track list in disc/track order with

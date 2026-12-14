@@ -2,6 +2,8 @@
 #include "playlist_model.hpp"
 #include "test_wav.hpp"
 
+#include <functional>
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QEventLoop>
@@ -42,6 +44,16 @@ void waitMs(int ms) {
     loop.exec();
 }
 
+/// Polls `ready()` while the event loop runs, so the controller's UI timer can update its snapshot.
+bool waitFor(const std::function<bool()>& ready, int timeoutMs = 3000) {
+    for (int waited = 0; waited < timeoutMs; waited += 10) {
+        if (ready())
+            return true;
+        waitMs(10);
+    }
+    return ready();
+}
+
 TrackRecord wavRec(const std::filesystem::path& path, const char* title) {
     TrackRecord t;
     t.path = path.string();
@@ -57,20 +69,60 @@ TEST_CASE("PlayerController applyEqPreset refreshes every EQ slider value") {
 
     p.applyEqPreset(QStringLiteral("Rock"));
     REQUIRE(p.eqEnabled());
-    REQUIRE(p.eqPreamp() == Catch::Approx(-1.0));
-    REQUIRE(p.eqBand(0) == Catch::Approx(4.0));
-    REQUIRE(p.eqBand(4) == Catch::Approx(-1.0));
-    REQUIRE(p.eqBand(9) == Catch::Approx(3.0));
+    REQUIRE(p.eqPreamp() == Catch::Approx(-3.0));
+    REQUIRE(p.eqBand(0) == Catch::Approx(6.0));
+    REQUIRE(p.eqBand(4) == Catch::Approx(-3.0));
+    REQUIRE(p.eqBand(9) == Catch::Approx(5.0));
+    REQUIRE(p.eqPreset() == QStringLiteral("Rock"));
 
     p.applyEqPreset(QStringLiteral("Treble Boost"));
     REQUIRE(p.eqBand(0) == Catch::Approx(0.0));
-    REQUIRE(p.eqBand(9) == Catch::Approx(6.0));
+    REQUIRE(p.eqBand(9) == Catch::Approx(8.0));
+    REQUIRE(p.eqPreset() == QStringLiteral("Treble Boost"));
+
+    // A manual band edit means a custom curve, so no preset stays highlighted.
+    p.setEqBand(0, 1.0);
+    REQUIRE(p.eqPreset().isEmpty());
 
     p.resetEq();
     REQUIRE_FALSE(p.eqEnabled());
     for (int band = 0; band < 10; ++band)
         REQUIRE(p.eqBand(band) == Catch::Approx(0.0));
     REQUIRE(p.eqPreamp() == Catch::Approx(0.0));
+}
+
+TEST_CASE("PlayerController keeps playing while EQ presets are switched") {
+    ensureApp();
+    PlayerController p;
+    const auto a = test::writeSineWav(5);
+    p.queue().append(wavRec(a, "A"));
+    p.playQueueIndex(0);
+    REQUIRE(waitFor([&p] { return p.positionMs() > 200 && p.state() == 1; }));
+
+    for (const char* preset : {"Rock", "Flat", "Loudness", "Flat"}) {
+        p.applyEqPreset(QString::fromLatin1(preset));
+        const qint64 before = p.positionMs();
+        const bool advancing = waitFor([&p, before] {
+            return p.state() == 1 && p.positionMs() > before + 100;
+        });
+        REQUIRE(advancing);
+    }
+
+    p.stop();
+    std::filesystem::remove(a);
+}
+
+TEST_CASE("PlayerController persists the chosen EQ preset") {
+    ensureApp();
+    {
+        PlayerController p;
+        p.applyEqPreset(QStringLiteral("Rock"));
+    } // destructor writes the settings
+    PlayerController restored;
+    REQUIRE(restored.eqEnabled());
+    REQUIRE(restored.eqPreamp() == Catch::Approx(-3.0));
+    REQUIRE(restored.eqBand(0) == Catch::Approx(6.0));
+    REQUIRE(restored.eqBand(9) == Catch::Approx(5.0));
 }
 
 TEST_CASE("PlayerController formatTime pads minutes and hours") {

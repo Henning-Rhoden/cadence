@@ -2,12 +2,16 @@ set(CMAKE_AUTOMOC ON)
 
 qt_add_executable(cadence main.cpp
     player_controller.cpp player_controller.hpp
+    player_playlists.cpp player_queue.cpp
+    player_settings.cpp player_transport.cpp
     queue_model.cpp queue_model.hpp
     queue_navigator.cpp queue_navigator.hpp
     playlist_model.cpp playlist_model.hpp
     library_model.cpp library_model.hpp
     cover_provider.cpp cover_provider.hpp
     cover_palette.cpp cover_palette.hpp
+    engine_errors.cpp engine_errors.hpp
+    playback_settings.cpp playback_settings.hpp
     lyrics_controller.cpp lyrics_controller.hpp
     online_metadata.cpp online_metadata.hpp
     radio_controller.cpp radio_controller.hpp
@@ -20,7 +24,7 @@ qt_add_executable(cadence main.cpp
 
 set(CADENCE_QML_DIR ${CMAKE_SOURCE_DIR}/qml)
 set(CADENCE_ICON_DIR ${CMAKE_SOURCE_DIR}/resources/icons)
-set(QML_SRC Main.qml Theme.qml UiState.qml components/Icon.qml components/IconButton.qml components/AppButton.qml components/AppSlider.qml
+set(QML_SRC Main.qml Theme.qml UiState.qml Keymap.qml components/Icon.qml components/IconButton.qml components/AppButton.qml components/AppSlider.qml
     components/PlayerBar.qml components/NowPlayingView.qml components/QueueView.qml components/LibraryView.qml
     components/Sidebar.qml components/SearchField.qml components/Toast.qml components/DevicePopup.qml
     components/LevelMeter.qml components/PlaylistsView.qml components/AboutDialog.qml
@@ -49,6 +53,7 @@ foreach(i IN LISTS ICON_NAMES)
     list(APPEND ICON_FILES_ABS ${CADENCE_ICON_DIR}/${i}.svg)
 endforeach()
 set_source_files_properties(${CADENCE_QML_DIR}/Theme.qml ${CADENCE_QML_DIR}/UiState.qml
+    ${CADENCE_QML_DIR}/Keymap.qml
     PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(cadence

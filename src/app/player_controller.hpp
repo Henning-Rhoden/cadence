@@ -58,6 +58,8 @@ class PlayerController : public QObject {
     Q_PROPERTY(bool eqEnabled READ eqEnabled WRITE setEqEnabled NOTIFY eqChanged)
     Q_PROPERTY(qreal eqPreamp READ eqPreamp WRITE setEqPreamp NOTIFY eqChanged)
     Q_PROPERTY(QStringList eqPresets READ eqPresets CONSTANT)
+    // Name of the preset whose curve is currently applied; empty after a manual band change.
+    Q_PROPERTY(QString eqPreset READ eqPreset NOTIFY eqChanged)
     Q_PROPERTY(int trackRating READ trackRating WRITE setTrackRating NOTIFY trackChanged)
     Q_PROPERTY(bool crossfadeEnabled READ crossfadeEnabled WRITE setCrossfadeEnabled NOTIFY crossfadeChanged)
     Q_PROPERTY(qreal crossfadeSeconds READ crossfadeSeconds WRITE setCrossfadeSeconds NOTIFY crossfadeChanged)
@@ -98,6 +100,7 @@ class PlayerController : public QObject {
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(int startPage READ startPage CONSTANT)        // CADENCE_START_PAGE (0–4) for smoke tests
     Q_PROPERTY(bool aboutOnStart READ aboutOnStart CONSTANT) // CADENCE_SHOW_ABOUT for docs screenshots
+    Q_PROPERTY(bool shortcutsOnStart READ shortcutsOnStart CONSTANT) // CADENCE_SHOW_SHORTCUTS
 
   public:
     explicit PlayerController(QObject* parent = nullptr);
@@ -126,6 +129,7 @@ class PlayerController : public QObject {
     qreal eqPreamp() const { return eqPreamp_; }
     void setEqPreamp(qreal db);
     QStringList eqPresets() const;
+    QString eqPreset() const { return eqPreset_; }
     Q_INVOKABLE qreal eqBand(int band) const;
     Q_INVOKABLE void setEqBand(int band, qreal db);
     Q_INVOKABLE void applyEqPreset(const QString& name);
@@ -160,6 +164,7 @@ class PlayerController : public QObject {
     QString version() const;
     int startPage() const { return startPage_; }
     bool aboutOnStart() const { return aboutOnStart_; }
+    bool shortcutsOnStart() const { return shortcutsOnStart_; }
     int sleepMinutes() const { return sleepMinutes_; }
     void setSleepMinutes(int minutes);
     int sleepRemainingSeconds() const;
@@ -297,6 +302,13 @@ class PlayerController : public QObject {
     void scheduleStateSave();
     std::vector<TrackRecord> recordsForPaths(const QStringList& paths) const;
     void handleEvents();
+    /// Loads every playback/appearance value from QSettings (keys live in PlaybackSettings).
+    void loadSettings();
+    /// Reads tags for dropped paths off the UI thread, then enqueues or queues them.
+    void requestPaths(const QStringList& paths, bool playNext);
+    void processNextPathRequest();
+    /// Slot for the finished tag read started by processNextPathRequest().
+    void onPathRecordsReady();
     void addPaths(const std::vector<std::filesystem::path>& paths, bool playFirst);
     void startImport(std::vector<std::string> paths, bool playFirst);
     void syncDevices();
@@ -306,13 +318,11 @@ class PlayerController : public QObject {
     void saveQueueState() const;
     /// Restores that state on the next start; pauses at the saved position instead of autoplaying.
     void restoreQueueState();
-    bool withPlaylistDb(const std::function<void(LibraryDb&)>& fn);
+    bool withDb(const std::function<void(LibraryDb&)>& fn);
     /// Records a play if the current track has been heard for ≥ 50 % of its duration.
     void maybeRecordPlay();
     /// Applies a freshly read TrackRecord after a tag write (DB, models, queue, now playing).
     void onTagsRecordWritten(const TrackRecord& rec);
-    /// Translates a stable engine error code into the current UI language.
-    QString describeEngineError(EngineError code, const std::string& detail) const;
 
     AudioEngine engine_;
     QueueModel queue_;
@@ -332,7 +342,11 @@ class PlayerController : public QObject {
     QTimer stateSaveTimer_;
     QTimer sleepTimer_;
     QFutureWatcher<std::vector<TrackRecord>> importWatcher_;
-    std::optional<LibraryDb> playlistDb_;
+    QFutureWatcher<std::vector<std::optional<TrackRecord>>> pathWatcher_;
+    /// Requests that arrived while a tag read was running, in order.
+    std::vector<std::pair<QStringList, bool>> pendingPathRequests_;
+    bool pathRequestPlayNext_ = false;
+    std::optional<LibraryDb> db_;
 
     Snapshot snap_;
     TrackUid currentUid_ = 0;
@@ -356,6 +370,7 @@ class PlayerController : public QObject {
     qreal crossfadeSeconds_ = 3.0;
     qreal eqPreamp_ = 0.0;
     std::array<float, 10> eqBands_{};
+    QString eqPreset_;
     QString title_, artist_, album_, path_, coverSource_;
     int coverVersion_ = 0;
     bool shuffle_ = false;
@@ -366,6 +381,7 @@ class PlayerController : public QObject {
 
     int startPage_ = 0;
     bool aboutOnStart_ = false;
+    bool shortcutsOnStart_ = false;
     int sleepMinutes_ = 0;
     qint64 sleepDeadlineMs_ = 0;
     int theme_ = 0;

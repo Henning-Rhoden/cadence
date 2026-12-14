@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <utility>
 
 namespace fs = std::filesystem;
 
@@ -115,10 +116,17 @@ QVariant LibraryModel::data(const QModelIndex& idx, int role) const {
         switch (role) {
         case TitleRole:
             return QString::fromStdString(row.artist.artist);
-        case SubtitleRole:
-            return (row.artist.albumCount == 1 ? tr("1 Album") : tr("%1 Alben").arg(row.artist.albumCount)) +
-                   (row.artist.trackCount == 1 ? tr(" · 1 Titel")
-                                               : tr(" · %1 Titel").arg(row.artist.trackCount));
+        case SubtitleRole: {
+            // One sentence with two numbers: parts glued together in C++ cannot be translated
+            // properly, and the separator has to be translatable too.
+            const QString albums = row.artist.albumCount == 1
+                                       ? tr("1 Album", "artist subtitle")
+                                       : tr("%n Alben", "artist subtitle", row.artist.albumCount);
+            const QString tracks = row.artist.trackCount == 1
+                                       ? tr("1 Titel", "artist subtitle")
+                                       : tr("%n Titel", "artist subtitle", row.artist.trackCount);
+            return tr("%1 · %2", "artist subtitle, e.g. 3 Alben · 42 Titel").arg(albums, tracks);
+        }
         case DurationRole:
             return QVariant::fromValue<qint64>(row.artist.durationMs);
         case PathRole:
@@ -468,15 +476,18 @@ void LibraryModel::removeRoot(const QUrl& folder) {
     const auto root = absoluteRoot(folder, false);
     if (root.empty())
         return;
-    // Do not let the scanner re-insert tracks after the root has been removed.
+    // A running scan on this root would re-insert rows after the removal. Ask it to stop and
+    // finish the removal in finishScan(), so the UI thread never waits for a directory walk of
+    // a large (or disconnected) tree.
     if (scanning_ && scanningRoot_ == root) {
+        pendingRootRemoval_ = root;
         scanner_.request_stop();
-        if (scanner_.joinable())
-            scanner_.join();
-        scanning_ = false;
-        scanningRoot_.clear();
-        emit scanningChanged();
+        return;
     }
+    dropRoot(root);
+}
+
+void LibraryModel::dropRoot(const std::string& root) {
     std::erase(scanQueue_, root);
     if (rootFilter_.toStdString() == root)
         setRootFilter(QString());
@@ -700,6 +711,11 @@ void LibraryModel::finishScan(int added, int removed, int seen, bool cancelled) 
     reload();
     if (!cancelled)
         emit scanFinished(added, removed);
+    if (!pendingRootRemoval_.empty()) {
+        const std::string root = std::exchange(pendingRootRemoval_, {});
+        dropRoot(root);
+        return;
+    }
     if (!scanQueue_.empty()) {
         const auto next = scanQueue_.front();
         scanQueue_.pop_front();

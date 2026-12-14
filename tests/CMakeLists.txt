@@ -7,6 +7,8 @@ add_executable(cadence_tests
     test_m3u.cpp
     test_cue.cpp
     test_library_db.cpp
+    test_schema.cpp
+    test_parser_robustness.cpp
     test_waveform.cpp
     test_decoder.cpp
     test_segment.cpp
@@ -35,12 +37,18 @@ if(CADENCE_BUILD_APP)
         ${CMAKE_SOURCE_DIR}/src/app/library_model.cpp
         ${CMAKE_SOURCE_DIR}/src/app/session_state.cpp
         ${CMAKE_SOURCE_DIR}/src/app/tag_editor.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/engine_errors.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/playback_settings.cpp
         ${CMAKE_SOURCE_DIR}/src/app/lyrics_controller.cpp
         ${CMAKE_SOURCE_DIR}/src/app/online_metadata.cpp
         ${CMAKE_SOURCE_DIR}/src/app/radio_controller.cpp
         ${CMAKE_SOURCE_DIR}/src/app/podcast_controller.cpp
         ${CMAKE_SOURCE_DIR}/src/app/scrobbler.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/player_controller.cpp)
+        ${CMAKE_SOURCE_DIR}/src/app/player_controller.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/player_playlists.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/player_queue.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/player_settings.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/player_transport.cpp)
     target_compile_definitions(cadence_tests PRIVATE CADENCE_VERSION="${PROJECT_VERSION}")
     target_link_libraries(cadence_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Concurrent Qt6::Network)
 endif()

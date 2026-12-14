@@ -126,6 +126,8 @@ class LibraryModel : public QAbstractListModel {
     void reload();
     void startScan(const std::string& root);
     void finishScan(int added, int removed, int seen, bool cancelled);
+    /// Removes roots rows, tracks and watches. Never called while a scan on that root runs.
+    void dropRoot(const std::string& root);
     void rebuildRoots();
     void watchRoot(const std::string& root);
     std::string absoluteRoot(const QUrl& folder, bool mustExist = true) const;
@@ -148,6 +150,8 @@ class LibraryModel : public QAbstractListModel {
     std::jthread scanner_;
     std::deque<std::string> scanQueue_;
     std::string scanningRoot_;
+    /// Root whose removal waits for the running scan to stop.
+    std::string pendingRootRemoval_;
     QStringList roots_;
     QFileSystemWatcher watcher_;
     QTimer watchDebounce_;

@@ -295,26 +295,21 @@ warning, and `LINUXDEPLOY_TAG` / `LINUXDEPLOY_PLUGIN_QT_TAG` pin the release tag
 ## Project layout
 
 ```
-src/core/     Qt-free engine: AudioEngine, DeviceOutput, Decoder, FrameRing, crossfade mixer,
-              SegmentTable, Waveform, metadata, SQLite, M3U, CUE, logging
-src/app/      Qt layer: PlayerController (QML singleton "Player") with player_playlists.cpp
-              (playlists, smart rules, M3U/CUE), models, TagEditor (async), SessionState,
-              QueueNavigator, CoverProvider, WaveformItem, MPRIS, LyricsController,
-              OnlineMetadata, Scrobbler, RadioController, PodcastController, TrayController,
-              EngineErrors (error texts), PlaybackSettings (QSettings keys)
-qml/          Theme.qml, Keymap.qml (shortcuts), UiState.qml, Main.qml and components
-              (AppHeader, Sidebar, PlayerBar, NowPlaying, Queue, Library, Playlists,
-              ShortcutsDialog, Radio, Podcasts, Settings, About …)
-resources/    SVG icons
-tests/        Catch2 tests for ring, decoder, M3U, CUE, SQLite/FTS/paging, schema migration,
-              album grouping, tag writing incl. artwork, artwork, smart rules (incl. nesting
-              limit), parser robustness, EQ (incl. thread stress), crossfade mixer, queue
-              persistence, TagEditor and navigation.
-              `tests/qml_smoke.sh` loads all eight pages offscreen and fails on QML errors.
-translations/ .ts catalogue (source language German) for Qt Linguist
-docs/         Architecture and screenshots
-packaging/    Desktop file and AppImage script
+src/
+├── core/   Qt-free engine: AudioEngine, decoder, SQLite, metadata, M3U/CUE
+└── app/    Qt layer: PlayerController, models, MPRIS, tray, controllers
+qml/        Theme, keymap, UiState, Main and components
+resources/  SVG icons
 ```
+
+| Folder / file | Contents |
+|---|---|
+| `tests/` | Catch2 tests and `qml_smoke.sh` |
+| `docs/` | Architecture (`ARCHITECTURE.md`) and screenshots |
+| `translations/` | `.ts` catalogue (source language German) |
+| `packaging/` | Desktop file and AppImage script |
+| `cmake/` | CMake dependencies (`Dependencies.cmake`) |
+| `CMakeLists.txt` | Build definition and options |
 
 ## Tests and smoke checks
 

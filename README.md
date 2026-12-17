@@ -300,26 +300,21 @@ mit Warnung. `LINUXDEPLOY_TAG` / `LINUXDEPLOY_PLUGIN_QT_TAG` pinnen die Release-
 ## Projektstruktur
 
 ```
-src/core/     Qt-freie Engine: AudioEngine, DeviceOutput, Decoder, FrameRing,
-              Crossfade-Mixer, SegmentTable, Waveform, Metadaten, SQLite, M3U, CUE, Logging
-src/app/      Qt-Schicht: PlayerController (QML-Singleton „Player“) mit player_playlists.cpp
-              (Playlists, Smart Rules, M3U/CUE), Modelle, TagEditor (asynchron), SessionState,
-              QueueNavigator, CoverProvider, WaveformItem, MPRIS, LyricsController,
-              OnlineMetadata, Scrobbler, RadioController, PodcastController, TrayController,
-              EngineErrors (Fehlertexte), PlaybackSettings (QSettings-Schlüssel)
-qml/          Theme.qml, Keymap.qml (Tastenkürzel), UiState.qml, Main.qml und Komponenten
-              (AppHeader, Sidebar, PlayerBar, NowPlaying, Queue, Library, Playlists,
-              ShortcutsDialog, Radio, Podcasts, Settings, About …)
-resources/    SVG-Icons
-tests/        Catch2-Tests für Ring, Decoder, M3U, CUE, SQLite/FTS/Paging, Schema-Migration,
-              Alben-Gruppierung, Tag-Schreiben inkl. Cover, Cover, Smart Rules (inkl.
-              Verschachtelungsgrenze), Parser-Robustheit, EQ (inkl. Thread-Stress),
-              Crossfade-Mixer, Queue-Persistenz, TagEditor und Navigation.
-              `tests/qml_smoke.sh` lädt alle acht Seiten offscreen und bricht bei QML-Fehlern ab.
-translations/ .ts-Katalog (Quellsprache Deutsch) für Qt Linguist
-docs/         Architektur und Screenshots
-packaging/    Desktop-Datei und AppImage-Skript
+src/
+├── core/   Qt-freie Engine: AudioEngine, Decoder, SQLite, Metadaten, M3U/CUE
+└── app/    Qt-Schicht: PlayerController, Modelle, MPRIS, Tray, Controller
+qml/        Theme, Keymap, UiState, Main und Komponenten
+resources/  SVG-Icons
 ```
+
+| Ordner / Datei | Inhalt |
+|---|---|
+| `tests/` | Catch2-Tests und `qml_smoke.sh` |
+| `docs/` | Architektur (`ARCHITECTURE.md`) und Screenshots |
+| `translations/` | `.ts`-Katalog (Quellsprache Deutsch) |
+| `packaging/` | Desktop-Datei und AppImage-Skript |
+| `cmake/` | CMake-Abhängigkeiten (`Dependencies.cmake`) |
+| `CMakeLists.txt` | Build-Definition und Optionen |
 
 ## Tests und Smoke-Checks
 

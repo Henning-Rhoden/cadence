@@ -72,6 +72,9 @@ jobs:
         run: cmake --build build -j"$(nproc)"
 
       - name: Tests
+        env:
+          # Headless runner: use ALSA's null PCM instead of a real output device.
+          ALSA_CONFIG_PATH: ${{ github.workspace }}/tests/alsa-null.conf
         run: ctest --test-dir build --output-on-failure
 
       - name: QML smoke test (all pages, offscreen)
@@ -114,6 +117,7 @@ jobs:
         env:
           ASAN_OPTIONS: detect_leaks=1
           UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+          ALSA_CONFIG_PATH: ${{ github.workspace }}/tests/alsa-null.conf
         run: ctest --test-dir build --output-on-failure
 
   tsan:
@@ -128,12 +132,14 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake ninja-build pkg-config \
             libavformat-dev libavcodec-dev libswresample-dev libavutil-dev \
-            libtag1-dev libsqlite3-dev clang
+            libtag1-dev libsqlite3-dev clang-19
 
       - name: Configure
+        # Clang 19+ is needed for std::expected with libstdc++ (Clang 18 reports
+        # __cpp_concepts 201907L, so libstdc++ 13's <expected> stays empty).
         run: >
           cmake -S . -B build -G Ninja
-          -DCMAKE_CXX_COMPILER=clang++
+          -DCMAKE_CXX_COMPILER=clang++-19
           -DCMAKE_BUILD_TYPE=RelWithDebInfo
           -DCADENCE_BUILD_APP=OFF
           -DCADENCE_ENABLE_TSAN=ON
@@ -145,5 +151,6 @@ jobs:
         env:
           # Qt/FFmpeg allocate and join threads outside our control; only our own races matter.
           TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
+          ALSA_CONFIG_PATH: ${{ github.workspace }}/tests/alsa-null.conf
         run: ctest --test-dir build --output-on-failure
 

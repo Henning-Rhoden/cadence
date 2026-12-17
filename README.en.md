@@ -21,6 +21,8 @@
   <a href="docs/screenshots/en/now-playing.png"><img src="docs/screenshots/thumbs/en/now-playing.png" width="800" alt="Now playing"></a>
 </p>
 
+<br>
+
 ## Contents
 
 - [What makes Cadence different](#what-makes-cadence-different)

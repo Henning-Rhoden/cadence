@@ -21,6 +21,8 @@
   <a href="docs/screenshots/now-playing.png"><img src="docs/screenshots/thumbs/now-playing.png" width="800" alt="Wiedergabe"></a>
 </p>
 
+<br>
+
 ## Inhalt
 
 - [Was Cadence ausmacht](#was-cadence-ausmacht)

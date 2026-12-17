@@ -63,14 +63,68 @@ Created by **Henning Rhoden (Henne)** – design & development.
 
 ## A look inside
 
+### Now playing & Queue
+
+The playing page with cover, track info, waveform and “Up next”. Next to it the queue with all
+upcoming tracks.
+
 | | |
 |---|---|
-| **Now playing**<br>[![Now playing](docs/screenshots/thumbs/en/now-playing.png)](docs/screenshots/en/now-playing.png) | **Queue**<br>[![Queue](docs/screenshots/thumbs/en/queue.png)](docs/screenshots/en/queue.png) |
-| **Library – songs**<br>[![Library, song view](docs/screenshots/thumbs/en/library.png)](docs/screenshots/en/library.png) | **Library – albums**<br>[![Library, album view](docs/screenshots/thumbs/en/albums.png)](docs/screenshots/en/albums.png) |
-| **Library – artists**<br>[![Library, artist view](docs/screenshots/thumbs/en/artists.png)](docs/screenshots/en/artists.png) | **Album detail**<br>[![Album detail](docs/screenshots/thumbs/en/album-detail.png)](docs/screenshots/en/album-detail.png) |
-| **Playlists**<br>[![Playlists](docs/screenshots/thumbs/en/playlists.png)](docs/screenshots/en/playlists.png) | **Radio**<br>[![Radio](docs/screenshots/thumbs/en/radio.png)](docs/screenshots/en/radio.png) |
-| **Podcasts**<br>[![Podcasts](docs/screenshots/thumbs/en/podcasts.png)](docs/screenshots/en/podcasts.png) | **Settings**<br>[![Settings](docs/screenshots/thumbs/en/settings.png)](docs/screenshots/en/settings.png) |
-| **About**<br>[![About](docs/screenshots/thumbs/en/about.png)](docs/screenshots/en/about.png) | **Empty library**<br>[![Empty library](docs/screenshots/thumbs/en/empty.png)](docs/screenshots/en/empty.png) |
+| [![Now playing](docs/screenshots/thumbs/en/now-playing.png)](docs/screenshots/en/now-playing.png) | [![Queue](docs/screenshots/thumbs/en/queue.png)](docs/screenshots/en/queue.png) |
+
+---
+
+### Library: songs & albums
+
+The song view with search, sorting and columns; next to it the same library as a cover grid.
+
+| | |
+|---|---|
+| [![Library, song view](docs/screenshots/thumbs/en/library.png)](docs/screenshots/en/library.png) | [![Library, album view](docs/screenshots/thumbs/en/albums.png)](docs/screenshots/en/albums.png) |
+
+---
+
+### Library: artists & album detail
+
+The artist overview with round portraits; next to it an opened album with its track list in
+disc/track order.
+
+| | |
+|---|---|
+| [![Library, artist view](docs/screenshots/thumbs/en/artists.png)](docs/screenshots/en/artists.png) | [![Album detail](docs/screenshots/thumbs/en/album-detail.png)](docs/screenshots/en/album-detail.png) |
+
+---
+
+### Playlists & Radio
+
+The playlists with track list and actions; next to it the radio page with search in the
+Radio-Browser directory.
+
+| | |
+|---|---|
+| [![Playlists](docs/screenshots/thumbs/en/playlists.png)](docs/screenshots/en/playlists.png) | [![Radio](docs/screenshots/thumbs/en/radio.png)](docs/screenshots/en/radio.png) |
+
+---
+
+### Podcasts & Settings
+
+The podcast page with search and subscriptions; next to it the settings for playback, appearance
+and library.
+
+| | |
+|---|---|
+| [![Podcasts](docs/screenshots/thumbs/en/podcasts.png)](docs/screenshots/en/podcasts.png) | [![Settings](docs/screenshots/thumbs/en/settings.png)](docs/screenshots/en/settings.png) |
+
+---
+
+### About Cadence & Empty library
+
+The “About Cadence” dialog with features and license; next to it the empty library with the
+“Add music folder” entry point.
+
+| | |
+|---|---|
+| [![About](docs/screenshots/thumbs/en/about.png)](docs/screenshots/en/about.png) | [![Empty library](docs/screenshots/thumbs/en/empty.png)](docs/screenshots/en/empty.png) |
 
 > The screenshots use a demo library with purpose-made cover art. Those images are not
 > shipped with the application.

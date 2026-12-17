@@ -71,10 +71,9 @@
 
 ## A look inside
 
-### Now playing & Queue
+<h3 align="center">Now playing & Queue</h3>
 
-The playing page with cover, track info, waveform and “Up next”. Next to it the queue with all
-upcoming tracks.
+<p align="center">The playing page with cover, track info, waveform and “Up next”. Next to it the queue with all upcoming tracks.</p>
 
 <p align="center">
   <a href="docs/screenshots/en/now-playing.png"><img src="docs/screenshots/thumbs/en/now-playing.png" width="440" alt="Now playing"></a>
@@ -84,9 +83,9 @@ upcoming tracks.
 
 ---
 
-### Library: songs & albums
+<h3 align="center">Library: songs & albums</h3>
 
-The song view with search, sorting and columns; next to it the same library as a cover grid.
+<p align="center">The song view with search, sorting and columns; next to it the same library as a cover grid.</p>
 
 <p align="center">
   <a href="docs/screenshots/en/library.png"><img src="docs/screenshots/thumbs/en/library.png" width="440" alt="Library, song view"></a>
@@ -96,10 +95,9 @@ The song view with search, sorting and columns; next to it the same library as a
 
 ---
 
-### Library: artists & album detail
+<h3 align="center">Library: artists & album detail</h3>
 
-The artist overview with round portraits; next to it an opened album with its track list in
-disc/track order.
+<p align="center">The artist overview with round portraits; next to it an opened album with its track list in disc/track order.</p>
 
 <p align="center">
   <a href="docs/screenshots/en/artists.png"><img src="docs/screenshots/thumbs/en/artists.png" width="440" alt="Library, artist view"></a>
@@ -109,10 +107,9 @@ disc/track order.
 
 ---
 
-### Playlists & Radio
+<h3 align="center">Playlists & Radio</h3>
 
-The playlists with track list and actions; next to it the radio page with search in the
-Radio-Browser directory.
+<p align="center">The playlists with track list and actions; next to it the radio page with search in the Radio-Browser directory.</p>
 
 <p align="center">
   <a href="docs/screenshots/en/playlists.png"><img src="docs/screenshots/thumbs/en/playlists.png" width="440" alt="Playlists"></a>
@@ -122,10 +119,9 @@ Radio-Browser directory.
 
 ---
 
-### Podcasts & Settings
+<h3 align="center">Podcasts & Settings</h3>
 
-The podcast page with search and subscriptions; next to it the settings for playback, appearance
-and library.
+<p align="center">The podcast page with search and subscriptions; next to it the settings for playback, appearance and library.</p>
 
 <p align="center">
   <a href="docs/screenshots/en/podcasts.png"><img src="docs/screenshots/thumbs/en/podcasts.png" width="440" alt="Podcasts"></a>
@@ -135,10 +131,9 @@ and library.
 
 ---
 
-### About Cadence & Empty library
+<h3 align="center">About Cadence & Empty library</h3>
 
-The “About Cadence” dialog with features and license; next to it the empty library with the
-“Add music folder” entry point.
+<p align="center">The “About Cadence” dialog with features and license; next to it the empty library with the “Add music folder” entry point.</p>
 
 <p align="center">
   <a href="docs/screenshots/en/about.png"><img src="docs/screenshots/thumbs/en/about.png" width="440" alt="About"></a>

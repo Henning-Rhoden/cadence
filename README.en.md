@@ -265,7 +265,7 @@ TagLib and SQLite come from the system.
 | `CADENCE_ENABLE_MPRIS` | `ON` | D-Bus/MPRIS on Linux |
 | `CADENCE_ENABLE_HARDENING` | `ON` | FORTIFY, stack protector, PIE/RELRO |
 | `CADENCE_ENABLE_SANITIZERS` | `OFF` | ASan + UBSan |
-| `CADENCE_ENABLE_TSAN` | `OFF` | ThreadSanitizer, requires Clang (do not combine with ASan) |
+| `CADENCE_ENABLE_TSAN` | `OFF` | ThreadSanitizer, requires Clang 19+ (do not combine with ASan) |
 | `CADENCE_ENABLE_LTO` | `OFF` | Link-time optimization when the toolchain supports it |
 | `CADENCE_BUNDLE_QT` | `OFF` | Copy Qt runtime and QML plugins on install |
 | `CADENCE_WARNINGS_AS_ERRORS` | `OFF` | Treat warnings as errors |
@@ -346,6 +346,8 @@ tests/qml_smoke.sh build/release/src/app/cadence
 `CADENCE_SCREENSHOT`, `CADENCE_SCREENSHOT_DELAY`, `CADENCE_DEBUG`, `CADENCE_THEME` (0–2),
 `CADENCE_UI_SCALE`. `CADENCE_NO_QUEUE_RESTORE=1` starts with an empty queue and
 `CADENCE_NO_AUTO_SCAN=1` skips the startup sync for reproducible runs.
+`CADENCE_AUDIO_BACKEND=null` uses miniaudio's paced null output device for tests without
+sound hardware.
 
 ## Known limits
 

@@ -270,7 +270,7 @@ FFmpeg, TagLib und SQLite kommen aus dem System.
 | `CADENCE_ENABLE_MPRIS` | `ON` | D-Bus/MPRIS unter Linux |
 | `CADENCE_ENABLE_HARDENING` | `ON` | FORTIFY, Stack-Protector, PIE/RELRO |
 | `CADENCE_ENABLE_SANITIZERS` | `OFF` | ASan + UBSan |
-| `CADENCE_ENABLE_TSAN` | `OFF` | ThreadSanitizer, benötigt Clang (nicht mit ASan kombinieren) |
+| `CADENCE_ENABLE_TSAN` | `OFF` | ThreadSanitizer, benötigt Clang 19+ (nicht mit ASan kombinieren) |
 | `CADENCE_ENABLE_LTO` | `OFF` | Link-Time-Optimization, falls die Toolchain sie unterstützt |
 | `CADENCE_BUNDLE_QT` | `OFF` | Qt-Runtime und QML-Plugins beim Install mitkopieren |
 | `CADENCE_WARNINGS_AS_ERRORS` | `OFF` | Warnungen als Fehler behandeln |
@@ -351,6 +351,8 @@ tests/qml_smoke.sh build/release/src/app/cadence
 `CADENCE_SCREENSHOT`, `CADENCE_SCREENSHOT_DELAY`, `CADENCE_DEBUG`, `CADENCE_THEME` (0–2),
 `CADENCE_UI_SCALE`. `CADENCE_NO_QUEUE_RESTORE=1` startet mit leerer Warteschlange,
 `CADENCE_NO_AUTO_SCAN=1` überspringt den Start-Abgleich (für reproduzierbare Läufe).
+`CADENCE_AUDIO_BACKEND=null` nutzt miniaudios getaktetes Null-Ausgabegerät für Tests ohne
+Soundkarte.
 
 ## Bewusste Grenzen
 

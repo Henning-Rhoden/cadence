@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstdlib>
 #include <cstring>
 #include <utility>
 
@@ -136,7 +137,14 @@ struct DeviceOutput::Impl {
 };
 
 DeviceOutput::DeviceOutput() : d_(std::make_unique<Impl>()) {
-    if (ma_context_init(nullptr, 0, nullptr, &d_->context) == MA_SUCCESS) {
+    // Tests and headless CI can force miniaudio's real-time null backend with
+    // CADENCE_AUDIO_BACKEND=null instead of requiring sound hardware.
+    const char* backend = std::getenv("CADENCE_AUDIO_BACKEND");
+    const ma_backend nullBackend = ma_backend_null;
+    const ma_result result = (backend && std::strcmp(backend, "null") == 0)
+                                 ? ma_context_init(&nullBackend, 1, nullptr, &d_->context)
+                                 : ma_context_init(nullptr, 0, nullptr, &d_->context);
+    if (result == MA_SUCCESS) {
         d_->contextOk = true;
         d_->enumerateLocked();
     } else {

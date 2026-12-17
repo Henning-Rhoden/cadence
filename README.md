@@ -81,9 +81,9 @@ Die Wiedergabeseite zeigt Cover, Titelinfos, Wellenform und „Als Nächstes“.
 Warteschlange mit allen kommenden Titeln.
 
 <p align="center">
-  <a href="docs/screenshots/now-playing.png"><img src="docs/screenshots/thumbs/now-playing.png" width="370" alt="Wiedergabe"></a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="docs/screenshots/queue.png"><img src="docs/screenshots/thumbs/queue.png" width="370" alt="Warteschlange"></a>
+  <a href="docs/screenshots/now-playing.png"><img src="docs/screenshots/thumbs/now-playing.png" width="420" alt="Wiedergabe"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/queue.png"><img src="docs/screenshots/thumbs/queue.png" width="420" alt="Warteschlange"></a>
 </p>
 
 ---
@@ -93,9 +93,9 @@ Warteschlange mit allen kommenden Titeln.
 Die Titelansicht mit Suche, Sortierung und Spalten; daneben dieselbe Bibliothek als Cover-Raster.
 
 <p align="center">
-  <a href="docs/screenshots/library.png"><img src="docs/screenshots/thumbs/library.png" width="370" alt="Bibliothek, Titelansicht"></a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="docs/screenshots/albums.png"><img src="docs/screenshots/thumbs/albums.png" width="370" alt="Bibliothek, Albenansicht"></a>
+  <a href="docs/screenshots/library.png"><img src="docs/screenshots/thumbs/library.png" width="420" alt="Bibliothek, Titelansicht"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/albums.png"><img src="docs/screenshots/thumbs/albums.png" width="420" alt="Bibliothek, Albenansicht"></a>
 </p>
 
 ---
@@ -106,9 +106,9 @@ Die Künstlerübersicht mit runden Porträts; daneben ein geöffnetes Album mit 
 Disc-/Track-Reihenfolge.
 
 <p align="center">
-  <a href="docs/screenshots/artists.png"><img src="docs/screenshots/thumbs/artists.png" width="370" alt="Bibliothek, Künstleransicht"></a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="docs/screenshots/album-detail.png"><img src="docs/screenshots/thumbs/album-detail.png" width="370" alt="Album-Detail"></a>
+  <a href="docs/screenshots/artists.png"><img src="docs/screenshots/thumbs/artists.png" width="420" alt="Bibliothek, Künstleransicht"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/album-detail.png"><img src="docs/screenshots/thumbs/album-detail.png" width="420" alt="Album-Detail"></a>
 </p>
 
 ---
@@ -119,9 +119,9 @@ Die Playlists mit Titelliste und Aktionen; daneben die Radioseite mit der Suche 
 Radio-Browser-Verzeichnis.
 
 <p align="center">
-  <a href="docs/screenshots/playlists.png"><img src="docs/screenshots/thumbs/playlists.png" width="370" alt="Playlists"></a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="docs/screenshots/radio.png"><img src="docs/screenshots/thumbs/radio.png" width="370" alt="Radio"></a>
+  <a href="docs/screenshots/playlists.png"><img src="docs/screenshots/thumbs/playlists.png" width="420" alt="Playlists"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/radio.png"><img src="docs/screenshots/thumbs/radio.png" width="420" alt="Radio"></a>
 </p>
 
 ---
@@ -132,9 +132,9 @@ Die Podcastseite mit Suche und Abos; daneben die Einstellungen für Wiedergabe, 
 Bibliothek.
 
 <p align="center">
-  <a href="docs/screenshots/podcasts.png"><img src="docs/screenshots/thumbs/podcasts.png" width="370" alt="Podcasts"></a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="docs/screenshots/settings.png"><img src="docs/screenshots/thumbs/settings.png" width="370" alt="Einstellungen"></a>
+  <a href="docs/screenshots/podcasts.png"><img src="docs/screenshots/thumbs/podcasts.png" width="420" alt="Podcasts"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/settings.png"><img src="docs/screenshots/thumbs/settings.png" width="420" alt="Einstellungen"></a>
 </p>
 
 ---
@@ -145,9 +145,9 @@ Der Dialog „Über Cadence“ mit Funktionen und Lizenz; daneben die leere Bibl
 Einstieg „Musikordner hinzufügen“.
 
 <p align="center">
-  <a href="docs/screenshots/about.png"><img src="docs/screenshots/thumbs/about.png" width="370" alt="Über Cadence"></a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="docs/screenshots/empty.png"><img src="docs/screenshots/thumbs/empty.png" width="370" alt="Leere Bibliothek"></a>
+  <a href="docs/screenshots/about.png"><img src="docs/screenshots/thumbs/about.png" width="420" alt="Über Cadence"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/empty.png"><img src="docs/screenshots/thumbs/empty.png" width="420" alt="Leere Bibliothek"></a>
 </p>
 
 > Die Screenshots zeigen eine Demo-Bibliothek mit eigens erzeugten Covern. Die Bilder sind

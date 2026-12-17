@@ -77,9 +77,9 @@ The playing page with cover, track info, waveform and “Up next”. Next to it 
 upcoming tracks.
 
 <p align="center">
-  <a href="docs/screenshots/en/now-playing.png"><img src="docs/screenshots/thumbs/en/now-playing.png" width="370" alt="Now playing"></a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="docs/screenshots/en/queue.png"><img src="docs/screenshots/thumbs/en/queue.png" width="370" alt="Queue"></a>
+  <a href="docs/screenshots/en/now-playing.png"><img src="docs/screenshots/thumbs/en/now-playing.png" width="420" alt="Now playing"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/en/queue.png"><img src="docs/screenshots/thumbs/en/queue.png" width="420" alt="Queue"></a>
 </p>
 
 ---
@@ -89,9 +89,9 @@ upcoming tracks.
 The song view with search, sorting and columns; next to it the same library as a cover grid.
 
 <p align="center">
-  <a href="docs/screenshots/en/library.png"><img src="docs/screenshots/thumbs/en/library.png" width="370" alt="Library, song view"></a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="docs/screenshots/en/albums.png"><img src="docs/screenshots/thumbs/en/albums.png" width="370" alt="Library, album view"></a>
+  <a href="docs/screenshots/en/library.png"><img src="docs/screenshots/thumbs/en/library.png" width="420" alt="Library, song view"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/en/albums.png"><img src="docs/screenshots/thumbs/en/albums.png" width="420" alt="Library, album view"></a>
 </p>
 
 ---
@@ -102,9 +102,9 @@ The artist overview with round portraits; next to it an opened album with its tr
 disc/track order.
 
 <p align="center">
-  <a href="docs/screenshots/en/artists.png"><img src="docs/screenshots/thumbs/en/artists.png" width="370" alt="Library, artist view"></a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="docs/screenshots/en/album-detail.png"><img src="docs/screenshots/thumbs/en/album-detail.png" width="370" alt="Album detail"></a>
+  <a href="docs/screenshots/en/artists.png"><img src="docs/screenshots/thumbs/en/artists.png" width="420" alt="Library, artist view"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/en/album-detail.png"><img src="docs/screenshots/thumbs/en/album-detail.png" width="420" alt="Album detail"></a>
 </p>
 
 ---
@@ -115,9 +115,9 @@ The playlists with track list and actions; next to it the radio page with search
 Radio-Browser directory.
 
 <p align="center">
-  <a href="docs/screenshots/en/playlists.png"><img src="docs/screenshots/thumbs/en/playlists.png" width="370" alt="Playlists"></a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="docs/screenshots/en/radio.png"><img src="docs/screenshots/thumbs/en/radio.png" width="370" alt="Radio"></a>
+  <a href="docs/screenshots/en/playlists.png"><img src="docs/screenshots/thumbs/en/playlists.png" width="420" alt="Playlists"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/en/radio.png"><img src="docs/screenshots/thumbs/en/radio.png" width="420" alt="Radio"></a>
 </p>
 
 ---
@@ -128,9 +128,9 @@ The podcast page with search and subscriptions; next to it the settings for play
 and library.
 
 <p align="center">
-  <a href="docs/screenshots/en/podcasts.png"><img src="docs/screenshots/thumbs/en/podcasts.png" width="370" alt="Podcasts"></a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="docs/screenshots/en/settings.png"><img src="docs/screenshots/thumbs/en/settings.png" width="370" alt="Settings"></a>
+  <a href="docs/screenshots/en/podcasts.png"><img src="docs/screenshots/thumbs/en/podcasts.png" width="420" alt="Podcasts"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/en/settings.png"><img src="docs/screenshots/thumbs/en/settings.png" width="420" alt="Settings"></a>
 </p>
 
 ---
@@ -141,9 +141,9 @@ The “About Cadence” dialog with features and license; next to it the empty l
 “Add music folder” entry point.
 
 <p align="center">
-  <a href="docs/screenshots/en/about.png"><img src="docs/screenshots/thumbs/en/about.png" width="370" alt="About"></a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="docs/screenshots/en/empty.png"><img src="docs/screenshots/thumbs/en/empty.png" width="370" alt="Empty library"></a>
+  <a href="docs/screenshots/en/about.png"><img src="docs/screenshots/thumbs/en/about.png" width="420" alt="About"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/en/empty.png"><img src="docs/screenshots/thumbs/en/empty.png" width="420" alt="Empty library"></a>
 </p>
 
 > The screenshots use a demo library with purpose-made cover art. Those images are not

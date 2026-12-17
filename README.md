@@ -80,6 +80,7 @@ Die englische Fassung nutzt die englischen Screenshots unter `docs/screenshots/e
 <p align="center">Die Wiedergabeseite zeigt Cover, Titelinfos, Wellenform und „Als Nächstes“. Daneben die Warteschlange mit allen kommenden Titeln.</p>
 
 <p align="center">
+  <br>
   <a href="docs/screenshots/now-playing.png"><img src="docs/screenshots/thumbs/now-playing.png" width="440" alt="Wiedergabe"></a>
   &nbsp;&nbsp;&nbsp;
   <a href="docs/screenshots/queue.png"><img src="docs/screenshots/thumbs/queue.png" width="440" alt="Warteschlange"></a>
@@ -92,6 +93,7 @@ Die englische Fassung nutzt die englischen Screenshots unter `docs/screenshots/e
 <p align="center">Die Titelansicht mit Suche, Sortierung und Spalten; daneben dieselbe Bibliothek als Cover-Raster.</p>
 
 <p align="center">
+  <br>
   <a href="docs/screenshots/library.png"><img src="docs/screenshots/thumbs/library.png" width="440" alt="Bibliothek, Titelansicht"></a>
   &nbsp;&nbsp;&nbsp;
   <a href="docs/screenshots/albums.png"><img src="docs/screenshots/thumbs/albums.png" width="440" alt="Bibliothek, Albenansicht"></a>
@@ -104,6 +106,7 @@ Die englische Fassung nutzt die englischen Screenshots unter `docs/screenshots/e
 <p align="center">Die Künstlerübersicht mit runden Porträts; daneben ein geöffnetes Album mit seiner Trackliste in Disc-/Track-Reihenfolge.</p>
 
 <p align="center">
+  <br>
   <a href="docs/screenshots/artists.png"><img src="docs/screenshots/thumbs/artists.png" width="440" alt="Bibliothek, Künstleransicht"></a>
   &nbsp;&nbsp;&nbsp;
   <a href="docs/screenshots/album-detail.png"><img src="docs/screenshots/thumbs/album-detail.png" width="440" alt="Album-Detail"></a>
@@ -116,6 +119,7 @@ Die englische Fassung nutzt die englischen Screenshots unter `docs/screenshots/e
 <p align="center">Die Playlists mit Titelliste und Aktionen; daneben die Radioseite mit der Suche im Radio-Browser-Verzeichnis.</p>
 
 <p align="center">
+  <br>
   <a href="docs/screenshots/playlists.png"><img src="docs/screenshots/thumbs/playlists.png" width="440" alt="Playlists"></a>
   &nbsp;&nbsp;&nbsp;
   <a href="docs/screenshots/radio.png"><img src="docs/screenshots/thumbs/radio.png" width="440" alt="Radio"></a>
@@ -128,6 +132,7 @@ Die englische Fassung nutzt die englischen Screenshots unter `docs/screenshots/e
 <p align="center">Die Podcastseite mit Suche und Abos; daneben die Einstellungen für Wiedergabe, Darstellung und Bibliothek.</p>
 
 <p align="center">
+  <br>
   <a href="docs/screenshots/podcasts.png"><img src="docs/screenshots/thumbs/podcasts.png" width="440" alt="Podcasts"></a>
   &nbsp;&nbsp;&nbsp;
   <a href="docs/screenshots/settings.png"><img src="docs/screenshots/thumbs/settings.png" width="440" alt="Einstellungen"></a>
@@ -140,6 +145,7 @@ Die englische Fassung nutzt die englischen Screenshots unter `docs/screenshots/e
 <p align="center">Der Dialog „Über Cadence“ mit Funktionen und Lizenz; daneben die leere Bibliothek mit dem Einstieg „Musikordner hinzufügen“.</p>
 
 <p align="center">
+  <br>
   <a href="docs/screenshots/about.png"><img src="docs/screenshots/thumbs/about.png" width="440" alt="Über Cadence"></a>
   &nbsp;&nbsp;&nbsp;
   <a href="docs/screenshots/empty.png"><img src="docs/screenshots/thumbs/empty.png" width="440" alt="Leere Bibliothek"></a>

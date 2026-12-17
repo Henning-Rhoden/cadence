@@ -76,6 +76,7 @@
 <p align="center">The playing page with cover, track info, waveform and “Up next”. Next to it the queue with all upcoming tracks.</p>
 
 <p align="center">
+  <br>
   <a href="docs/screenshots/en/now-playing.png"><img src="docs/screenshots/thumbs/en/now-playing.png" width="440" alt="Now playing"></a>
   &nbsp;&nbsp;&nbsp;
   <a href="docs/screenshots/en/queue.png"><img src="docs/screenshots/thumbs/en/queue.png" width="440" alt="Queue"></a>
@@ -88,6 +89,7 @@
 <p align="center">The song view with search, sorting and columns; next to it the same library as a cover grid.</p>
 
 <p align="center">
+  <br>
   <a href="docs/screenshots/en/library.png"><img src="docs/screenshots/thumbs/en/library.png" width="440" alt="Library, song view"></a>
   &nbsp;&nbsp;&nbsp;
   <a href="docs/screenshots/en/albums.png"><img src="docs/screenshots/thumbs/en/albums.png" width="440" alt="Library, album view"></a>
@@ -100,6 +102,7 @@
 <p align="center">The artist overview with round portraits; next to it an opened album with its track list in disc/track order.</p>
 
 <p align="center">
+  <br>
   <a href="docs/screenshots/en/artists.png"><img src="docs/screenshots/thumbs/en/artists.png" width="440" alt="Library, artist view"></a>
   &nbsp;&nbsp;&nbsp;
   <a href="docs/screenshots/en/album-detail.png"><img src="docs/screenshots/thumbs/en/album-detail.png" width="440" alt="Album detail"></a>
@@ -112,6 +115,7 @@
 <p align="center">The playlists with track list and actions; next to it the radio page with search in the Radio-Browser directory.</p>
 
 <p align="center">
+  <br>
   <a href="docs/screenshots/en/playlists.png"><img src="docs/screenshots/thumbs/en/playlists.png" width="440" alt="Playlists"></a>
   &nbsp;&nbsp;&nbsp;
   <a href="docs/screenshots/en/radio.png"><img src="docs/screenshots/thumbs/en/radio.png" width="440" alt="Radio"></a>
@@ -124,6 +128,7 @@
 <p align="center">The podcast page with search and subscriptions; next to it the settings for playback, appearance and library.</p>
 
 <p align="center">
+  <br>
   <a href="docs/screenshots/en/podcasts.png"><img src="docs/screenshots/thumbs/en/podcasts.png" width="440" alt="Podcasts"></a>
   &nbsp;&nbsp;&nbsp;
   <a href="docs/screenshots/en/settings.png"><img src="docs/screenshots/thumbs/en/settings.png" width="440" alt="Settings"></a>
@@ -136,6 +141,7 @@
 <p align="center">The “About Cadence” dialog with features and license; next to it the empty library with the “Add music folder” entry point.</p>
 
 <p align="center">
+  <br>
   <a href="docs/screenshots/en/about.png"><img src="docs/screenshots/thumbs/en/about.png" width="440" alt="About"></a>
   &nbsp;&nbsp;&nbsp;
   <a href="docs/screenshots/en/empty.png"><img src="docs/screenshots/thumbs/en/empty.png" width="440" alt="Empty library"></a>

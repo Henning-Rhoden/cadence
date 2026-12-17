@@ -79,6 +79,10 @@ jobs:
 
       - name: QML smoke test (all pages, offscreen)
         # Loads every page, renders one screenshot each and fails on QML errors.
+        # Software rendering and the null audio backend keep the headless runner stable.
+        env:
+          CADENCE_AUDIO_BACKEND: "null"
+          QT_QUICK_BACKEND: software
         run: tests/qml_smoke.sh build/src/app/cadence
 
       - name: clang-format

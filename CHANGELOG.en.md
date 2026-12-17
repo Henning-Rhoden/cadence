@@ -1,0 +1,187 @@
+# Changelog
+
+[Deutsch](CHANGELOG.md) · **English**
+
+All released versions of Cadence and their changes, newest first.
+
+## 0.8.0
+- **Audible equalizer presets**: several curves sat only 1–2 dB away from flat (Jazz, Classical)
+  and sounded as if nothing had happened. Every preset now has a clear curve, the preamp gives the
+  headroom of the boosts back, and "Pop" is new. The dialog marks the applied preset; a test checks
+  that each preset changes the sound measurably and that no two presets render the same audio.
+- **Audit follow-ups**: the shortcuts dialog now closes with Escape (it had no focus and only the
+  × button worked). Every network request sends a User-Agent with the real program version instead
+  of the hard-coded 0.6.
+- **Spectrum without audio-thread load**: the FFT now runs on its own thread. The callback only
+  copies into a small SPSC queue (8000 frames, drop instead of wait) – no DSP work in the
+  real-time path, so weak hardware cannot underrun because of the visualizer.
+- **Schema version instead of column probing**: `library_db.cpp` knows a schema version (now 5)
+  and migrates through `PRAGMA user_version`. An up-to-date library is simply read at start.
+  Track columns live in one catalogue (`kTrackFields`) that all SELECT lists are built from, so
+  `trackFromRow` and the queries cannot drift apart.
+- **Parser crash fixed**: nested smart-playlist rules had no depth limit – a damaged
+  `rules_json` could overflow the stack. Parser, serialiser and SQL builder now stop at 32
+  levels (`kMaxGroupDepth`).
+- **No more UI stalls**: dropping unknown files reads tags on a worker (known files still come
+  straight from the library) and requests are queued in order. Removing a library folder whose
+  scan is running no longer waits for the directory walk; it stops the scan and cleans up after.
+- **Calmer UI thread under load**: the engine command queue holds 256 entries instead of 64, and
+  sending yields instead of sleeping.
+- **Tidier controller**: playlists, smart playlists and the M3U/CUE import live in
+  `player_playlists.cpp` (same class, own file), then `player_transport.cpp` (playback),
+  `player_queue.cpp` (queue) and `player_settings.cpp` (settings, devices, ReplayGain, equalizer,
+  crossfade) – `player_controller.cpp` drops from 1788 to 366 lines and now holds only
+  construction, signals and library forwarding. Error texts moved to `engine_errors.*` (same translation context), all `QSettings` keys
+  to `playback_settings.*`, and the library connection is `db_` instead of the misleading
+  `playlistDb_`.
+- **Assignable shortcuts**: new `Keymap` singleton persisted in `QSettings`; the shortcuts dialog
+  (`?`) is reference and editor at once. A combination already in use moves to the new command,
+  “Reset all” restores the defaults. Global shortcuts are off while capturing a key.
+- **Clean typing detection**: global shortcuts pause via `instanceof TextInput/TextEdit`
+  instead of a name comparison.
+- **i18n**: catalogue rebuilt with `lupdate -no-obsolete` (9 stale entries removed), glued
+  sentences replaced by full ones, plural forms added for albums/tracks, 589 strings, no open
+  translations.
+- **Tests and CI**: 115 test cases (new: schema migration, parser robustness with randomly
+  damaged M3U/CUE/rule files, nesting limit, playback across preset switches, EQ persistence and
+  the audibility of every preset). Time-based loops share one `waitUntil` helper.
+  `tests/qml_smoke.sh` loads all eight pages offscreen and fails on QML errors; CI uses it.
+- **Screenshots**: every page re-shot (German and English) from a fresh demo library with the
+  current build; Radio and Podcasts show the empty starting state.
+
+## 0.7.0
+- **Library drill-down**: albums and artists open their exact track list in disc/track order with
+  a header, play/shuffle/enqueue and a back chip. Root chips filter instead of deleting; the ×
+  still removes a folder separately.
+- **Multi-select**: checkbox mode with batch tags, batch rating, queue and playlist targets,
+  “select all” and a properties dialog for technical data and listening stats.
+- **Faster library**: FTS now indexes album artist and comment (migration to `user_version=4`);
+  startup sync can run automatically (opt-out), and scans can be cancelled.
+- **Online, but optional**: MusicBrainz + Cover Art Archive for metadata/artwork, lyrics from
+  `.lrc`/`.txt` and LRCLIB with a synced line, Radio-Browser with favourites, iTunes podcast
+  search with RSS subscriptions and ListenBrainz scrobbling with an optional token. Dedicated
+  controllers keep network failures away from playback.
+- **Streams and formats**: HTTP(S) streams with reconnect and a user agent, `.aif`, `.aiff`,
+  `.wma`, `.ape`, `.mpc`, `.dsf`, `.dff`; CUE import as a playlist.
+- **Playlists**: search the open playlist, duplicate and export as M3U8; M3U import creates a real
+  playlist, with inline creation in the picker.
+- **Desktop**: three themes (dark/light/contrast), UI scaling, sleep timer, tray menu with
+  notifications, close-to-tray, single-instance file hand-off and restored window size/position.
+- **Hardier playback**: periodic queue/position persistence against hard kills, stream enqueue,
+  batch insertion and resilient network cancellation.
+- **i18n/docs**: English catalogue grown to 578 strings, About, README, architecture and
+  screenshots updated; new tests for drill-down, root filters, album-artist search and playlist
+  search.
+
+## 0.6.0
+- **Non-blocking tags**: loading and writing go through a dedicated `TagEditor` in the thread
+  pool; the dialog shows "Loading …" / "Saving … x/y" with per-file progress and per-file
+  errors. Batch writes still update library, playlists, queue and the playing track without a
+  rescan.
+- **Stable error codes**: the engine reports `EngineError` (DecodeOpen, NoAudioStream,
+  DeviceLost, …) plus a technical detail instead of finished German sentences; the controller
+  translates them with `tr()`. Tag write errors are codes as well and therefore translatable.
+- **Tidier core**: equal-power crossfade as a free function in `src/core/crossfade.*`
+  (unit-tested), `FrameRing` span overloads, `writeTrackTags` returns `std::expected`, queue
+  persistence in `session_state.*`.
+- **Albums by album artist**: the album view groups by
+  `COALESCE(NULLIF(album_artist,''), artist)`, so compilations stay one album and album
+  artists are searchable.
+- **Import preload fixed**: after a batch import the gapless follow-up track is scheduled
+  again (the bulk insert used to skip it).
+- **No stale UI**: if the engine does not confirm a load within 3 s, the optimistic state is
+  cleared instead of freezing on a track that is not playing. "Show in folder" builds the URL
+  in C++ (`QUrl::fromLocalFile`) and works with `#`, `?` and `%` in paths.
+- **QML/a11y**: shared `AppButton` for dialogs and CTAs; `IconButton` is tabbable and reacts
+  to Space/Enter; the slider supports arrow keys and the wheel. Missing colours became theme
+  tokens (no hex literals left in components).
+- **EQ race fixed**: ThreadSanitizer proved a data race between coefficient updates and the
+  audio callback. The equalizer now uses a real triple buffer (private back/front slots,
+  audio-private filter state); the thread-stress test is part of the suite.
+- **i18n**: 369 strings, English catalogue complete, including the new engine/tag messages.
+- **Build/CI**: `CADENCE_ENABLE_TSAN` and `CADENCE_ENABLE_LTO`, extra warnings (`-Wshadow`,
+  `-Wdouble-promotion`, `-Wformat=2`, `-Wundef`), a TSan preset and CI job.
+- New tests: crossfade mixer (equal power, chunking, clipping), WAV tag writing incl. cover,
+  album grouping by album artist, `FrameRing` spans, EQ thread stress, session round-trip,
+  engine error codes and the async TagEditor (95 tests).
+
+## 0.5.0
+- **Tag editing**: dialog for title, artist, album, album artist, genre, year, track #, disc,
+  comment; replace or remove cover art (TagLib, cross-format)
+- Batch-aware: mixed values show a placeholder and only changed fields are written;
+  right-click → “Edit tags…”
+- **Full directory watcher**: recursively watches every subfolder under library roots
+  (debounce, 10 000-folder limit); newly created subfolders are added automatically
+- Schema: `album_artist`, `track_num`, `disc_num`, `comment` with migration
+
+## 0.4.0
+- **Queue survives restarts**: queue, current track and position are stored in `QSettings` on
+  exit and restored on start (`CADENCE_NO_QUEUE_RESTORE=1` opts out)
+- **Search fixed**: the LIKE fallback used an invalid `ESCAPE` clause; filtered album/artist
+  views and non-FTS search return hits again, wildcards stay literal
+- **Large libraries**: albums and artists filter, count and page in SQL (`LIMIT/OFFSET`)
+  instead of loading every row; `fetchMore()` for all views
+- **Equalizer without waiting**: three coefficient banks, `publish()` no longer blocks the UI
+  thread, and the filter state carries across bank switches
+- **Crossfade**: `setNext` during a running fade no longer restarts the transition
+- **Engine/decoder**: shorter command retry budget, bounded EAGAIN loop (no busy spin), binary
+  search for segment lookup, device list no longer blocks on `ma_device_init`
+- **UI**: waveform loads asynchronously without `waitForFinished()`, artwork is decoded scaled,
+  QML split into dedicated components (library, playlists, smart rule row), search placeholder
+  stays visible while focused
+- **Hardening**: SQLite ≥ 3.35 enforced at startup, `removeMissing` checks its keep-list inserts,
+  AppImage tools are SHA-256 verified, clang-tidy checks optional access and narrowing again
+- **i18n**: `translations/cadence_en.ts` fully translated (299 strings) plus `lrelease` in the
+  build; the translator loads on non-German locales
+- New screenshots for German (`docs/screenshots/`) and English (`docs/screenshots/en/`) shot
+  from a fresh demo library
+- New tests: SQL paging/filtering, EQ bank switching, `removeMissing` sweep, `setNext` mid-fade
+
+## 0.3.3
+- Scanner no longer follows directory symlinks (no import loops)
+- Failed playlist remove/move releases the SQLite savepoint
+- Library folders whose path contains `%`, `#` or `?` can be removed again
+- Device/flush errors no longer skip the track that is being loaded
+- Opus R128 is converted by +5 dB onto the ReplayGain −18 LUFS reference
+- Tests covering engine, library, queue, playlists, scanner and more core paths without a GUI
+
+## 0.3.2
+- Docs, About and architecture describe the actual Studio Dark look (amber/copper)
+- Play counts reuse the open database connection instead of reopening it per track
+- Removing the current queue row continues with the next track
+- Artwork falls back to `cover.jpg` / `folder.png` / `front.webp` beside the file; cache keys include their mtime
+- ReplayGain readout shows the gain actually applied after peak protection
+- Smart-playlist editor: duration in minutes (still milliseconds internally); `mm:ss` accepted
+- Library sorting also covers rating, play count and year
+- Playlist tracks pick up rating and ReplayGain from the library
+- Queue history is capped at 128 entries; waveform decode of the previous track is cancelled
+- MPRIS mime types include Opus, M4A and WavPack; offscreen smoke test fails on crashes
+
+## 0.3.1
+- Smart-playlist editor: field/operator/sort combo selections now apply; values reset when the field type changes
+- Removing a library root asks for confirmation instead of instantly dropping ratings and play counts
+- Crossfade segment position accounts for frames still in the pending buffer (position is correct after a transition)
+- Equalizer state is reset only while the device is stopped (no access to live filter state)
+- File watchers for existing library roots are restored on startup
+- Folders dropped onto the window are added to the library; only local files/folders are accepted
+- M3U: `file://` URIs and case-insensitive schemes; atomic export via `QSaveFile`
+- Cover cache respects modification time; scanner/import temp files are safe under parallel tests
+- Hardened Opus R128, `in_last_days` overflow, non-finite ReplayGain values and JSON unicode
+- Added equalizer and `hasHistory` regression tests
+
+## 0.3.0
+- Build repaired: duplicate QML property removed, missing QML types registered, `-Werror` warnings fixed
+- Smart playlists: placeholder order fixed, invalid numbers no longer throw, LIKE wildcards match literally, old databases migrate their FTS column
+- Crossfade no longer drops frames; ReplayGain reads Opus R128 tags correctly (Q7.8)
+- Equalizer: data race between UI and audio callback removed (bank handshake, no lock in the callback)
+- Device selection survives hotplug; lost engine commands and loads no longer freeze the UI
+- Scanner aborts cleanly on transaction failures; shared cover/waveform caches avoid duplicate work
+- MPRIS reports `CanGoNext`/`CanGoPrevious` correctly; full smart-playlist editor
+- Docs, About and architecture updated to match the code
+
+## 0.2.0
+- ReplayGain (track/album + preamp, peak protection)
+- 10-band equalizer with presets
+- Smart playlists (rule engine + templates)
+- Star ratings in library and now-playing
+- Extended metadata (genre, year, bitrate, RG tags, play count)

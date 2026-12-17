@@ -3,14 +3,22 @@ name: CI
 on:
   push:
     branches: [main, master]
+    tags: ['v*']
   pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-test:
     name: Build & tests (Release, warnings as errors)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install system dependencies
         run: |
@@ -19,10 +27,37 @@ jobs:
             build-essential cmake ninja-build pkg-config \
             libavformat-dev libavcodec-dev libswresample-dev libavutil-dev \
             libtag1-dev libsqlite3-dev libgl-dev libegl-dev libxkbcommon-dev \
-            clang-format clang-tidy
+            clang-format clang-tidy desktop-file-utils shellcheck python3-yaml
+
+      - name: Validate packaging and README links
+        run: |
+          bash -n packaging/build-appimage.sh
+          shellcheck -s bash -S warning packaging/build-appimage.sh
+          desktop-file-validate packaging/cadence.desktop
+          python3 - <<'PY'
+          import pathlib, re, sys, urllib.parse
+          root = pathlib.Path('.')
+          files = sorted(root.glob('*.md')) + sorted((root / '.github').rglob('*.md')) + sorted((root / 'docs').glob('*.md'))
+          bad = []
+          pattern = re.compile(r'!?\[[^\]]*\]\(([^)]+)\)|<(?:a|img)[^>]+?(?:href|src)="([^"]+)"')
+          for f in files:
+              text = re.sub(r'```.*?```', '', f.read_text(encoding='utf-8'), flags=re.S)
+              text = re.sub(r'`[^`\n]*`', '', text)
+              for m in pattern.finditer(text):
+                  target = (m.group(1) or m.group(2)).strip().split()[0].strip('<>')
+                  if target.startswith(('#', 'http://', 'https://', 'mailto:', 'data:')):
+                      continue
+                  path = urllib.parse.unquote(target.split('#', 1)[0])
+                  if path and not (f.parent / path).exists():
+                      bad.append(f'{f}: {target}')
+          if bad:
+              print('\n'.join(bad))
+              sys.exit(1)
+          print('All relative links are valid.')
+          PY
 
       - name: Install Qt 6.8
-        uses: jurplel/install-qt-action@v4
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with:
           version: '6.8.2'
           cache: true
@@ -55,7 +90,7 @@ jobs:
     name: ASan + UBSan
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install system dependencies
         run: |
@@ -85,7 +120,7 @@ jobs:
     name: ThreadSanitizer
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install system dependencies
         run: |

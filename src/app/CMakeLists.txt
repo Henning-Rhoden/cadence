@@ -103,8 +103,8 @@ install(TARGETS cadence RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES ${CMAKE_SOURCE_DIR}/packaging/cadence.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES ${CMAKE_SOURCE_DIR}/resources/icons/cadence.svg
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
-install(FILES ${CMAKE_SOURCE_DIR}/License.md ${CMAKE_SOURCE_DIR}/README.md
-              ${CMAKE_SOURCE_DIR}/README.en.md
+install(FILES ${CMAKE_SOURCE_DIR}/LICENSE ${CMAKE_SOURCE_DIR}/NOTICE.md
+              ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/README.en.md
         DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/cadence)
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/docs DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/cadence)
 

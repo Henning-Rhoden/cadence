@@ -147,8 +147,7 @@
   <a href="docs/screenshots/empty.png"><img src="docs/screenshots/thumbs/empty.png" width="440" alt="Leere Bibliothek"></a>
 </p>
 
-> Die Screenshots zeigen eine Demo-Bibliothek mit eigens erzeugten Covern. Die Bilder sind
-> nicht Teil der Anwendung.
+<p align="center">Die Screenshots zeigen eine Demo-Bibliothek mit eigens erzeugten Covern. Die Bilder sind nicht Teil der Anwendung.</p>
 
 ## Funktionen
 

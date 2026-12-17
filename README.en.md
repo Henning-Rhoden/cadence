@@ -5,10 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="#technical-foundation"><img src="https://img.shields.io/badge/C%2B%2B-23-00599C?logo=cplusplus&logoColor=white" alt="C++23"></a>
-  <a href="#technical-foundation"><img src="https://img.shields.io/badge/Qt-6.8-41CD52?logo=qt&logoColor=white" alt="Qt 6.8"></a>
-  <a href="#building"><img src="https://img.shields.io/badge/Platform-Linux-1f2937?logo=linux&logoColor=white" alt="Platform: Linux"></a>
-  <a href="#license"><img src="https://img.shields.io/badge/License-GPL--3.0--or--later-amber" alt="License: GPL-3.0-or-later"></a>
+  <a href="#technical-foundation">C++23</a> · <a href="#technical-foundation">Qt 6.8</a> · <a href="#building">Linux</a> · <a href="#license">GPL-3.0-or-later</a>
 </p>
 
 <p align="center">

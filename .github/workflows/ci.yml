@@ -27,9 +27,6 @@ jobs:
             build-essential cmake ninja-build pkg-config \
             libavformat-dev libavcodec-dev libswresample-dev libavutil-dev \
             libtag1-dev libsqlite3-dev libgl-dev libegl-dev libxkbcommon-dev \
-            xvfb libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
-            libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xkb1 libxcb-xinerama0 \
-            libxcb-xinput0 libxcb-randr0 libxcb-xfixes0 libgl1 libegl1 \
             clang-format clang-tidy desktop-file-utils shellcheck python3-yaml
 
       - name: Validate packaging and README links
@@ -80,15 +77,13 @@ jobs:
           CADENCE_AUDIO_BACKEND: "null"
         run: ctest --test-dir build --output-on-failure
 
-      - name: QML smoke test (all pages, Xvfb)
+      - name: QML smoke test (all pages, offscreen)
         # Loads every page, renders one screenshot each and fails on QML errors.
-        # Qt 6.8.2's offscreen plugin crashes in QGuiApplication::screenAdded on the
-        # headless runner, so use a virtual X server with software rendering instead.
+        # Software rendering and the null audio backend keep the headless runner stable.
         env:
           CADENCE_AUDIO_BACKEND: "null"
-          QT_QPA_PLATFORM: xcb
           QT_QUICK_BACKEND: software
-        run: xvfb-run -a -s "-screen 0 1280x800x24" tests/qml_smoke.sh build/src/app/cadence
+        run: tests/qml_smoke.sh build/src/app/cadence
 
       - name: clang-format
         run: git ls-files '*.cpp' '*.hpp' | xargs clang-format --dry-run --Werror

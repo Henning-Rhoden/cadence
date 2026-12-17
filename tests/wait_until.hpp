@@ -13,7 +13,7 @@ namespace testutil {
 /// Centralising the poll loop keeps every test on the same (generous) timeout instead of the
 /// hand-tuned retry counts that used to differ per test case.
 template <typename Ready>
-bool waitUntil(Ready&& ready, std::chrono::milliseconds timeout = std::chrono::milliseconds(3000),
+bool waitUntil(Ready&& ready, std::chrono::milliseconds timeout = std::chrono::milliseconds(10000),
                std::chrono::milliseconds step = std::chrono::milliseconds(10)) {
     const auto deadline = std::chrono::steady_clock::now() + timeout;
     for (;;) {

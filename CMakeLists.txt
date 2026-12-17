@@ -33,7 +33,9 @@ if(CADENCE_ENABLE_HARDENING AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         -fstack-protector-strong
         -fstack-clash-protection
         -ftrivial-auto-var-init=zero
-        -fPIE
+        # Qt from the official Linux packages is built with direct external data access;
+        # executables compiled with -fPIE then crash in QGuiApplication::screenAdded.
+        -fPIC
         $<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>:-D_FORTIFY_SOURCE=3>)
     target_link_options(cadence_options INTERFACE -pie -Wl,-z,relro,-z,now)
 endif()

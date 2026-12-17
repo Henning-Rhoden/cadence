@@ -372,7 +372,6 @@ tests/qml_smoke.sh build/release/src/app/cadence
   die deutsche Quellsprache zurück. Neue Kataloge lassen sich mit `lupdate` anlegen.
 - Alben- und Künstleransicht laden seitenweise nach; sehr große Sammlungen profitieren, brauchen
   aber für den ersten Voll-Durchlauf weiterhin einen vollständigen Scan.
-- Windows-/macOS-System-Controls (SMTC, MediaRemote) stehen auf der Roadmap.
 
 ## Mitwirken
 

@@ -364,7 +364,6 @@ tests/qml_smoke.sh build/release/src/app/cadence
   the German source language. New catalogues can be created with `lupdate`.
 - Album and artist views fetch page by page; very large collections still need a full initial
   scan before they feel instant.
-- Windows/macOS system controls (SMTC, MediaRemote) are on the roadmap.
 
 ## Contributing
 

@@ -21,8 +21,6 @@
   <a href="docs/screenshots/now-playing.png"><img src="docs/screenshots/thumbs/now-playing.png" width="800" alt="Wiedergabe"></a>
 </p>
 
-Die englische Fassung nutzt die englischen Screenshots unter `docs/screenshots/en/`.
-
 ## Inhalt
 
 - [Was Cadence ausmacht](#was-cadence-ausmacht)

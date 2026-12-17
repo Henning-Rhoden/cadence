@@ -36,7 +36,6 @@
 - [Project layout](#project-layout)
 - [Tests and smoke checks](#tests-and-smoke-checks)
 - [Known limits](#known-limits)
-- [Roadmap](#roadmap)
 - [Contributing](#contributing)
 - [Changelog](#changelog)
 - [License](#license)
@@ -354,8 +353,6 @@ tests/qml_smoke.sh build/release/src/app/cadence
 
 ## Known limits
 
-- Screenshots were taken under Xvfb; a final look on a real display with hardware rendering is
-  still worthwhile.
 - Gapless MP3 depends on encoder delay metadata (LAME/Xing).
 - The file watcher observes all subfolders recursively (10,000-folder limit); deeper trees beyond
   the limit are picked up by the next manual scan.
@@ -368,12 +365,6 @@ tests/qml_smoke.sh build/release/src/app/cadence
 - Album and artist views fetch page by page; very large collections still need a full initial
   scan before they feel instant.
 - Windows/macOS system controls (SMTC, MediaRemote) are on the roadmap.
-
-## Roadmap
-
-1. Windows SMTC and macOS MediaRemote, platform-specific CI jobs
-2. Flatpak, AppStream metadata
-3. Sample-accurate virtual tracks from CUE sheets
 
 ## Contributing
 

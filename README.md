@@ -38,7 +38,6 @@ Die englische Fassung nutzt die englischen Screenshots unter `docs/screenshots/e
 - [Projektstruktur](#projektstruktur)
 - [Tests und Smoke-Checks](#tests-und-smoke-checks)
 - [Bewusste Grenzen](#bewusste-grenzen)
-- [Roadmap](#roadmap)
 - [Mitwirken](#mitwirken)
 - [Changelog](#changelog)
 - [Lizenz](#lizenz)
@@ -361,8 +360,6 @@ tests/qml_smoke.sh build/release/src/app/cadence
 
 ## Bewusste Grenzen
 
-- Die Screenshots wurden unter Xvfb aufgenommen; ein letzter Blick auf einem echten Display mit
-  Hardware-Rendering bleibt sinnvoll.
 - Gapless bei MP3 hängt von Encoder-Delay-Metadaten (LAME/Xing) ab.
 - Der Datei-Watcher überwacht rekursiv alle Unterordner (Limit 10 000). Sehr tiefe Bäume
   jenseits des Limits werden beim nächsten manuellen Scan erfasst.
@@ -376,12 +373,6 @@ tests/qml_smoke.sh build/release/src/app/cadence
 - Alben- und Künstleransicht laden seitenweise nach; sehr große Sammlungen profitieren, brauchen
   aber für den ersten Voll-Durchlauf weiterhin einen vollständigen Scan.
 - Windows-/macOS-System-Controls (SMTC, MediaRemote) stehen auf der Roadmap.
-
-## Roadmap
-
-1. Windows SMTC und macOS MediaRemote, plattformspezifische CI-Jobs
-2. Flatpak, AppStream-Metainfo
-3. Sample-genaue virtuelle Tracks aus CUE-Sheets
 
 ## Mitwirken
 

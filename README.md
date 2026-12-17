@@ -1,20 +1,28 @@
-# Cadence
+<h1 align="center">Cadence</h1>
 
-**Deutsch** · [English](README.en.md)
+<p align="center">
+  <strong>Deutsch</strong> · <a href="README.en.md">English</a>
+</p>
 
-[![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C?logo=cplusplus&logoColor=white)](#technik)
-[![Qt 6.8](https://img.shields.io/badge/Qt-6.8-41CD52?logo=qt&logoColor=white)](#technik)
-[![Plattform: Linux](https://img.shields.io/badge/Plattform-Linux-1f2937?logo=linux&logoColor=white)](#bauen)
-[![Lizenz: GPL-3.0-or-later](https://img.shields.io/badge/Lizenz-GPL--3.0--or--later-amber)](#lizenz)
+<p align="center">
+  <a href="#technik"><img src="https://img.shields.io/badge/C%2B%2B-23-00599C?logo=cplusplus&logoColor=white" alt="C++23"></a>
+  <a href="#technik"><img src="https://img.shields.io/badge/Qt-6.8-41CD52?logo=qt&logoColor=white" alt="Qt 6.8"></a>
+  <a href="#bauen"><img src="https://img.shields.io/badge/Plattform-Linux-1f2937?logo=linux&logoColor=white" alt="Plattform: Linux"></a>
+  <a href="#lizenz"><img src="https://img.shields.io/badge/Lizenz-GPL--3.0--or--later-amber" alt="Lizenz: GPL-3.0-or-later"></a>
+</p>
 
-> **Ein ruhiger, schneller Musikplayer für den Linux-Desktop.**
-> Eigene lock-freie Audio-Engine, schnelle lokale Bibliothek, echte Wellenform und ein
-> aufgeräumtes Interface im Studio-Dark-Look – dazu Lyrics, Internetradio, Podcasts und
-> optionale Online-Metadaten, ohne die Kontrolle über die lokale Bibliothek abzugeben.
+<p align="center">
+  <strong>Ein ruhiger, schneller Musikplayer für den Linux-Desktop.</strong><br>
+  Eigene lock-freie Audio-Engine, schnelle lokale Bibliothek, echte Wellenform und ein
+  aufgeräumtes Interface im Studio-Dark-Look – dazu Lyrics, Internetradio, Podcasts und
+  optionale Online-Metadaten, ohne die Kontrolle über die lokale Bibliothek abzugeben.
+</p>
 
-Von **Henning Rhoden (Henne)** – Design & Entwicklung.
+<p align="center">Von <strong>Henning Rhoden (Henne)</strong> – Design &amp; Entwicklung.</p>
 
-[![Wiedergabe](docs/screenshots/thumbs/now-playing.png)](docs/screenshots/now-playing.png)
+<p align="center">
+  <a href="docs/screenshots/now-playing.png"><img src="docs/screenshots/thumbs/now-playing.png" width="800" alt="Wiedergabe"></a>
+</p>
 
 Die englische Fassung nutzt die englischen Screenshots unter `docs/screenshots/en/`.
 
@@ -72,9 +80,11 @@ Die englische Fassung nutzt die englischen Screenshots unter `docs/screenshots/e
 Die Wiedergabeseite zeigt Cover, Titelinfos, Wellenform und „Als Nächstes“. Daneben die
 Warteschlange mit allen kommenden Titeln.
 
-| | |
-|---|---|
-| [![Wiedergabe](docs/screenshots/thumbs/now-playing.png)](docs/screenshots/now-playing.png) | [![Warteschlange](docs/screenshots/thumbs/queue.png)](docs/screenshots/queue.png) |
+<p align="center">
+  <a href="docs/screenshots/now-playing.png"><img src="docs/screenshots/thumbs/now-playing.png" width="370" alt="Wiedergabe"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/queue.png"><img src="docs/screenshots/thumbs/queue.png" width="370" alt="Warteschlange"></a>
+</p>
 
 ---
 
@@ -82,9 +92,11 @@ Warteschlange mit allen kommenden Titeln.
 
 Die Titelansicht mit Suche, Sortierung und Spalten; daneben dieselbe Bibliothek als Cover-Raster.
 
-| | |
-|---|---|
-| [![Bibliothek, Titelansicht](docs/screenshots/thumbs/library.png)](docs/screenshots/library.png) | [![Bibliothek, Albenansicht](docs/screenshots/thumbs/albums.png)](docs/screenshots/albums.png) |
+<p align="center">
+  <a href="docs/screenshots/library.png"><img src="docs/screenshots/thumbs/library.png" width="370" alt="Bibliothek, Titelansicht"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/albums.png"><img src="docs/screenshots/thumbs/albums.png" width="370" alt="Bibliothek, Albenansicht"></a>
+</p>
 
 ---
 
@@ -93,9 +105,11 @@ Die Titelansicht mit Suche, Sortierung und Spalten; daneben dieselbe Bibliothek 
 Die Künstlerübersicht mit runden Porträts; daneben ein geöffnetes Album mit seiner Trackliste in
 Disc-/Track-Reihenfolge.
 
-| | |
-|---|---|
-| [![Bibliothek, Künstleransicht](docs/screenshots/thumbs/artists.png)](docs/screenshots/artists.png) | [![Album-Detail](docs/screenshots/thumbs/album-detail.png)](docs/screenshots/album-detail.png) |
+<p align="center">
+  <a href="docs/screenshots/artists.png"><img src="docs/screenshots/thumbs/artists.png" width="370" alt="Bibliothek, Künstleransicht"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/album-detail.png"><img src="docs/screenshots/thumbs/album-detail.png" width="370" alt="Album-Detail"></a>
+</p>
 
 ---
 
@@ -104,9 +118,11 @@ Disc-/Track-Reihenfolge.
 Die Playlists mit Titelliste und Aktionen; daneben die Radioseite mit der Suche im
 Radio-Browser-Verzeichnis.
 
-| | |
-|---|---|
-| [![Playlists](docs/screenshots/thumbs/playlists.png)](docs/screenshots/playlists.png) | [![Radio](docs/screenshots/thumbs/radio.png)](docs/screenshots/radio.png) |
+<p align="center">
+  <a href="docs/screenshots/playlists.png"><img src="docs/screenshots/thumbs/playlists.png" width="370" alt="Playlists"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/radio.png"><img src="docs/screenshots/thumbs/radio.png" width="370" alt="Radio"></a>
+</p>
 
 ---
 
@@ -115,9 +131,11 @@ Radio-Browser-Verzeichnis.
 Die Podcastseite mit Suche und Abos; daneben die Einstellungen für Wiedergabe, Darstellung und
 Bibliothek.
 
-| | |
-|---|---|
-| [![Podcasts](docs/screenshots/thumbs/podcasts.png)](docs/screenshots/podcasts.png) | [![Einstellungen](docs/screenshots/thumbs/settings.png)](docs/screenshots/settings.png) |
+<p align="center">
+  <a href="docs/screenshots/podcasts.png"><img src="docs/screenshots/thumbs/podcasts.png" width="370" alt="Podcasts"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/settings.png"><img src="docs/screenshots/thumbs/settings.png" width="370" alt="Einstellungen"></a>
+</p>
 
 ---
 
@@ -126,9 +144,11 @@ Bibliothek.
 Der Dialog „Über Cadence“ mit Funktionen und Lizenz; daneben die leere Bibliothek mit dem
 Einstieg „Musikordner hinzufügen“.
 
-| | |
-|---|---|
-| [![Über Cadence](docs/screenshots/thumbs/about.png)](docs/screenshots/about.png) | [![Leere Bibliothek](docs/screenshots/thumbs/empty.png)](docs/screenshots/empty.png) |
+<p align="center">
+  <a href="docs/screenshots/about.png"><img src="docs/screenshots/thumbs/about.png" width="370" alt="Über Cadence"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/empty.png"><img src="docs/screenshots/thumbs/empty.png" width="370" alt="Leere Bibliothek"></a>
+</p>
 
 > Die Screenshots zeigen eine Demo-Bibliothek mit eigens erzeugten Covern. Die Bilder sind
 > nicht Teil der Anwendung.

@@ -1,20 +1,28 @@
-# Cadence
+<h1 align="center">Cadence</h1>
 
-[Deutsch](README.md) · **English**
+<p align="center">
+  <a href="README.md">Deutsch</a> · <strong>English</strong>
+</p>
 
-[![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C?logo=cplusplus&logoColor=white)](#technical-foundation)
-[![Qt 6.8](https://img.shields.io/badge/Qt-6.8-41CD52?logo=qt&logoColor=white)](#technical-foundation)
-[![Platform: Linux](https://img.shields.io/badge/Platform-Linux-1f2937?logo=linux&logoColor=white)](#building)
-[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-amber)](#license)
+<p align="center">
+  <a href="#technical-foundation"><img src="https://img.shields.io/badge/C%2B%2B-23-00599C?logo=cplusplus&logoColor=white" alt="C++23"></a>
+  <a href="#technical-foundation"><img src="https://img.shields.io/badge/Qt-6.8-41CD52?logo=qt&logoColor=white" alt="Qt 6.8"></a>
+  <a href="#building"><img src="https://img.shields.io/badge/Platform-Linux-1f2937?logo=linux&logoColor=white" alt="Platform: Linux"></a>
+  <a href="#license"><img src="https://img.shields.io/badge/License-GPL--3.0--or--later-amber" alt="License: GPL-3.0-or-later"></a>
+</p>
 
-> **A calm, fast music player for the Linux desktop.**
-> A custom lock-free audio engine, a fast local library, a real waveform and a focused
-> Studio Dark interface – plus lyrics, internet radio, podcasts and optional online metadata
-> without giving up control over the local library.
+<p align="center">
+  <strong>A calm, fast music player for the Linux desktop.</strong><br>
+  A custom lock-free audio engine, a fast local library, a real waveform and a focused
+  Studio Dark interface – plus lyrics, internet radio, podcasts and optional online metadata
+  without giving up control over the local library.
+</p>
 
-Created by **Henning Rhoden (Henne)** – design & development.
+<p align="center">Created by <strong>Henning Rhoden (Henne)</strong> – design &amp; development.</p>
 
-[![Now playing](docs/screenshots/thumbs/en/now-playing.png)](docs/screenshots/en/now-playing.png)
+<p align="center">
+  <a href="docs/screenshots/en/now-playing.png"><img src="docs/screenshots/thumbs/en/now-playing.png" width="800" alt="Now playing"></a>
+</p>
 
 ## Contents
 
@@ -68,9 +76,11 @@ Created by **Henning Rhoden (Henne)** – design & development.
 The playing page with cover, track info, waveform and “Up next”. Next to it the queue with all
 upcoming tracks.
 
-| | |
-|---|---|
-| [![Now playing](docs/screenshots/thumbs/en/now-playing.png)](docs/screenshots/en/now-playing.png) | [![Queue](docs/screenshots/thumbs/en/queue.png)](docs/screenshots/en/queue.png) |
+<p align="center">
+  <a href="docs/screenshots/en/now-playing.png"><img src="docs/screenshots/thumbs/en/now-playing.png" width="370" alt="Now playing"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/en/queue.png"><img src="docs/screenshots/thumbs/en/queue.png" width="370" alt="Queue"></a>
+</p>
 
 ---
 
@@ -78,9 +88,11 @@ upcoming tracks.
 
 The song view with search, sorting and columns; next to it the same library as a cover grid.
 
-| | |
-|---|---|
-| [![Library, song view](docs/screenshots/thumbs/en/library.png)](docs/screenshots/en/library.png) | [![Library, album view](docs/screenshots/thumbs/en/albums.png)](docs/screenshots/en/albums.png) |
+<p align="center">
+  <a href="docs/screenshots/en/library.png"><img src="docs/screenshots/thumbs/en/library.png" width="370" alt="Library, song view"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/en/albums.png"><img src="docs/screenshots/thumbs/en/albums.png" width="370" alt="Library, album view"></a>
+</p>
 
 ---
 
@@ -89,9 +101,11 @@ The song view with search, sorting and columns; next to it the same library as a
 The artist overview with round portraits; next to it an opened album with its track list in
 disc/track order.
 
-| | |
-|---|---|
-| [![Library, artist view](docs/screenshots/thumbs/en/artists.png)](docs/screenshots/en/artists.png) | [![Album detail](docs/screenshots/thumbs/en/album-detail.png)](docs/screenshots/en/album-detail.png) |
+<p align="center">
+  <a href="docs/screenshots/en/artists.png"><img src="docs/screenshots/thumbs/en/artists.png" width="370" alt="Library, artist view"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/en/album-detail.png"><img src="docs/screenshots/thumbs/en/album-detail.png" width="370" alt="Album detail"></a>
+</p>
 
 ---
 
@@ -100,9 +114,11 @@ disc/track order.
 The playlists with track list and actions; next to it the radio page with search in the
 Radio-Browser directory.
 
-| | |
-|---|---|
-| [![Playlists](docs/screenshots/thumbs/en/playlists.png)](docs/screenshots/en/playlists.png) | [![Radio](docs/screenshots/thumbs/en/radio.png)](docs/screenshots/en/radio.png) |
+<p align="center">
+  <a href="docs/screenshots/en/playlists.png"><img src="docs/screenshots/thumbs/en/playlists.png" width="370" alt="Playlists"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/en/radio.png"><img src="docs/screenshots/thumbs/en/radio.png" width="370" alt="Radio"></a>
+</p>
 
 ---
 
@@ -111,9 +127,11 @@ Radio-Browser directory.
 The podcast page with search and subscriptions; next to it the settings for playback, appearance
 and library.
 
-| | |
-|---|---|
-| [![Podcasts](docs/screenshots/thumbs/en/podcasts.png)](docs/screenshots/en/podcasts.png) | [![Settings](docs/screenshots/thumbs/en/settings.png)](docs/screenshots/en/settings.png) |
+<p align="center">
+  <a href="docs/screenshots/en/podcasts.png"><img src="docs/screenshots/thumbs/en/podcasts.png" width="370" alt="Podcasts"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/en/settings.png"><img src="docs/screenshots/thumbs/en/settings.png" width="370" alt="Settings"></a>
+</p>
 
 ---
 
@@ -122,9 +140,11 @@ and library.
 The “About Cadence” dialog with features and license; next to it the empty library with the
 “Add music folder” entry point.
 
-| | |
-|---|---|
-| [![About](docs/screenshots/thumbs/en/about.png)](docs/screenshots/en/about.png) | [![Empty library](docs/screenshots/thumbs/en/empty.png)](docs/screenshots/en/empty.png) |
+<p align="center">
+  <a href="docs/screenshots/en/about.png"><img src="docs/screenshots/thumbs/en/about.png" width="370" alt="About"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/screenshots/en/empty.png"><img src="docs/screenshots/thumbs/en/empty.png" width="370" alt="Empty library"></a>
+</p>
 
 > The screenshots use a demo library with purpose-made cover art. Those images are not
 > shipped with the application.

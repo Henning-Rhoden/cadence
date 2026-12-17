@@ -135,9 +135,12 @@ void TagEditor::saveFields(const QStringList& paths, const QVariantMap& fields, 
         emit saveFinished(false, 0, tr("Keine Dateien ausgewählt"));
         return;
     }
-    if (!coverPath.isEmpty() && !std::filesystem::is_regular_file(coverPath.toStdString())) {
-        emit saveFinished(false, 0, tr("Cover-Datei nicht gefunden"));
-        return;
+    if (!coverPath.isEmpty()) {
+        std::error_code ec;
+        if (!std::filesystem::is_regular_file(coverPath.toStdString(), ec)) {
+            emit saveFinished(false, 0, tr("Cover-Datei nicht gefunden"));
+            return;
+        }
     }
     setBusy(true);
     const TagEditFields edit = fieldsFromMap(fields, coverPath, coverRemove);

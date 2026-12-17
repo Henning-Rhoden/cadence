@@ -31,17 +31,18 @@ Popup {
         "rating", "play_count", "last_played_ms", "added_ms"
     ]
     readonly property var fieldLabels: [
-        "Titel", "Künstler", "Album", "Genre", "Format", "Pfad",
-        "Jahr", "Dauer (Minuten)", "Bitrate", "Samplerate", "Kanäle",
-        "Bewertung", "Anzahl Wiedergaben", "Zuletzt gespielt", "Hinzugefügt"
+        qsTr("Titel"), qsTr("Künstler"), qsTr("Album"), qsTr("Genre"), qsTr("Format"), qsTr("Pfad"),
+        qsTr("Jahr"), qsTr("Dauer (Minuten)"), qsTr("Bitrate"), qsTr("Samplerate"), qsTr("Kanäle"),
+        qsTr("Bewertung"), qsTr("Anzahl Wiedergaben"), qsTr("Zuletzt gespielt"), qsTr("Hinzugefügt")
     ]
     readonly property var sortKeys: [
         "title", "artist", "album", "genre", "year", "duration_ms",
         "rating", "play_count", "added_ms", "last_played_ms", "bitrate", "format"
     ]
     readonly property var sortLabels: [
-        "Titel", "Künstler", "Album", "Genre", "Jahr", "Dauer",
-        "Bewertung", "Wiedergaben", "Hinzugefügt", "Zuletzt gespielt", "Bitrate", "Format"
+        qsTr("Titel"), qsTr("Künstler"), qsTr("Album"), qsTr("Genre"), qsTr("Jahr"), qsTr("Dauer"),
+        qsTr("Bewertung"), qsTr("Wiedergaben"), qsTr("Hinzugefügt"), qsTr("Zuletzt gespielt"),
+        qsTr("Bitrate"), qsTr("Format")
     ]
 
     function isGroupNode(node) {
@@ -100,20 +101,20 @@ Popup {
         var labels = []
         for (var i = 0; i < ops.length; ++i) {
             switch (ops[i]) {
-            case "contains": labels.push("enthält"); break
-            case "equals": labels.push("ist gleich"); break
-            case "starts_with": labels.push("beginnt mit"); break
-            case "ends_with": labels.push("endet mit"); break
-            case "is_empty": labels.push("ist leer"); break
-            case "is_not_empty": labels.push("ist nicht leer"); break
+            case "contains": labels.push(qsTr("enthält")); break
+            case "equals": labels.push(qsTr("ist gleich")); break
+            case "starts_with": labels.push(qsTr("beginnt mit")); break
+            case "ends_with": labels.push(qsTr("endet mit")); break
+            case "is_empty": labels.push(qsTr("ist leer")); break
+            case "is_not_empty": labels.push(qsTr("ist nicht leer")); break
             case "eq": labels.push("="); break
             case "ne": labels.push("≠"); break
             case "lt": labels.push("<"); break
             case "le": labels.push("≤"); break
             case "gt": labels.push(">"); break
             case "ge": labels.push("≥"); break
-            case "between": labels.push("zwischen"); break
-            case "in_last_days": labels.push("in den letzten Tagen"); break
+            case "between": labels.push(qsTr("zwischen")); break
+            case "in_last_days": labels.push(qsTr("in den letzten Tagen")); break
             default: labels.push(ops[i])
             }
         }

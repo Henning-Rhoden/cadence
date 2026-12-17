@@ -82,7 +82,7 @@ std::vector<float> computeWaveform(const std::string& path, int buckets, const s
                 inBlock = 0;
             }
         }
-        if (st == Decoder::Status::Eof)
+        if (st == Decoder::Status::Eof || st == Decoder::Status::Error)
             break;
     }
     if (inBlock > 0)

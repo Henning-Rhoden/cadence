@@ -328,7 +328,7 @@ struct AudioEngine::Impl {
     }
 
     // ---------------------------------------------------------------- devices
-    bool startDevice(int index) {
+    bool startDevice(int index, bool postFailure = true) {
         requestedDevice = index;
         // Stop first: resetState() writes the banks the running callback still reads.
         device.stop();
@@ -336,7 +336,8 @@ struct AudioEngine::Impl {
         lastPlaying = false;
         eq.resetState();
         if (!device.start(index)) {
-            postError(EngineError::OutputDeviceOpen);
+            if (postFailure)
+                postError(EngineError::OutputDeviceOpen);
             state.store(PlayState::Paused);
             return false;
         }
@@ -352,7 +353,7 @@ struct AudioEngine::Impl {
         pending.clear();
         pendingOff = 0;
         eq.resetState();
-        if (!startDevice(requestedDevice)) {
+        if (!startDevice(requestedDevice, false)) {
             postError(EngineError::OutputDeviceStart);
             state.store(PlayState::Paused);
         }

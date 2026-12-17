@@ -62,13 +62,7 @@ Item {
         selectedPaths = []
     }
     function selectAllLoaded() {
-        var next = []
-        for (var i = 0; i < songList.count; ++i) {
-            const item = songList.itemAtIndex(i)
-            if (item && item.path)
-                next.push(item.path)
-        }
-        selectedPaths = next
+        selectedPaths = root.lib.loadedPaths()
     }
     function requestRemoveRoot(path) {
         removeRootPopup.path = path

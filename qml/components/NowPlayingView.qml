@@ -12,8 +12,9 @@ Item {
 
     readonly property string formatLabel: {
         var p = Player.path
+        var slash = p.lastIndexOf("/")
         var i = p.lastIndexOf(".")
-        return i > 0 ? p.substring(i + 1).toUpperCase() : ""
+        return i > slash ? p.substring(i + 1).toUpperCase() : ""
     }
     readonly property bool showUpNext: width >= 1120
 

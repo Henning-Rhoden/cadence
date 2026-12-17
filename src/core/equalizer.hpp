@@ -13,7 +13,7 @@ inline constexpr int kEqBands = 10;
 inline constexpr std::array<float, kEqBands> kEqFrequencies = {31.f,   62.f,   125.f,  250.f,  500.f,
                                                                1000.f, 2000.f, 4000.f, 8000.f, 16000.f};
 
-/// Direct-form-I peaking biquad coefficients. Allokationsfrei.
+/// Direct-form-I peaking biquad coefficients. Allocation-free.
 struct Biquad {
     float b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0;
 

@@ -45,10 +45,8 @@ std::string upperExt(const std::filesystem::path& file) {
         ext.erase(0, 1);
     std::ranges::transform(ext, ext.begin(),
                            [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
-    if (ext == "OPUS" || ext == "OGA")
-        return "OPUS";
-    if (ext == "M4A" || ext == "AAC")
-        return ext == "M4A" ? "M4A" : "AAC";
+    if (ext == "OGA")
+        return "OGG";
     if (ext == "WV")
         return "WV";
     return ext;

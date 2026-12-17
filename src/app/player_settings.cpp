@@ -344,6 +344,7 @@ void PlayerController::setCrossfadeSeconds(qreal sec) {
     if (crossfadeEnabled_)
         engine_.setCrossfadeMs(static_cast<int>(crossfadeSeconds_ * 1000.0));
     emit crossfadeChanged();
+    scheduleStateSave();
 }
 
 } // namespace cadence

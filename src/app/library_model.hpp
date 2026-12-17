@@ -97,6 +97,8 @@ class LibraryModel : public QAbstractListModel {
     const TrackRecord* record(int row) const;
     /// Every row matching the current query (not just the loaded pages).
     [[nodiscard]] std::vector<TrackRecord> allMatching() const;
+    /// Paths of the currently loaded song rows (for "select all" in the UI).
+    Q_INVOKABLE QStringList loadedPaths() const;
 
   signals:
     void queryChanged();

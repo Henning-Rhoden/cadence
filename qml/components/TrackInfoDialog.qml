@@ -58,7 +58,7 @@ Popup {
                     [qsTr("Albuminterpret"), root.info.albumArtist],
                     [qsTr("Genre"), root.info.genre],
                     [qsTr("Jahr"), root.info.year > 0 ? String(root.info.year) : ""],
-                    [qsTr("Titel / Disc"), (root.info.track > 0 || root.info.disc > 0)
+                    [qsTr("Disc / Titel"), (root.info.track > 0 || root.info.disc > 0)
                         ? (root.info.disc > 0 ? root.info.disc + " / " : "") + root.info.track : ""],
                     [qsTr("Format"), root.info.format],
                     [qsTr("Bitrate"), root.info.bitrate > 0 ? root.info.bitrate + " kbps" : ""],

@@ -50,7 +50,7 @@ PlayerController::PlayerController(QObject* parent)
       tags_(this), lyrics_(this), online_(this), radio_(this), podcasts_(this), scrobbler_(this),
       timer_(this), seekTimer_(this), deviceTimer_(this), stateSaveTimer_(this), sleepTimer_(this),
       importWatcher_(this), pathWatcher_(this) {
-    // 0 Playback, 1 Queue, 2 Library, 3 Playlists, 4 Smart Playlists.
+    // 0 Playback, 1 Queue, 2 Library, 3 Playlists, 4 Smart Playlists, 5 Radio, 6 Podcasts, 7 Settings.
     startPage_ = std::clamp(qEnvironmentVariableIntValue("CADENCE_START_PAGE"), 0, 7);
     aboutOnStart_ = qEnvironmentVariableIsSet("CADENCE_SHOW_ABOUT");
     shortcutsOnStart_ = qEnvironmentVariableIsSet("CADENCE_SHOW_SHORTCUTS");

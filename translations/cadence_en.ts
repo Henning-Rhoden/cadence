@@ -627,32 +627,32 @@
 <context>
     <name>LibraryView</name>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="199"/>
+        <location filename="../qml/components/LibraryView.qml" line="193"/>
         <source>Sammlung</source>
         <translation>Collection</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="200"/>
+        <location filename="../qml/components/LibraryView.qml" line="194"/>
         <source>Bibliothek</source>
         <translation>Library</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="202"/>
+        <location filename="../qml/components/LibraryView.qml" line="196"/>
         <source>Durchsuche … %1 Dateien</source>
         <translation>Scanning … %1 files</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="206"/>
+        <location filename="../qml/components/LibraryView.qml" line="200"/>
         <source>1 Album</source>
         <translation>1 album</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="207"/>
+        <location filename="../qml/components/LibraryView.qml" line="201"/>
         <source>%1 Alben</source>
         <translation>%1 albums</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/LibraryView.qml" line="209"/>
+        <location filename="../qml/components/LibraryView.qml" line="203"/>
         <source>%n Künstler</source>
         <translation>
             <numerusform>%n artist</numerusform>
@@ -660,7 +660,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/LibraryView.qml" line="210"/>
+        <location filename="../qml/components/LibraryView.qml" line="204"/>
         <source>%n Titel</source>
         <translation>
             <numerusform>%n track</numerusform>
@@ -668,24 +668,24 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="218"/>
+        <location filename="../qml/components/LibraryView.qml" line="212"/>
         <source>Titel, Künstler, Album …</source>
         <translation>Title, artist, album …</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="244"/>
+        <location filename="../qml/components/LibraryView.qml" line="238"/>
         <source>Musikordner hinzufügen</source>
         <translation>Add music folder</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="258"/>
+        <location filename="../qml/components/LibraryView.qml" line="252"/>
         <source>Bibliothek neu einlesen</source>
         <translation>Rescan the library</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="198"/>
-        <location filename="../qml/components/LibraryView.qml" line="291"/>
-        <location filename="../qml/components/LibraryView.qml" line="319"/>
+        <location filename="../qml/components/LibraryView.qml" line="192"/>
+        <location filename="../qml/components/LibraryView.qml" line="285"/>
+        <location filename="../qml/components/LibraryView.qml" line="313"/>
         <source>Künstler</source>
         <translation>Artists</translation>
     </message>
@@ -700,174 +700,174 @@
         <translation>%1 tracks</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="117"/>
+        <location filename="../qml/components/LibraryView.qml" line="111"/>
         <source>Als Nächstes</source>
         <translation>Play next</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="126"/>
+        <location filename="../qml/components/LibraryView.qml" line="120"/>
         <source>Auswahl aufheben</source>
         <translation>Clear selection</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="126"/>
+        <location filename="../qml/components/LibraryView.qml" line="120"/>
         <source>Auswählen</source>
         <translation>Select</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="134"/>
+        <location filename="../qml/components/LibraryView.qml" line="128"/>
         <source>Tags für %1 Titel bearbeiten…</source>
         <translation>Edit tags for %1 tracks…</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="140"/>
+        <location filename="../qml/components/LibraryView.qml" line="134"/>
         <source>Eigenschaften…</source>
         <translation>Properties…</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="154"/>
+        <location filename="../qml/components/LibraryView.qml" line="148"/>
         <source>Zufällig abspielen</source>
         <translation>Play shuffled</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="198"/>
+        <location filename="../qml/components/LibraryView.qml" line="192"/>
         <source>Album</source>
         <translation>Album</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="217"/>
+        <location filename="../qml/components/LibraryView.qml" line="211"/>
         <source>Im Album suchen …</source>
         <translation>Search in album …</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="251"/>
-        <location filename="../qml/components/LibraryView.qml" line="419"/>
+        <location filename="../qml/components/LibraryView.qml" line="245"/>
+        <location filename="../qml/components/LibraryView.qml" line="413"/>
         <source>Auswahl beenden</source>
         <translation>Exit selection</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="251"/>
+        <location filename="../qml/components/LibraryView.qml" line="245"/>
         <source>Mehrfachauswahl</source>
         <translation>Multi-select</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="266"/>
+        <location filename="../qml/components/LibraryView.qml" line="260"/>
         <source>Scan abbrechen</source>
         <translation>Cancel scan</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="291"/>
-        <location filename="../qml/components/LibraryView.qml" line="299"/>
-        <location filename="../qml/components/LibraryView.qml" line="319"/>
+        <location filename="../qml/components/LibraryView.qml" line="285"/>
+        <location filename="../qml/components/LibraryView.qml" line="293"/>
+        <location filename="../qml/components/LibraryView.qml" line="313"/>
         <source>Alben</source>
         <translation>Albums</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="299"/>
+        <location filename="../qml/components/LibraryView.qml" line="293"/>
         <source>Zurück zu %1</source>
         <translation>Back to %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="299"/>
+        <location filename="../qml/components/LibraryView.qml" line="293"/>
         <source>Künstlern</source>
         <translation>artists</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="319"/>
+        <location filename="../qml/components/LibraryView.qml" line="313"/>
         <source>Titel</source>
         <translation>Tracks</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="375"/>
+        <location filename="../qml/components/LibraryView.qml" line="369"/>
         <source>Titel auswählen</source>
         <translation>Select track</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="376"/>
+        <location filename="../qml/components/LibraryView.qml" line="370"/>
         <source>%1 ausgewählt</source>
         <translation>%1 selected</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="382"/>
+        <location filename="../qml/components/LibraryView.qml" line="376"/>
         <source>Alle</source>
         <translation>All</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="389"/>
+        <location filename="../qml/components/LibraryView.qml" line="383"/>
         <source>Tags</source>
         <translation>Tags</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="397"/>
+        <location filename="../qml/components/LibraryView.qml" line="391"/>
         <source>Warteschlange</source>
         <translation>Queue</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="405"/>
+        <location filename="../qml/components/LibraryView.qml" line="399"/>
         <source>Playlist</source>
         <translation>Playlist</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="436"/>
+        <location filename="../qml/components/LibraryView.qml" line="430"/>
         <source>Zufällig</source>
         <translation>Shuffle</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="445"/>
+        <location filename="../qml/components/LibraryView.qml" line="439"/>
         <source>Einreihen</source>
         <translation>Enqueue</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="596"/>
+        <location filename="../qml/components/LibraryView.qml" line="590"/>
         <source>Ordner aus der Bibliothek entfernen?</source>
         <translation>Remove folder from library?</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="612"/>
+        <location filename="../qml/components/LibraryView.qml" line="606"/>
         <source>Die Dateien selbst bleiben unberührt. Bewertungen und Wiedergabezähler dieses Ordners gehen verloren.</source>
         <translation>The files themselves stay untouched. Ratings and play counts for this folder are lost.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="621"/>
+        <location filename="../qml/components/LibraryView.qml" line="615"/>
         <source>Abbrechen</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="623"/>
+        <location filename="../qml/components/LibraryView.qml" line="617"/>
         <source>Entfernen</source>
         <translation>Remove</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="115"/>
-        <location filename="../qml/components/LibraryView.qml" line="152"/>
-        <location filename="../qml/components/LibraryView.qml" line="431"/>
+        <location filename="../qml/components/LibraryView.qml" line="109"/>
+        <location filename="../qml/components/LibraryView.qml" line="146"/>
+        <location filename="../qml/components/LibraryView.qml" line="425"/>
         <source>Abspielen</source>
         <translation>Play</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="119"/>
-        <location filename="../qml/components/LibraryView.qml" line="160"/>
+        <location filename="../qml/components/LibraryView.qml" line="113"/>
+        <location filename="../qml/components/LibraryView.qml" line="154"/>
         <source>Zur Warteschlange</source>
         <translation>To queue</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="121"/>
+        <location filename="../qml/components/LibraryView.qml" line="115"/>
         <source>Zu Playlist hinzufügen</source>
         <translation>Add to playlist</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="135"/>
+        <location filename="../qml/components/LibraryView.qml" line="129"/>
         <source>Tags bearbeiten…</source>
         <translation>Edit tags…</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="142"/>
-        <location filename="../qml/components/LibraryView.qml" line="165"/>
+        <location filename="../qml/components/LibraryView.qml" line="136"/>
+        <location filename="../qml/components/LibraryView.qml" line="159"/>
         <source>Im Ordner zeigen</source>
         <translation>Show in folder</translation>
     </message>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="149"/>
+        <location filename="../qml/components/LibraryView.qml" line="143"/>
         <source>Öffnen</source>
         <translation>Open</translation>
     </message>
@@ -946,106 +946,106 @@
 <context>
     <name>NowPlayingView</name>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="175"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="176"/>
         <source>JETZT LÄUFT</source>
         <translation>NOW PLAYING</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="175"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="176"/>
         <source>PAUSIERT</source>
         <translation>PAUSED</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="207"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="208"/>
         <source>Unbekannter Künstler</source>
         <translation>Unknown artist</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="315"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="316"/>
         <source>Zurück</source>
         <translation>Previous</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="319"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="320"/>
         <source>Weiter</source>
         <translation>Next</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="325"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="326"/>
         <source>Zufall</source>
         <translation>Shuffle</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="332"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="333"/>
         <source>Wiederholen: aus</source>
         <translation>Repeat: off</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="332"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="333"/>
         <source>Alle wiederholen</source>
         <translation>Repeat all</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="332"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="333"/>
         <source>Titel wiederholen</source>
         <translation>Repeat track</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="350"/>
-        <location filename="../qml/components/NowPlayingView.qml" line="370"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="351"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="371"/>
         <source>Warteschlange</source>
         <translation>Queue</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="400"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="401"/>
         <source>ALS NÄCHSTES</source>
         <translation>UP NEXT</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="487"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="488"/>
         <source>Nichts weiter in der Warteschlange</source>
         <translation>Nothing else in the queue</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="515"/>
-        <location filename="../qml/components/NowPlayingView.qml" line="523"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="516"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="524"/>
         <source>Alle anzeigen</source>
         <translation>Show all</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="566"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="567"/>
         <source>Deine Musik. Dein Flow.</source>
         <translation>Your music. Your flow.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="577"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="578"/>
         <source>Ein ruhiger Player für deine Sammlung – gapless, schnell und ohne Ablenkung.</source>
         <translation>A calm player for your collection – gapless, fast and distraction-free.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="596"/>
-        <location filename="../qml/components/NowPlayingView.qml" line="603"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="597"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="604"/>
         <source>Musikordner hinzufügen</source>
         <translation>Add music folder</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="619"/>
-        <location filename="../qml/components/NowPlayingView.qml" line="625"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="620"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="626"/>
         <source>Dateien öffnen</source>
         <translation>Open files</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="635"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="636"/>
         <source>Gapless</source>
         <translation>Gapless</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="636"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="637"/>
         <source>FLAC · MP3 · WAV · Opus</source>
         <translation>FLAC · MP3 · WAV · Opus</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingView.qml" line="637"/>
+        <location filename="../qml/components/NowPlayingView.qml" line="638"/>
         <source>MPRIS</source>
         <translation>MPRIS</translation>
     </message>
@@ -1053,37 +1053,37 @@
 <context>
     <name>OnlineMetadataDialog</name>
     <message>
-        <location filename="../qml/components/OnlineMetadataDialog.qml" line="69"/>
+        <location filename="../qml/components/OnlineMetadataDialog.qml" line="63"/>
         <source>Online-Metadaten</source>
         <translation>Online metadata</translation>
     </message>
     <message>
-        <location filename="../qml/components/OnlineMetadataDialog.qml" line="87"/>
+        <location filename="../qml/components/OnlineMetadataDialog.qml" line="81"/>
         <source>Schließen</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/components/OnlineMetadataDialog.qml" line="97"/>
+        <location filename="../qml/components/OnlineMetadataDialog.qml" line="91"/>
         <source>Suche bei MusicBrainz …</source>
         <translation>Searching MusicBrainz …</translation>
     </message>
     <message>
-        <location filename="../qml/components/OnlineMetadataDialog.qml" line="99"/>
+        <location filename="../qml/components/OnlineMetadataDialog.qml" line="93"/>
         <source>Wähle eine Veröffentlichung, um Titel, Albuminterpret, Jahr und Cover zu übernehmen.</source>
         <translation>Pick a release to apply title, album artist, year and cover.</translation>
     </message>
     <message>
-        <location filename="../qml/components/OnlineMetadataDialog.qml" line="141"/>
+        <location filename="../qml/components/OnlineMetadataDialog.qml" line="135"/>
         <source>%1 Titel</source>
         <translation>%1 tracks</translation>
     </message>
     <message>
-        <location filename="../qml/components/OnlineMetadataDialog.qml" line="150"/>
+        <location filename="../qml/components/OnlineMetadataDialog.qml" line="144"/>
         <source>Übernehmen</source>
         <translation>Apply</translation>
     </message>
     <message>
-        <location filename="../qml/components/OnlineMetadataDialog.qml" line="155"/>
+        <location filename="../qml/components/OnlineMetadataDialog.qml" line="149"/>
         <source>Lade Cover …</source>
         <translation>Loading cover …</translation>
     </message>
@@ -2057,47 +2057,47 @@
 <context>
     <name>ShortcutsDialog</name>
     <message>
-        <location filename="../qml/components/ShortcutsDialog.qml" line="49"/>
+        <location filename="../qml/components/ShortcutsDialog.qml" line="51"/>
         <source>Tastenkürzel</source>
         <translation>Keyboard shortcuts</translation>
     </message>
     <message>
-        <location filename="../qml/components/ShortcutsDialog.qml" line="56"/>
+        <location filename="../qml/components/ShortcutsDialog.qml" line="58"/>
         <source>Klicke auf eine Taste und drücke die neue Kombination.</source>
         <translation>Click a key and press the new combination.</translation>
     </message>
     <message>
-        <location filename="../qml/components/ShortcutsDialog.qml" line="67"/>
+        <location filename="../qml/components/ShortcutsDialog.qml" line="69"/>
         <source>Schließen</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/components/ShortcutsDialog.qml" line="110"/>
+        <location filename="../qml/components/ShortcutsDialog.qml" line="112"/>
         <source>%1 ändern</source>
         <translation>Change %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/ShortcutsDialog.qml" line="130"/>
+        <location filename="../qml/components/ShortcutsDialog.qml" line="132"/>
         <source>Auf Standard zurücksetzen</source>
         <translation>Reset to default</translation>
     </message>
     <message>
-        <location filename="../qml/components/ShortcutsDialog.qml" line="139"/>
+        <location filename="../qml/components/ShortcutsDialog.qml" line="141"/>
         <source>Esc schließt den Dialog.</source>
         <translation>Esc closes the dialog.</translation>
     </message>
     <message>
-        <location filename="../qml/components/ShortcutsDialog.qml" line="146"/>
+        <location filename="../qml/components/ShortcutsDialog.qml" line="148"/>
         <source>Alle zurücksetzen</source>
         <translation>Reset all</translation>
     </message>
     <message>
-        <location filename="../qml/components/ShortcutsDialog.qml" line="185"/>
+        <location filename="../qml/components/ShortcutsDialog.qml" line="187"/>
         <source>Neue Taste drücken …</source>
         <translation>Press a new key …</translation>
     </message>
     <message>
-        <location filename="../qml/components/ShortcutsDialog.qml" line="192"/>
+        <location filename="../qml/components/ShortcutsDialog.qml" line="194"/>
         <source>Esc bricht ab. Eine belegte Kombination wandert zu diesem Befehl.</source>
         <translation>Esc cancels. A combination that is in use moves to this command.</translation>
     </message>
@@ -2190,72 +2190,207 @@
 <context>
     <name>SmartPlaylistEditor</name>
     <message>
-        <location filename="../qml/components/SmartPlaylistEditor.qml" line="261"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="34"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="43"/>
+        <source>Titel</source>
+        <translation>Title</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="34"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="43"/>
+        <source>Künstler</source>
+        <translation>Artist</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="34"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="43"/>
+        <source>Album</source>
+        <translation>Album</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="34"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="43"/>
+        <source>Genre</source>
+        <translation>Genre</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="34"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="45"/>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="34"/>
+        <source>Pfad</source>
+        <translation>Path</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="35"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="43"/>
+        <source>Jahr</source>
+        <translation>Year</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="35"/>
+        <source>Dauer (Minuten)</source>
+        <translation>Duration (minutes)</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="35"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="45"/>
+        <source>Bitrate</source>
+        <translation>Bitrate</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="35"/>
+        <source>Samplerate</source>
+        <translation>Sample rate</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="35"/>
+        <source>Kanäle</source>
+        <translation>Channels</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="36"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="44"/>
+        <source>Bewertung</source>
+        <translation>Rating</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="36"/>
+        <source>Anzahl Wiedergaben</source>
+        <translation>Play count</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="36"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="44"/>
+        <source>Zuletzt gespielt</source>
+        <translation>Last played</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="36"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="44"/>
+        <source>Hinzugefügt</source>
+        <translation>Added</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="43"/>
+        <source>Dauer</source>
+        <translation>Duration</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="44"/>
+        <source>Wiedergaben</source>
+        <translation>Plays</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="104"/>
+        <source>enthält</source>
+        <translation>contains</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="105"/>
+        <source>ist gleich</source>
+        <translation>equals</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="106"/>
+        <source>beginnt mit</source>
+        <translation>starts with</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="107"/>
+        <source>endet mit</source>
+        <translation>ends with</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="108"/>
+        <source>ist leer</source>
+        <translation>is empty</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="109"/>
+        <source>ist nicht leer</source>
+        <translation>is not empty</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="116"/>
+        <source>zwischen</source>
+        <translation>between</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="117"/>
+        <source>in den letzten Tagen</source>
+        <translation>in the last days</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="266"/>
         <source>Bitte einen Namen angeben.</source>
         <translation>Please enter a name.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SmartPlaylistEditor.qml" line="270"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="275"/>
         <source>Speichern fehlgeschlagen.</source>
         <translation>Saving failed.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SmartPlaylistEditor.qml" line="290"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="295"/>
         <source>Smart Playlist bearbeiten</source>
         <translation>Edit smart playlist</translation>
     </message>
     <message>
-        <location filename="../qml/components/SmartPlaylistEditor.qml" line="290"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="295"/>
         <source>Neue Smart Playlist</source>
         <translation>New smart playlist</translation>
     </message>
     <message>
-        <location filename="../qml/components/SmartPlaylistEditor.qml" line="299"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="304"/>
         <source>Schließen</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/components/SmartPlaylistEditor.qml" line="308"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="313"/>
         <source>Name der Smart Playlist</source>
         <translation>Smart playlist name</translation>
     </message>
     <message>
-        <location filename="../qml/components/SmartPlaylistEditor.qml" line="351"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="355"/>
         <source>Limit</source>
         <translation>Limit</translation>
     </message>
     <message>
-        <location filename="../qml/components/SmartPlaylistEditor.qml" line="359"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="363"/>
         <source>∞</source>
         <translation>∞</translation>
     </message>
     <message>
-        <location filename="../qml/components/SmartPlaylistEditor.qml" line="375"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="379"/>
         <source>Sortieren</source>
         <translation>Sort</translation>
     </message>
     <message>
-        <location filename="../qml/components/SmartPlaylistEditor.qml" line="397"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="401"/>
         <source>Absteigend</source>
         <translation>Descending</translation>
     </message>
     <message>
-        <location filename="../qml/components/SmartPlaylistEditor.qml" line="397"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="401"/>
         <source>Aufsteigend</source>
         <translation>Ascending</translation>
     </message>
     <message>
-        <location filename="../qml/components/SmartPlaylistEditor.qml" line="403"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="407"/>
         <source>Sortierrichtung umschalten</source>
         <translation>Toggle sort direction</translation>
     </message>
     <message>
-        <location filename="../qml/components/SmartPlaylistEditor.qml" line="423"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="427"/>
         <source>Abbrechen</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/components/SmartPlaylistEditor.qml" line="424"/>
+        <location filename="../qml/components/SmartPlaylistEditor.qml" line="428"/>
         <source>Speichern</source>
         <translation>Save</translation>
     </message>
@@ -2648,8 +2783,8 @@
     </message>
     <message>
         <location filename="../qml/components/TrackInfoDialog.qml" line="61"/>
-        <source>Titel / Disc</source>
-        <translation>Track / disc</translation>
+        <source>Disc / Titel</source>
+        <translation>Disc / Track</translation>
     </message>
     <message>
         <location filename="../qml/components/TrackInfoDialog.qml" line="63"/>
@@ -2736,7 +2871,7 @@
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../src/app/library_model.cpp" line="462"/>
+        <location filename="../src/app/library_model.cpp" line="472"/>
         <source>Ordner ist nicht lesbar: %1</source>
         <translation>Folder is not readable: %1</translation>
     </message>
@@ -2744,22 +2879,22 @@
 <context>
     <name>cadence::OnlineMetadata</name>
     <message>
-        <location filename="../src/app/online_metadata.cpp" line="77"/>
+        <location filename="../src/app/online_metadata.cpp" line="80"/>
         <source>MusicBrainz nicht erreichbar</source>
         <translation>MusicBrainz is not reachable</translation>
     </message>
     <message>
-        <location filename="../src/app/online_metadata.cpp" line="100"/>
+        <location filename="../src/app/online_metadata.cpp" line="103"/>
         <source>Keine Treffer</source>
         <translation>No matches</translation>
     </message>
     <message>
-        <location filename="../src/app/online_metadata.cpp" line="123"/>
+        <location filename="../src/app/online_metadata.cpp" line="126"/>
         <source>Kein Cover gefunden</source>
         <translation>No cover found</translation>
     </message>
     <message>
-        <location filename="../src/app/online_metadata.cpp" line="131"/>
+        <location filename="../src/app/online_metadata.cpp" line="136"/>
         <source>Cover konnte nicht gespeichert werden</source>
         <translation>Could not save the cover</translation>
     </message>
@@ -2783,7 +2918,7 @@
     </message>
     <message>
         <location filename="../src/app/player_controller.cpp" line="155"/>
-        <location filename="../src/app/player_controller.cpp" line="912"/>
+        <location filename="../src/app/player_queue.cpp" line="52"/>
         <source>Keine unterstützten Audiodateien gefunden</source>
         <translation>No supported audio files found</translation>
     </message>
@@ -2793,34 +2928,34 @@
         <translation>%1 tracks added</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="320"/>
+        <location filename="../src/app/player_settings.cpp" line="127"/>
         <source>Sleep-Timer: %1 Minuten</source>
         <translation>Sleep timer: %1 minutes</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="383"/>
+        <location filename="../src/app/player_controller.cpp" line="175"/>
         <source>Playlist-Datenbank nicht verfügbar</source>
         <translation>Playlist database unavailable</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="847"/>
+        <location filename="../src/app/player_settings.cpp" line="276"/>
         <source>Systemstandard</source>
         <translation>System default</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="897"/>
+        <location filename="../src/app/player_settings.cpp" line="326"/>
         <source>Ausgabe: %1</source>
         <translation>Output: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="966"/>
+        <location filename="../src/app/player_queue.cpp" line="78"/>
         <source>Zur Warteschlange hinzugefügt: %1</source>
         <translation>Added to queue: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="931"/>
-        <location filename="../src/app/player_controller.cpp" line="978"/>
-        <location filename="../src/app/player_controller.cpp" line="1445"/>
+        <location filename="../src/app/player_playlists.cpp" line="231"/>
+        <location filename="../src/app/player_queue.cpp" line="71"/>
+        <location filename="../src/app/player_queue.cpp" line="90"/>
         <source>%1 Titel zur Warteschlange hinzugefügt</source>
         <translation>%1 tracks added to the queue</translation>
     </message>
@@ -2835,203 +2970,203 @@
         <translation>Library updated: %1 new or changed</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="924"/>
+        <location filename="../src/app/player_queue.cpp" line="64"/>
         <source>Als Nächstes: %1</source>
         <translation>Play next: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1065"/>
+        <location filename="../src/app/player_controller.cpp" line="200"/>
         <source>Bewertung für %1 Titel: %2 ★</source>
         <translation>Rating for %1 tracks: %2 ★</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1066"/>
+        <location filename="../src/app/player_controller.cpp" line="201"/>
         <source>Bewertung für %1 Titel entfernt</source>
         <translation>Rating removed for %1 tracks</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1100"/>
+        <location filename="../src/app/player_transport.cpp" line="419"/>
         <source>Ungültige Stream-Adresse</source>
         <translation>Invalid stream address</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1107"/>
-        <location filename="../src/app/player_controller.cpp" line="1124"/>
+        <location filename="../src/app/player_controller.cpp" line="239"/>
+        <location filename="../src/app/player_transport.cpp" line="426"/>
         <source>Stream</source>
         <translation>Stream</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1113"/>
+        <location filename="../src/app/player_transport.cpp" line="432"/>
         <source>Stream: %1</source>
         <translation>Stream: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1128"/>
+        <location filename="../src/app/player_controller.cpp" line="243"/>
         <source>Stream eingereiht: %1</source>
         <translation>Stream enqueued: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1152"/>
+        <location filename="../src/app/player_controller.cpp" line="267"/>
         <source>Ein Import läuft bereits – bitte kurz warten</source>
         <translation>An import is already running – please wait a moment</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1183"/>
+        <location filename="../src/app/player_controller.cpp" line="298"/>
         <source>Nur lokale Dateien und Ordner werden unterstützt</source>
         <translation>Only local files and folders are supported</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1196"/>
+        <location filename="../src/app/player_controller.cpp" line="311"/>
         <source>Ordner wird eingelesen</source>
         <translation>Reading folder</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1202"/>
+        <location filename="../src/app/player_playlists.cpp" line="28"/>
         <source>Playlist konnte nicht gelesen werden</source>
         <translation>Could not read playlist</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1216"/>
+        <location filename="../src/app/player_playlists.cpp" line="42"/>
         <source>Playlist enthält keine Titel</source>
         <translation>Playlist contains no tracks</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1226"/>
+        <location filename="../src/app/player_playlists.cpp" line="52"/>
         <source>Keine unterstützten Titel in der Playlist</source>
         <translation>No supported tracks in the playlist</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1233"/>
+        <location filename="../src/app/player_playlists.cpp" line="59"/>
         <source>Importierte Playlist</source>
         <translation>Imported playlist</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1241"/>
-        <location filename="../src/app/player_controller.cpp" line="1528"/>
+        <location filename="../src/app/player_playlists.cpp" line="67"/>
+        <location filename="../src/app/player_playlists.cpp" line="314"/>
         <source>Playlist konnte nicht angelegt werden</source>
         <translation>Could not create the playlist</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1246"/>
+        <location filename="../src/app/player_playlists.cpp" line="72"/>
         <source>Playlist importiert: %1 (%2 Titel)</source>
         <translation>Playlist imported: %1 (%2 tracks)</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1252"/>
-        <location filename="../src/app/player_controller.cpp" line="1275"/>
+        <location filename="../src/app/player_playlists.cpp" line="78"/>
+        <location filename="../src/app/player_playlists.cpp" line="101"/>
         <source>Export fehlgeschlagen</source>
         <translation>Export failed</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1258"/>
-        <location filename="../src/app/player_controller.cpp" line="1281"/>
+        <location filename="../src/app/player_playlists.cpp" line="84"/>
+        <location filename="../src/app/player_playlists.cpp" line="107"/>
         <source>Export unvollständig</source>
         <translation>Export incomplete</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1261"/>
+        <location filename="../src/app/player_playlists.cpp" line="87"/>
         <source>Warteschlange exportiert</source>
         <translation>Queue exported</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1270"/>
+        <location filename="../src/app/player_playlists.cpp" line="96"/>
         <source>Die Playlist ist leer</source>
         <translation>The playlist is empty</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1284"/>
+        <location filename="../src/app/player_playlists.cpp" line="110"/>
         <source>Playlist exportiert</source>
         <translation>Playlist exported</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1342"/>
-        <location filename="../src/app/player_controller.cpp" line="1519"/>
+        <location filename="../src/app/player_playlists.cpp" line="128"/>
+        <location filename="../src/app/player_playlists.cpp" line="305"/>
         <source>Neue Playlist</source>
         <translation>New playlist</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1451"/>
+        <location filename="../src/app/player_playlists.cpp" line="237"/>
         <source>Warteschlange</source>
         <translation>Queue</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1455"/>
+        <location filename="../src/app/player_playlists.cpp" line="241"/>
         <source>Die Warteschlange ist leer</source>
         <translation>The queue is empty</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1460"/>
+        <location filename="../src/app/player_playlists.cpp" line="246"/>
         <source>Playlist konnte nicht gespeichert werden</source>
         <translation>Could not save playlist</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1465"/>
+        <location filename="../src/app/player_playlists.cpp" line="251"/>
         <source>Als Playlist gespeichert: %1</source>
         <translation>Saved as playlist: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1490"/>
+        <location filename="../src/app/player_playlists.cpp" line="276"/>
         <source>Zu Playlist hinzugefügt: %1</source>
         <translation>Added to playlist: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1513"/>
+        <location filename="../src/app/player_playlists.cpp" line="299"/>
         <source>%1 Titel zur Playlist hinzugefügt</source>
         <translation>%1 tracks added to the playlist</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1533"/>
+        <location filename="../src/app/player_playlists.cpp" line="319"/>
         <source>Playlist angelegt: %1</source>
         <translation>Playlist created: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1550"/>
+        <location filename="../src/app/player_playlists.cpp" line="336"/>
         <source>%1 (Kopie)</source>
         <translation>%1 (copy)</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1550"/>
+        <location filename="../src/app/player_playlists.cpp" line="336"/>
         <source>Playlist</source>
         <translation>Playlist</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1559"/>
+        <location filename="../src/app/player_playlists.cpp" line="345"/>
         <source>Playlist dupliziert: %1</source>
         <translation>Playlist duplicated: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1598"/>
+        <location filename="../src/app/player_playlists.cpp" line="378"/>
         <source>Smart Playlist angelegt: %1</source>
         <translation>Smart playlist created: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1623"/>
+        <location filename="../src/app/player_playlists.cpp" line="403"/>
         <source>Smart Playlist gelöscht</source>
         <translation>Smart playlist deleted</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1633"/>
-        <location filename="../src/app/player_controller.cpp" line="1653"/>
+        <location filename="../src/app/player_playlists.cpp" line="413"/>
+        <location filename="../src/app/player_playlists.cpp" line="433"/>
         <source>Smart Playlist ist leer</source>
         <translation>Smart playlist is empty</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1645"/>
+        <location filename="../src/app/player_playlists.cpp" line="425"/>
         <source>%1 Titel aus Smart Playlist</source>
         <translation>%1 tracks from smart playlist</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1660"/>
+        <location filename="../src/app/player_playlists.cpp" line="440"/>
         <source>%1 Titel zur Queue hinzugefügt</source>
         <translation>%1 tracks added to the queue</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1746"/>
+        <location filename="../src/app/player_controller.cpp" line="332"/>
         <source>Bewertung: %1 ★</source>
         <translation>Rating: %1 ★</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="1746"/>
+        <location filename="../src/app/player_controller.cpp" line="332"/>
         <source>Bewertung entfernt</source>
         <translation>Rating removed</translation>
     </message>
@@ -3096,7 +3231,7 @@
         <translation>An error occurred while reading the audio data.</translation>
     </message>
     <message>
-        <location filename="../src/app/engine_errors.cpp" line="64"/>
+        <location filename="../src/app/engine_errors.cpp" line="65"/>
         <source>Die Datei liefert keine Daten mehr.</source>
         <translation>The file stopped delivering data.</translation>
     </message>
@@ -3109,17 +3244,17 @@
 <context>
     <name>cadence::PodcastController</name>
     <message>
-        <location filename="../src/app/podcast_controller.cpp" line="81"/>
+        <location filename="../src/app/podcast_controller.cpp" line="83"/>
         <source>Podcast-Suche nicht erreichbar</source>
         <translation>Podcast search is not reachable</translation>
     </message>
     <message>
-        <location filename="../src/app/podcast_controller.cpp" line="107"/>
+        <location filename="../src/app/podcast_controller.cpp" line="109"/>
         <source>Keine Podcasts gefunden</source>
         <translation>No podcasts found</translation>
     </message>
     <message>
-        <location filename="../src/app/podcast_controller.cpp" line="180"/>
+        <location filename="../src/app/podcast_controller.cpp" line="182"/>
         <source>Podcast-Feed konnte nicht geladen werden</source>
         <translation>Could not load the podcast feed</translation>
     </message>
@@ -3127,12 +3262,12 @@
 <context>
     <name>cadence::RadioController</name>
     <message>
-        <location filename="../src/app/radio_controller.cpp" line="68"/>
+        <location filename="../src/app/radio_controller.cpp" line="70"/>
         <source>Radio-Browser nicht erreichbar</source>
         <translation>Radio-Browser is not reachable</translation>
     </message>
     <message>
-        <location filename="../src/app/radio_controller.cpp" line="90"/>
+        <location filename="../src/app/radio_controller.cpp" line="92"/>
         <source>Keine Sender gefunden</source>
         <translation>No stations found</translation>
     </message>
@@ -3140,37 +3275,37 @@
 <context>
     <name>cadence::Scrobbler</name>
     <message>
-        <location filename="../src/app/scrobbler.cpp" line="87"/>
+        <location filename="../src/app/scrobbler.cpp" line="89"/>
         <source>Sende gerade …</source>
         <translation>Scrobbling now …</translation>
     </message>
     <message>
-        <location filename="../src/app/scrobbler.cpp" line="87"/>
+        <location filename="../src/app/scrobbler.cpp" line="89"/>
         <source>Zuletzt gescrobbelt</source>
         <translation>Scrobbled last</translation>
     </message>
     <message>
-        <location filename="../src/app/scrobbler.cpp" line="89"/>
+        <location filename="../src/app/scrobbler.cpp" line="91"/>
         <source>ListenBrainz: %1</source>
         <translation>ListenBrainz: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/scrobbler.cpp" line="97"/>
+        <location filename="../src/app/scrobbler.cpp" line="99"/>
         <source>Kein Token gesetzt</source>
         <translation>No token set</translation>
     </message>
     <message>
-        <location filename="../src/app/scrobbler.cpp" line="108"/>
+        <location filename="../src/app/scrobbler.cpp" line="110"/>
         <source>Token ungültig oder Dienst nicht erreichbar</source>
         <translation>Token invalid or service unreachable</translation>
     </message>
     <message>
-        <location filename="../src/app/scrobbler.cpp" line="112"/>
+        <location filename="../src/app/scrobbler.cpp" line="114"/>
         <source>Token gültig</source>
         <translation>Token valid</translation>
     </message>
     <message>
-        <location filename="../src/app/scrobbler.cpp" line="112"/>
+        <location filename="../src/app/scrobbler.cpp" line="114"/>
         <source>Verbunden als %1</source>
         <translation>Connected as %1</translation>
     </message>
@@ -3208,7 +3343,7 @@
         <translation>No files selected</translation>
     </message>
     <message>
-        <location filename="../src/app/tag_editor.cpp" line="139"/>
+        <location filename="../src/app/tag_editor.cpp" line="141"/>
         <source>Cover-Datei nicht gefunden</source>
         <translation>Cover file not found</translation>
     </message>

@@ -429,6 +429,16 @@ std::vector<TrackRecord> LibraryModel::allMatching() const {
     return db_->search(query_.toStdString(), -1, 0, sortMode(), sortDesc_, root);
 }
 
+QStringList LibraryModel::loadedPaths() const {
+    QStringList out;
+    if (view_ != Songs)
+        return out;
+    out.reserve(count());
+    for (const auto& row : rows_)
+        out << QString::fromStdString(row.rec.path);
+    return out;
+}
+
 std::string LibraryModel::absoluteRoot(const QUrl& folder, bool mustExist) const {
     // QML often passes a raw filesystem path into a QUrl parameter. QUrl(QString)
     // then treats # ? as URL syntax and percent-encodes %, so toString()/path()

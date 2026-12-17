@@ -42,8 +42,8 @@ void PlayerController::tick() {
 
     if (seekGuard_.isValid() && seekGuard_.elapsed() < 400)
         s.positionMs = pendingSeekMs_;
-    if (durationMs() > 0)
-        s.positionMs = std::min<std::int64_t>(s.positionMs, durationMs());
+    if (s.durationMs > 0)
+        s.positionMs = std::min<std::int64_t>(s.positionMs, s.durationMs);
 
     const bool stateCh = s.state != snap_.state;
     const bool posCh = s.positionMs != snap_.positionMs;
@@ -286,6 +286,7 @@ void PlayerController::pause() {
 }
 
 void PlayerController::stop() {
+    maybeRecordPlay();
     engine_.stop();
     // Do not let a still-pending load confirmation clear the retained track metadata after stop.
     expectUid_ = 0;

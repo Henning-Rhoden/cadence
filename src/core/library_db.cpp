@@ -818,7 +818,11 @@ int LibraryDb::removeMissing(const std::string& root, const std::vector<std::str
         exec(db_, "RELEASE rm_missing");
         return -1;
     }
-    exec(db_, "DELETE FROM _keep");
+    if (!exec(db_, "DELETE FROM _keep")) {
+        exec(db_, "ROLLBACK TO rm_missing");
+        exec(db_, "RELEASE rm_missing");
+        return -1;
+    }
     Stmt ins(db_, "INSERT OR IGNORE INTO _keep(path) VALUES(?1)");
     if (!ins.valid()) {
         exec(db_, "ROLLBACK TO rm_missing");
@@ -1183,6 +1187,8 @@ std::optional<SmartPlaylistDef> LibraryDb::smartPlaylist(std::int64_t id) const 
     d.name = st.columnText(1);
     if (auto g = smartRulesFromJson(st.columnText(2)))
         d.root = std::move(*g);
+    else
+        logf(LogLevel::Warning, "smart playlist '{}' has unreadable rules, showing all tracks", d.name);
     d.limitCount = st.columnInt(3);
     d.sortField = st.columnText(4);
     d.sortDesc = st.columnInt(5) != 0;

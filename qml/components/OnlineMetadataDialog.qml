@@ -19,12 +19,6 @@ Popup {
 
     property string coverError: ""
 
-    function begin() {
-        coverError = ""
-        online.search(searchArtist, searchAlbum)
-        open()
-    }
-
     onOpened: {
         coverError = ""
         online.search(searchArtist, searchAlbum)

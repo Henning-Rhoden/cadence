@@ -40,9 +40,9 @@ All released versions of Cadence and their changes, newest first.
 - **Clean typing detection**: global shortcuts pause via `instanceof TextInput/TextEdit`
   instead of a name comparison.
 - **i18n**: catalogue rebuilt with `lupdate -no-obsolete` (9 stale entries removed), glued
-  sentences replaced by full ones, plural forms added for albums/tracks, 589 strings, no open
+  sentences replaced by full ones, plural forms added for albums/tracks,   629 strings, no open
   translations.
-- **Tests and CI**: 115 test cases (new: schema migration, parser robustness with randomly
+- **Tests and CI**: 116 test cases (new: schema migration, parser robustness with randomly
   damaged M3U/CUE/rule files, nesting limit, playback across preset switches, EQ persistence and
   the audibility of every preset). Time-based loops share one `waitUntil` helper.
   `tests/qml_smoke.sh` loads all eight pages offscreen and fails on QML errors; CI uses it.

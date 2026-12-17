@@ -9,6 +9,7 @@
 #include <QJsonObject>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QUrlQuery>
 #include <QVariantMap>
@@ -127,7 +128,9 @@ void OnlineMetadata::downloadCover(const QString& releaseId) {
         }
         const QString dir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
         QDir().mkpath(dir);
-        const QString file = QDir(dir).filePath(QStringLiteral("cadence-cover-%1.jpg").arg(releaseId));
+        QString safeId = releaseId;
+        safeId.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9-]")), QStringLiteral("_"));
+        const QString file = QDir(dir).filePath(QStringLiteral("cadence-cover-%1.jpg").arg(safeId));
         QFile f(file);
         if (!f.open(QIODevice::WriteOnly) || f.write(requestReply->readAll()) <= 0) {
             emit failed(tr("Cover konnte nicht gespeichert werden"));

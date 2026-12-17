@@ -46,8 +46,8 @@ Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuer
   statt über einen Namensvergleich.
 - **i18n**: Katalog mit `lupdate -no-obsolete` neu erzeugt (9 veraltete Einträge entfernt),
   zusammengeklebte Sätze durch ganze Sätze ersetzt, Pluralformen für Alben/Titel ergänzt,
-  589 Strings, keine offenen Übersetzungen.
-- **Tests und CI**: 115 Testfälle (neu: Schema-Migration, Parser-Robustheit mit zufällig
+  629 Strings, keine offenen Übersetzungen.
+- **Tests und CI**: 116 Testfälle (neu: Schema-Migration, Parser-Robustheit mit zufällig
   beschädigten M3U/CUE/Regel-Dateien, Verschachtelungsgrenze, Wiedergabe unter Preset-Wechseln,
   EQ-Persistenz und Hörbarkeit jedes Presets). Zeitbasierte Schleifen laufen über einen
   gemeinsamen Helfer `waitUntil`. `tests/qml_smoke.sh` lädt alle acht Seiten offscreen und bricht

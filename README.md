@@ -14,7 +14,7 @@
 
 Von **Henning Rhoden (Henne)** – Design & Entwicklung.
 
-![Wiedergabe](docs/screenshots/now-playing.png)
+[![Wiedergabe](docs/screenshots/thumbs/now-playing.png)](docs/screenshots/now-playing.png)
 
 Die englische Fassung nutzt die englischen Screenshots unter `docs/screenshots/en/`.
 
@@ -69,12 +69,12 @@ Die englische Fassung nutzt die englischen Screenshots unter `docs/screenshots/e
 
 | | |
 |---|---|
-| **Wiedergabe**<br>![Wiedergabe](docs/screenshots/now-playing.png) | **Warteschlange**<br>![Warteschlange](docs/screenshots/queue.png) |
-| **Bibliothek – Titel**<br>![Bibliothek, Titelansicht](docs/screenshots/library.png) | **Bibliothek – Alben**<br>![Bibliothek, Albenansicht](docs/screenshots/albums.png) |
-| **Bibliothek – Künstler**<br>![Bibliothek, Künstleransicht](docs/screenshots/artists.png) | **Album-Detail**<br>![Album-Detail](docs/screenshots/album-detail.png) |
-| **Playlists**<br>![Playlists](docs/screenshots/playlists.png) | **Radio**<br>![Radio](docs/screenshots/radio.png) |
-| **Podcasts**<br>![Podcasts](docs/screenshots/podcasts.png) | **Einstellungen**<br>![Einstellungen](docs/screenshots/settings.png) |
-| **Über Cadence**<br>![Über Cadence](docs/screenshots/about.png) | **Leere Bibliothek**<br>![Leere Bibliothek](docs/screenshots/empty.png) |
+| **Wiedergabe**<br>[![Wiedergabe](docs/screenshots/thumbs/now-playing.png)](docs/screenshots/now-playing.png) | **Warteschlange**<br>[![Warteschlange](docs/screenshots/thumbs/queue.png)](docs/screenshots/queue.png) |
+| **Bibliothek – Titel**<br>[![Bibliothek, Titelansicht](docs/screenshots/thumbs/library.png)](docs/screenshots/library.png) | **Bibliothek – Alben**<br>[![Bibliothek, Albenansicht](docs/screenshots/thumbs/albums.png)](docs/screenshots/albums.png) |
+| **Bibliothek – Künstler**<br>[![Bibliothek, Künstleransicht](docs/screenshots/thumbs/artists.png)](docs/screenshots/artists.png) | **Album-Detail**<br>[![Album-Detail](docs/screenshots/thumbs/album-detail.png)](docs/screenshots/album-detail.png) |
+| **Playlists**<br>[![Playlists](docs/screenshots/thumbs/playlists.png)](docs/screenshots/playlists.png) | **Radio**<br>[![Radio](docs/screenshots/thumbs/radio.png)](docs/screenshots/radio.png) |
+| **Podcasts**<br>[![Podcasts](docs/screenshots/thumbs/podcasts.png)](docs/screenshots/podcasts.png) | **Einstellungen**<br>[![Einstellungen](docs/screenshots/thumbs/settings.png)](docs/screenshots/settings.png) |
+| **Über Cadence**<br>[![Über Cadence](docs/screenshots/thumbs/about.png)](docs/screenshots/about.png) | **Leere Bibliothek**<br>[![Leere Bibliothek](docs/screenshots/thumbs/empty.png)](docs/screenshots/empty.png) |
 
 > Die Screenshots zeigen eine Demo-Bibliothek mit eigens erzeugten Covern. Die Bilder sind
 > nicht Teil der Anwendung.

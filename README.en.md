@@ -14,7 +14,7 @@
 
 Created by **Henning Rhoden (Henne)** – design & development.
 
-![Now playing](docs/screenshots/en/now-playing.png)
+[![Now playing](docs/screenshots/thumbs/en/now-playing.png)](docs/screenshots/en/now-playing.png)
 
 ## Contents
 
@@ -65,12 +65,12 @@ Created by **Henning Rhoden (Henne)** – design & development.
 
 | | |
 |---|---|
-| **Now playing**<br>![Now playing](docs/screenshots/en/now-playing.png) | **Queue**<br>![Queue](docs/screenshots/en/queue.png) |
-| **Library – songs**<br>![Library, song view](docs/screenshots/en/library.png) | **Library – albums**<br>![Library, album view](docs/screenshots/en/albums.png) |
-| **Library – artists**<br>![Library, artist view](docs/screenshots/en/artists.png) | **Album detail**<br>![Album detail](docs/screenshots/en/album-detail.png) |
-| **Playlists**<br>![Playlists](docs/screenshots/en/playlists.png) | **Radio**<br>![Radio](docs/screenshots/en/radio.png) |
-| **Podcasts**<br>![Podcasts](docs/screenshots/en/podcasts.png) | **Settings**<br>![Settings](docs/screenshots/en/settings.png) |
-| **About**<br>![About](docs/screenshots/en/about.png) | **Empty library**<br>![Empty library](docs/screenshots/en/empty.png) |
+| **Now playing**<br>[![Now playing](docs/screenshots/thumbs/en/now-playing.png)](docs/screenshots/en/now-playing.png) | **Queue**<br>[![Queue](docs/screenshots/thumbs/en/queue.png)](docs/screenshots/en/queue.png) |
+| **Library – songs**<br>[![Library, song view](docs/screenshots/thumbs/en/library.png)](docs/screenshots/en/library.png) | **Library – albums**<br>[![Library, album view](docs/screenshots/thumbs/en/albums.png)](docs/screenshots/en/albums.png) |
+| **Library – artists**<br>[![Library, artist view](docs/screenshots/thumbs/en/artists.png)](docs/screenshots/en/artists.png) | **Album detail**<br>[![Album detail](docs/screenshots/thumbs/en/album-detail.png)](docs/screenshots/en/album-detail.png) |
+| **Playlists**<br>[![Playlists](docs/screenshots/thumbs/en/playlists.png)](docs/screenshots/en/playlists.png) | **Radio**<br>[![Radio](docs/screenshots/thumbs/en/radio.png)](docs/screenshots/en/radio.png) |
+| **Podcasts**<br>[![Podcasts](docs/screenshots/thumbs/en/podcasts.png)](docs/screenshots/en/podcasts.png) | **Settings**<br>[![Settings](docs/screenshots/thumbs/en/settings.png)](docs/screenshots/en/settings.png) |
+| **About**<br>[![About](docs/screenshots/thumbs/en/about.png)](docs/screenshots/en/about.png) | **Empty library**<br>[![Empty library](docs/screenshots/thumbs/en/empty.png)](docs/screenshots/en/empty.png) |
 
 > The screenshots use a demo library with purpose-made cover art. Those images are not
 > shipped with the application.

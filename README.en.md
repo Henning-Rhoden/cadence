@@ -295,21 +295,24 @@ warning, and `LINUXDEPLOY_TAG` / `LINUXDEPLOY_PLUGIN_QT_TAG` pin the release tag
 ## Project layout
 
 ```
-src/
-├── core/   Qt-free engine: AudioEngine, decoder, SQLite, metadata, M3U/CUE
-└── app/    Qt layer: PlayerController, models, MPRIS, tray, controllers
-qml/        Theme, keymap, UiState, Main and components
-resources/  SVG icons
+Cadence/
+├── CMakeLists.txt        # Build definition and options
+├── LICENSE               # GPL-3.0-or-later, full license text
+├── README.md             # This file
+├── src/
+│   ├── core/             # Qt-free engine: AudioEngine, decoder, SQLite, metadata, M3U/CUE
+│   └── app/              # Qt layer: main.cpp, PlayerController, models, MPRIS, tray, controllers
+├── qml/
+│   ├── Main.qml          # Entry point; plus Theme.qml, Keymap.qml, UiState.qml
+│   └── components/       # AppHeader, Sidebar, PlayerBar, NowPlayingView, LibraryView, …,
+│                         # library/, playlists/, smart/
+├── resources/            # SVG icons
+├── translations/         # .ts catalogue (source language German)
+├── cmake/                # Dependencies.cmake
+├── packaging/            # Desktop file and AppImage script
+├── docs/                 # ARCHITECTURE.md and screenshots
+└── tests/                # Catch2 tests and qml_smoke.sh
 ```
-
-| Folder / file | Contents |
-|---|---|
-| `tests/` | Catch2 tests and `qml_smoke.sh` |
-| `docs/` | Architecture (`ARCHITECTURE.md`) and screenshots |
-| `translations/` | `.ts` catalogue (source language German) |
-| `packaging/` | Desktop file and AppImage script |
-| `cmake/` | CMake dependencies (`Dependencies.cmake`) |
-| `CMakeLists.txt` | Build definition and options |
 
 ## Tests and smoke checks
 

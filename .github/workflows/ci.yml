@@ -27,6 +27,9 @@ jobs:
             build-essential cmake ninja-build pkg-config \
             libavformat-dev libavcodec-dev libswresample-dev libavutil-dev \
             libtag1-dev libsqlite3-dev libgl-dev libegl-dev libxkbcommon-dev \
+            xvfb libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
+            libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xkb1 libxcb-xinerama0 \
+            libxcb-xinput0 libxcb-randr0 libxcb-xfixes0 libgl1 libegl1 \
             clang-format clang-tidy desktop-file-utils shellcheck python3-yaml
 
       - name: Validate packaging and README links
@@ -77,25 +80,15 @@ jobs:
           CADENCE_AUDIO_BACKEND: "null"
         run: ctest --test-dir build --output-on-failure
 
-      - name: QML smoke test (all pages, offscreen)
+      - name: QML smoke test (all pages, Xvfb)
         # Loads every page, renders one screenshot each and fails on QML errors.
-        # Software rendering and the null audio backend keep the headless runner stable.
+        # Qt 6.8.2's offscreen plugin crashes in QGuiApplication::screenAdded on the
+        # headless runner, so use a virtual X server with software rendering instead.
         env:
           CADENCE_AUDIO_BACKEND: "null"
+          QT_QPA_PLATFORM: xcb
           QT_QUICK_BACKEND: software
-        run: tests/qml_smoke.sh build/src/app/cadence
-
-      - name: QML smoke backtrace (debug)
-        if: failure()
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends gdb
-          tmp=$(mktemp -d)
-          XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" CADENCE_START_PAGE=0 \
-            CADENCE_SCREENSHOT="$tmp/shot.png" CADENCE_SCREENSHOT_DELAY=900 \
-            CADENCE_NO_AUTO_SCAN=1 CADENCE_NO_QUEUE_RESTORE=1 \
-            QT_QPA_PLATFORM=offscreen CADENCE_AUDIO_BACKEND=null QT_QUICK_BACKEND=software \
-            gdb -batch -ex run -ex 'bt 30' --args build/src/app/cadence 2>&1 | tail -80
+        run: xvfb-run -a -s "-screen 0 1280x800x24" tests/qml_smoke.sh build/src/app/cadence
 
       - name: clang-format
         run: git ls-files '*.cpp' '*.hpp' | xargs clang-format --dry-run --Werror

@@ -33,7 +33,7 @@ for page in 0 1 2 3 4 5 6 7; do
         CADENCE_SCREENSHOT_DELAY=900 \
         CADENCE_NO_AUTO_SCAN=1 \
         CADENCE_NO_QUEUE_RESTORE=1 \
-        QT_QPA_PLATFORM=offscreen \
+        QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-offscreen}" \
         "$app" >"$log" 2>&1
     code=$?
 

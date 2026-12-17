@@ -145,7 +145,7 @@
   <a href="docs/screenshots/en/empty.png"><img src="docs/screenshots/thumbs/en/empty.png" width="440" alt="Empty library"></a>
 </p>
 
-<p align="center"><ins>The screenshots use a demo library with purpose-made cover art. Those images are not shipped with the application.</ins></p>
+<p align="center"><ins><u>The screenshots use a demo library with purpose-made cover art. Those images are not shipped with the application.</u></ins></p>
 
 ## Features
 

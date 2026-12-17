@@ -85,6 +85,18 @@ jobs:
           QT_QUICK_BACKEND: software
         run: tests/qml_smoke.sh build/src/app/cadence
 
+      - name: QML smoke backtrace (debug)
+        if: failure()
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends gdb
+          tmp=$(mktemp -d)
+          XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" CADENCE_START_PAGE=0 \
+            CADENCE_SCREENSHOT="$tmp/shot.png" CADENCE_SCREENSHOT_DELAY=900 \
+            CADENCE_NO_AUTO_SCAN=1 CADENCE_NO_QUEUE_RESTORE=1 \
+            QT_QPA_PLATFORM=offscreen CADENCE_AUDIO_BACKEND=null QT_QUICK_BACKEND=software \
+            gdb -batch -ex run -ex 'bt 30' --args build/src/app/cadence 2>&1 | tail -80
+
       - name: clang-format
         run: git ls-files '*.cpp' '*.hpp' | xargs clang-format --dry-run --Werror
 

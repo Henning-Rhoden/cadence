@@ -230,11 +230,11 @@ void PodcastController::parseFeed(const QByteArray& data) {
                                current.value(QStringLiteral("description")).toString() + text);
         }
     }
-    for (int i = 0; i < episodes_.size(); ++i) {
-        auto m = episodes_[i].toMap();
+    for (auto& episode : episodes_) {
+        auto m = episode.toMap();
         m.insert(QStringLiteral("podcast"), currentTitle_);
         m.insert(QStringLiteral("description"), plain(m.value(QStringLiteral("description")).toString()));
-        episodes_[i] = m;
+        episode = m;
     }
 }
 

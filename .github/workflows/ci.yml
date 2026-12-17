@@ -27,7 +27,7 @@ jobs:
             build-essential cmake ninja-build pkg-config \
             libavformat-dev libavcodec-dev libswresample-dev libavutil-dev \
             libtag1-dev libsqlite3-dev libgl-dev libegl-dev libxkbcommon-dev \
-            clang-format clang-tidy desktop-file-utils shellcheck python3-yaml
+            clang-format clang-tidy clang-tidy-19 desktop-file-utils shellcheck python3-yaml
 
       - name: Validate packaging and README links
         run: |
@@ -91,7 +91,12 @@ jobs:
       - name: clang-tidy
         # The build itself may use GCC; its compile database contains a GCC-only
         # warning switch. Let clang-tidy ignore that switch, but still report findings.
-        run: run-clang-tidy -p build -j"$(nproc)" -extra-arg=-Wno-unknown-warning-option 'src/(core|app)/.*\.cpp'
+        # Clang 19+ is needed for std::expected with libstdc++ 13 (Clang 18 reports
+        # __cpp_concepts 201907L, so libstdc++'s <expected> stays empty). The path
+        # regex is anchored so generated QML cache files under build/ are skipped.
+        run: >-
+          run-clang-tidy -clang-tidy-binary clang-tidy-19 -p build -j"$(nproc)"
+          -extra-arg=-Wno-unknown-warning-option "^$PWD/src/(core|app)/.*\.cpp$"
 
   sanitizers:
     name: ASan + UBSan

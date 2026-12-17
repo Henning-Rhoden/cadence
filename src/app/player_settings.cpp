@@ -95,7 +95,7 @@ void PlayerController::saveSettings() const {
     s.eqEnabled = eqEnabled_;
     s.eqPreamp = eqPreamp_;
     for (int i = 0; i < 10; ++i)
-        s.eqBands[static_cast<std::size_t>(i)] = eqBands_[static_cast<std::size_t>(i)];
+        s.eqBands[static_cast<std::size_t>(i)] = static_cast<qreal>(eqBands_[static_cast<std::size_t>(i)]);
     s.crossfadeEnabled = crossfadeEnabled_;
     s.crossfadeSeconds = crossfadeSeconds_;
     s.shuffle = shuffle_;

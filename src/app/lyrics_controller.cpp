@@ -163,8 +163,7 @@ void LyricsController::parse(const QString& payload, bool preferSynced, const QS
             parsed.push_back({t, text});
     }
     if (!parsed.empty() && preferSynced) {
-        std::sort(parsed.begin(), parsed.end(),
-                  [](const Line& a, const Line& b) { return a.timeMs < b.timeMs; });
+        std::ranges::sort(parsed, [](const Line& a, const Line& b) { return a.timeMs < b.timeMs; });
         for (const auto& l : parsed) {
             QVariantMap m;
             m.insert(QStringLiteral("timeMs"), QVariant::fromValue<qint64>(l.timeMs));

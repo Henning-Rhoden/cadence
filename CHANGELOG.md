@@ -9,6 +9,7 @@ Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuer
   Zeile mehr aus. Kontextmenü, Playlist-Auswahl, Sortier- und Geräte-Popup sind modal, schließen
   mit Escape und blockieren Klicks auf die Seite dahinter. Die Playlist-Auswahl schließt vor
   dem Hinzufügen und vermeidet damit einen `ReferenceError` beim Neuladen der Playlists.
+  Dialog-Schaltflächen lösen ebenfalls keine Klicks auf darunterliegende Titel mehr aus.
 - **Bibliothek & Tag-Editor**: QML-Warnungen wegen undefinierter Besitzer-Listen in Titel-,
   Ordner-, Playlist- und Gruppen-Delegates sowie wegen impliziter Signalparameter im Tag-Editor
   sind beseitigt. Die Ordneransicht zeigt in Unterordnern die Anzahl Ordner und Titel korrekt an.

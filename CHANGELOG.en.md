@@ -8,7 +8,8 @@ All released versions of Cadence and their changes, newest first.
 - **Popups & context menus**: context-menu entries no longer trigger an action on the row below.
   The context menu, playlist picker, sort menu and device popup are modal, close with Escape and
   block clicks on the page behind them. The playlist picker closes before adding and avoids a
-  `ReferenceError` when the playlist list refreshes.
+  `ReferenceError` when the playlist list refreshes. Dialog buttons likewise no longer trigger
+  clicks on tracks underneath.
 - **Library & tag editor**: QML warnings about undefined owner lists in track, folder, playlist
   and group delegates and about implicit signal parameters in the tag editor are gone. The folder
   view now shows the correct folder and track counts inside subfolders.

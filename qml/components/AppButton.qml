@@ -20,8 +20,8 @@ Rectangle {
     implicitHeight: buttonHeight
     opacity: enabled ? 1 : 0.45
 
-    readonly property bool hovered: hover.hovered
-    readonly property bool pressed: tap.pressed
+    readonly property bool hovered: mouse.containsMouse
+    readonly property bool pressed: mouse.pressed
     readonly property color surface: {
         switch (tone) {
         case 0: return pressed ? Theme.accentPressed : hovered ? Theme.accentHover : Theme.accent
@@ -67,15 +67,13 @@ Rectangle {
     Keys.onSpacePressed: (e) => { if (root.enabled) root.clicked(); e.accepted = true }
     Keys.onReturnPressed: (e) => { if (root.enabled) root.clicked(); e.accepted = true }
     Keys.onEnterPressed: (e) => { if (root.enabled) root.clicked(); e.accepted = true }
-    HoverHandler {
-        id: hover
+    MouseArea {
+        id: mouse
+        anchors.fill: parent
         enabled: root.enabled
+        hoverEnabled: true
         cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-    }
-    TapHandler {
-        id: tap
-        enabled: root.enabled
-        onTapped: root.clicked()
+        onClicked: root.clicked()
     }
 
     Rectangle {

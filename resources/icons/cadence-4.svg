@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1B1511"/>
+      <stop offset="1" stop-color="#080706"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.44" r="0.62">
+      <stop offset="0" stop-color="#E7A45C" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#C97C4F" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#E7A45C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFDA9F"/>
+      <stop offset="0.5" stop-color="#E7A45C"/>
+      <stop offset="1" stop-color="#B45E37"/>
+    </linearGradient>
+    <filter id="blur16" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+  </defs>
+
+  <g inkscape:groupmode="layer" inkscape:label="Hintergrund">
+    <rect x="28" y="28" width="456" height="456" rx="114" fill="url(#bg)"/>
+    <rect x="28" y="28" width="456" height="456" rx="114" fill="url(#glow)"/>
+    <rect x="30" y="30" width="452" height="452" rx="112" fill="none" stroke="#FFF6EA" stroke-opacity="0.10" stroke-width="2"/>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="Glow">
+    <circle cx="256" cy="256" r="58" fill="#E7A45C" opacity="0.42" filter="url(#blur16)"/>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="Klangringe" transform="rotate(45 256 256)" fill="none" stroke-linecap="round">
+    <circle cx="256" cy="256" r="102" pathLength="360" stroke-dasharray="78 12 78 12 78 12 78 12" stroke="#FFF3E0" stroke-opacity="0.88" stroke-width="12"/>
+    <circle cx="256" cy="256" r="138" pathLength="360" stroke-dasharray="78 12 78 12 78 12 78 12" stroke="#E7A45C" stroke-opacity="0.82" stroke-width="12"/>
+    <circle cx="256" cy="256" r="174" pathLength="360" stroke-dasharray="78 12 78 12 78 12 78 12" stroke="#C97C4F" stroke-opacity="0.62" stroke-width="10"/>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="Play">
+    <circle cx="256" cy="256" r="60" fill="url(#amber)"/>
+    <circle cx="256" cy="256" r="52" fill="none" stroke="#FFF4DE" stroke-opacity="0.20" stroke-width="3"/>
+    <path d="M 238 226 L 238 286 L 294 256 Z" fill="#1A120A"/>
+  </g>
+</svg>

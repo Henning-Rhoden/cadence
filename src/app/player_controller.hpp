@@ -91,6 +91,9 @@ class PlayerController : public QObject {
     Q_PROPERTY(int sleepMinutes READ sleepMinutes WRITE setSleepMinutes NOTIFY sleepTimerChanged)
     Q_PROPERTY(int sleepRemainingSeconds READ sleepRemainingSeconds NOTIFY sleepTimerChanged)
     Q_PROPERTY(int theme READ theme WRITE setTheme NOTIFY appearanceChanged)
+    Q_PROPERTY(int appIcon READ appIcon WRITE setAppIcon NOTIFY appIconChanged)
+    Q_PROPERTY(QString appIconSource READ appIconSource NOTIFY appIconChanged)
+    Q_PROPERTY(QStringList appIconSources READ appIconSources CONSTANT)
     Q_PROPERTY(qreal uiScale READ uiScale WRITE setUiScale NOTIFY appearanceChanged)
     Q_PROPERTY(bool autoScan READ autoScan WRITE setAutoScan NOTIFY settingsChanged)
     Q_PROPERTY(bool closeToTray READ closeToTray WRITE setCloseToTray NOTIFY settingsChanged)
@@ -170,6 +173,10 @@ class PlayerController : public QObject {
     int sleepRemainingSeconds() const;
     int theme() const { return theme_; }
     void setTheme(int theme);
+    int appIcon() const { return appIcon_; }
+    void setAppIcon(int icon);
+    QString appIconSource() const;
+    QStringList appIconSources() const;
     qreal uiScale() const { return uiScale_; }
     void setUiScale(qreal scale);
     bool autoScan() const { return autoScan_; }
@@ -283,6 +290,7 @@ class PlayerController : public QObject {
     void smartPlaylistsChanged();
     void sleepTimerChanged();
     void appearanceChanged();
+    void appIconChanged();
     void settingsChanged();
     void notify(const QString& message); // toast in the UI
     void seeked(qint64 positionUs);      // for MPRIS
@@ -385,6 +393,7 @@ class PlayerController : public QObject {
     int sleepMinutes_ = 0;
     qint64 sleepDeadlineMs_ = 0;
     int theme_ = 0;
+    int appIcon_ = 0;
     qreal uiScale_ = 1.0;
     bool autoScan_ = true;
     bool closeToTray_ = false;

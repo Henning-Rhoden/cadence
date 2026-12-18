@@ -2,8 +2,9 @@
 
 #include "player_controller.hpp"
 
+#include "app_icon.hpp"
+
 #include <QApplication>
-#include <QIcon>
 #include <QMenu>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
@@ -16,11 +17,10 @@ TrayController::TrayController(PlayerController* player, QQmlApplicationEngine* 
     if (!QSystemTrayIcon::isSystemTrayAvailable())
         return;
     tray_ = new QSystemTrayIcon(this);
-    QIcon icon = QIcon::fromTheme(QStringLiteral("cadence"));
-    if (icon.isNull())
-        icon = QIcon(QStringLiteral(":/qt/qml/Cadence/icons/cadence.svg"));
-    tray_->setIcon(icon);
+    tray_->setIcon(loadAppIcon(player_->appIcon()));
     tray_->setToolTip(QStringLiteral("Cadence"));
+    connect(player_, &PlayerController::appIconChanged, this,
+            [this] { tray_->setIcon(loadAppIcon(player_->appIcon())); });
 
     auto* menu = new QMenu;
     menu->addAction(tr("Fenster anzeigen"), this, &TrayController::showWindow);

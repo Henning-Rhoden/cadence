@@ -1,3 +1,4 @@
+#include "app_icon.hpp"
 #include "cover_provider.hpp"
 #include "logging.hpp"
 #include "player_controller.hpp"
@@ -20,6 +21,7 @@
 #include <QStandardPaths>
 #include <QTimer>
 #include <QTranslator>
+#include <QWindow>
 
 #include <cstdlib>
 
@@ -131,6 +133,17 @@ int main(int argc, char* argv[]) {
         cadence::log(cadence::LogLevel::Error, "QML singleton 'Player' could not be created");
         return EXIT_FAILURE;
     }
+
+    const auto applyAppIcon = [](int index) {
+        const QIcon icon = cadence::loadAppIcon(index);
+        QGuiApplication::setWindowIcon(icon);
+        for (QWindow* window : QGuiApplication::topLevelWindows())
+            window->setIcon(icon);
+    };
+    applyAppIcon(player->appIcon());
+    QObject::connect(player, &cadence::PlayerController::appIconChanged, &app,
+                     [player, applyAppIcon] { applyAppIcon(player->appIcon()); });
+
     if (!pendingIpc.isEmpty()) {
         player->openFiles(pendingIpc);
         pendingIpc.clear();

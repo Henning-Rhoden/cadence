@@ -1,5 +1,6 @@
 #include "player_controller.hpp"
 
+#include "app_icon.hpp"
 #include "playback_settings.hpp"
 #include "session_state.hpp"
 
@@ -68,6 +69,7 @@ void PlayerController::loadSettings() {
     shuffle_ = s.shuffle;
     repeat_ = s.repeatMode;
     theme_ = s.theme;
+    appIcon_ = s.appIcon;
     uiScale_ = s.uiScale;
     autoScan_ = s.autoScan;
     closeToTray_ = s.closeToTray;
@@ -101,6 +103,7 @@ void PlayerController::saveSettings() const {
     s.shuffle = shuffle_;
     s.repeatMode = repeat_;
     s.theme = theme_;
+    s.appIcon = appIcon_;
     s.uiScale = uiScale_;
     s.autoScan = autoScan_;
     s.closeToTray = closeToTray_;
@@ -143,6 +146,23 @@ void PlayerController::setTheme(int theme) {
     theme_ = theme;
     emit appearanceChanged();
     scheduleStateSave();
+}
+
+void PlayerController::setAppIcon(int icon) {
+    icon = std::clamp(icon, 0, kAppIconCount - 1);
+    if (icon == appIcon_)
+        return;
+    appIcon_ = icon;
+    emit appIconChanged();
+    scheduleStateSave();
+}
+
+QString PlayerController::appIconSource() const {
+    return appIconResource(appIcon_);
+}
+
+QStringList PlayerController::appIconSources() const {
+    return appIconResources();
 }
 
 void PlayerController::setUiScale(qreal scale) {

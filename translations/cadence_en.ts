@@ -1922,8 +1922,43 @@
         <translation>Contrast</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsView.qml" line="146"/>
-        <location filename="../qml/components/SettingsView.qml" line="150"/>
+        <location filename="../qml/components/SettingsView.qml" line="155"/>
+        <source>App-Icon</source>
+        <translation>App icon</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsView.qml" line="8"/>
+        <source>Klangwelle</source>
+        <translation>Sound wave</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsView.qml" line="9"/>
+        <source>Schallplatte</source>
+        <translation>Vinyl</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsView.qml" line="10"/>
+        <source>Initiale C</source>
+        <translation>Monogram C</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsView.qml" line="11"/>
+        <source>Klangringe</source>
+        <translation>Sound rings</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsView.qml" line="12"/>
+        <source>Metronom</source>
+        <translation>Metronome</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsView.qml" line="207"/>
+        <source>Ändert Fenster- und Tray-Icon sofort.</source>
+        <translation>Changes the window and tray icon immediately.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsView.qml" line="222"/>
+        <location filename="../qml/components/SettingsView.qml" line="226"/>
         <source>Schriftgröße</source>
         <translation>Font size</translation>
     </message>

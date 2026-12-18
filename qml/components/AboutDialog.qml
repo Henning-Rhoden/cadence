@@ -42,28 +42,13 @@ Popup {
             Layout.margins: Theme.spacingL
             spacing: 16
 
-            Rectangle {
-                implicitWidth: 58; implicitHeight: 58; radius: 19
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: Theme.accent }
-                    GradientStop { position: 1; color: Theme.accentAlt }
-                }
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 3.5
-                    Repeater {
-                        model: [15, 27, 20, 11]
-                        Rectangle {
-                            required property int modelData
-                            width: 4
-                            height: modelData
-                            radius: 2
-                            color: Theme.textOnAccent
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
-                }
+            Image {
+                Layout.preferredWidth: 58
+                Layout.preferredHeight: 58
+                source: Player.appIconSource
+                sourceSize: Qt.size(116, 116)
+                smooth: true
+                mipmap: true
             }
 
             ColumnLayout {

@@ -1,5 +1,7 @@
 #include "playback_settings.hpp"
 
+#include "app_icon.hpp"
+
 #include <algorithm>
 
 namespace cadence {
@@ -30,6 +32,7 @@ PlaybackSettings PlaybackSettings::load() {
     out.shuffle = s.value(QStringLiteral("queue/shuffle"), false).toBool();
     out.repeatMode = clamped<int>(s, "queue/repeat", 0, 0, 2);
     out.theme = clamped<int>(s, "appearance/theme", 0, 0, 2);
+    out.appIcon = clamped<int>(s, "appearance/appIcon", 0, 0, kAppIconCount - 1);
     out.uiScale = clamped<qreal>(s, "appearance/scale", 1.0, 0.8, 1.4);
     out.autoScan = s.value(QStringLiteral("library/autoScan"), true).toBool();
     out.closeToTray = s.value(QStringLiteral("window/closeToTray"), false).toBool();
@@ -52,6 +55,7 @@ void PlaybackSettings::save() const {
     s.setValue(QStringLiteral("queue/shuffle"), shuffle);
     s.setValue(QStringLiteral("queue/repeat"), repeatMode);
     s.setValue(QStringLiteral("appearance/theme"), theme);
+    s.setValue(QStringLiteral("appearance/appIcon"), appIcon);
     s.setValue(QStringLiteral("appearance/scale"), uiScale);
     s.setValue(QStringLiteral("library/autoScan"), autoScan);
     s.setValue(QStringLiteral("window/closeToTray"), closeToTray);

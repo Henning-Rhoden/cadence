@@ -26,6 +26,7 @@ struct PlaybackSettings {
     int repeatMode = 0; // 0 off, 1 all, 2 one
     // appearance / desktop
     int theme = 0;
+    int appIcon = 0;
     qreal uiScale = 1.0;
     bool autoScan = true;
     bool closeToTray = false;

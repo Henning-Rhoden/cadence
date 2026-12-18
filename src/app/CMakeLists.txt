@@ -1,6 +1,6 @@
 set(CMAKE_AUTOMOC ON)
 
-qt_add_executable(cadence main.cpp
+qt_add_executable(cadence main.cpp app_icon.cpp app_icon.hpp
     player_controller.cpp player_controller.hpp
     player_playlists.cpp player_queue.cpp
     player_settings.cpp player_transport.cpp
@@ -41,7 +41,8 @@ set(QML_SRC Main.qml Theme.qml UiState.qml Keymap.qml components/Icon.qml compon
     components/playlists/PlaylistListRow.qml components/playlists/PlaylistTrackRow.qml
     components/smart/SmartRuleRow.qml)
 set(ICON_NAMES play pause prev next shuffle repeat repeat-one volume volume-low mute search queue library
-    cover speaker folder close plus playlist edit back info check disc sort grip radio podcast settings cadence)
+    cover speaker folder close plus playlist edit back info check disc sort grip radio podcast settings cadence
+    cadence-2 cadence-3 cadence-4 cadence-5)
 set(QML_FILES_ABS)
 foreach(f IN LISTS QML_SRC)
     set_source_files_properties(${CADENCE_QML_DIR}/${f} PROPERTIES QT_RESOURCE_ALIAS ${f})

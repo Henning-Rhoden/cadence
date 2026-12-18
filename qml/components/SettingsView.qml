@@ -5,6 +5,13 @@ import QtQuick.Layouts
 Item {
     id: root
     readonly property var scrobbler: Player.scrobbler
+    readonly property var appIconLabels: [
+        qsTr("Klangwelle"),
+        qsTr("Schallplatte"),
+        qsTr("Initiale C"),
+        qsTr("Klangringe"),
+        qsTr("Metronom")
+    ]
     signal aboutRequested()
     signal shortcutsRequested()
 
@@ -139,6 +146,53 @@ Item {
                     AppButton { text: qsTr("Dunkel"); tone: Player.theme === 0 ? 0 : 1; onClicked: Player.theme = 0 }
                     AppButton { text: qsTr("Hell"); tone: Player.theme === 1 ? 0 : 1; onClicked: Player.theme = 1 }
                     AppButton { text: qsTr("Kontrast"); tone: Player.theme === 2 ? 0 : 1; onClicked: Player.theme = 2 }
+                    Item { Layout.fillWidth: true }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label {
+                        text: qsTr("App-Icon")
+                        Layout.alignment: Qt.AlignTop
+                    }
+                    ColumnLayout {
+                        spacing: 6
+                        Row {
+                            spacing: 8
+                            Repeater {
+                                model: Player.appIconSources
+                                delegate: Item {
+                                    id: iconChoice
+                                    required property string modelData
+                                    required property int index
+                                    implicitWidth: 60
+                                    implicitHeight: 60
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        radius: 17
+                                        color: Player.appIcon === iconChoice.index ? Theme.accentWash : Theme.bgGlass
+                                        border.width: Player.appIcon === iconChoice.index ? 2 : 1
+                                        border.color: Player.appIcon === iconChoice.index ? Theme.accent : Theme.stroke
+                                        Behavior on color { ColorAnimation { duration: Theme.durFast } }
+                                        Image {
+                                            anchors.centerIn: parent
+                                            width: 52
+                                            height: 52
+                                            source: iconChoice.modelData
+                                            sourceSize: Qt.size(104, 104)
+                                            smooth: true
+                                            mipmap: true
+                                        }
+                                    }
+                                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                                    TapHandler { onTapped: Player.appIcon = iconChoice.index }
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: root.appIconLabels[iconChoice.index]
+                                    Accessible.onPressAction: Player.appIcon = iconChoice.index
+                                }
+                            }
+                        }
+                        Hint { text: qsTr("Ändert Fenster- und Tray-Icon sofort.") }
+                    }
                     Item { Layout.fillWidth: true }
                 }
                 RowLayout {

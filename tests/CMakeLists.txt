@@ -32,6 +32,7 @@ if(CADENCE_BUILD_APP)
         test_player_controller.cpp
         test_session.cpp
         test_tag_editor.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/app_icon.cpp
         ${CMAKE_SOURCE_DIR}/src/app/queue_model.cpp
         ${CMAKE_SOURCE_DIR}/src/app/playlist_model.cpp
         ${CMAKE_SOURCE_DIR}/src/app/library_model.cpp

@@ -331,7 +331,7 @@ cmake --build build/asan && ctest --test-dir build/asan
 cmake --preset tsan && cmake --build --preset tsan && ctest --test-dir build/tsan
 ```
 
-There are currently 133 Catch2 test cases; they cover the core, the app layer and QML-facing
+There are currently 135 Catch2 test cases; they cover the core, the app layer and QML-facing
 controllers.
 
 The UI can load without a display:
@@ -376,9 +376,10 @@ the system keychain (QtKeychain) and only falls back to `QSettings` without a ke
   included.
 - Failed ListenBrainz listens are stored locally (max. 100, oldest dropped first) and resent once
   connection and token are available; "playing now" is not stored.
-- Crossfade follows the container duration; with inaccurate headers the remaining frames at the
-  end of a track may be cut. `PlayerController` and `LibraryModel` are still large classes; a
-  split is pending.
+- Crossfade mixes the last frames at the decoder's actual end (lookahead), not at the container
+  duration. Very short follow-up tracks cap the fade at 40 % of their length. `PlayerController`
+  remains a broad QML facade (split across `player_*.cpp`); folder watching lives in its own
+  `LibraryWatcher`.
 - Only English is translated so far (`translations/cadence_en.ts`); other languages fall back to
   the German source language. New catalogues can be created with `lupdate`.
 - Album and artist views fetch page by page; very large collections still need a full initial

@@ -133,6 +133,25 @@ TEST_CASE("AudioEngine setNext does not restart an already scheduled crossfade")
     REQUIRE(s.state == PlayState::Playing);
 }
 
+TEST_CASE("AudioEngine crossfade mixes the last frames of A with the start of B") {
+    AudioEngine e;
+    e.setCrossfadeMs(500);
+    const auto a = test::writeSineWav(1);
+    const auto b = test::writeSineWav(1, 880);
+    e.load(1, a.string(), true);
+    REQUIRE(waitTrack(e, 1));
+    e.setNext(2, b.string());
+    // The fade starts before A ends (500 ms window on a 1 s track), so the snapshot switches
+    // to track 2 while audio is still playing and without waiting for A's nominal end.
+    const bool switched = waitTrack(e, 2);
+    const auto s = e.snapshot();
+    e.stop();
+    std::filesystem::remove(a);
+    std::filesystem::remove(b);
+    REQUIRE(switched);
+    REQUIRE(s.state == PlayState::Playing);
+}
+
 TEST_CASE("AudioEngine pause, play and seek update the snapshot") {
     AudioEngine e;
     const auto path = test::writeSineWav(2);

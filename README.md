@@ -336,7 +336,7 @@ cmake --build build/asan && ctest --test-dir build/asan
 cmake --preset tsan && cmake --build --preset tsan && ctest --test-dir build/tsan
 ```
 
-Aktuell sind es 133 Catch2-Testfälle; sie decken Kern, App-Schicht und QML-nahe Controller ab.
+Aktuell sind es 135 Catch2-Testfälle; sie decken Kern, App-Schicht und QML-nahe Controller ab.
 
 Die Oberfläche lässt sich ohne Display laden:
 
@@ -383,9 +383,10 @@ liegt im System-Schlüsselbund (QtKeychain) und fällt nur ohne Schlüsselbund-D
   Netzlaufwerken.
 - Fehlgeschlagene ListenBrainz-Listens werden lokal gespeichert (max. 100, älteste fliegen zuerst)
   und nachgesendet, sobald Verbindung und Token da sind; „playing now“ wird nicht gespeichert.
-- Crossfade orientiert sich an der Container-Dauer; bei ungenauen Angaben können Restframes am
-  Titelende abgeschnitten werden. `PlayerController` und `LibraryModel` sind weiterhin große
-  Klassen; ein Aufteilen steht aus.
+- Crossfade mischt die letzten Frames anhand des tatsächlichen Decoder-Endes (Lookahead), nicht
+  anhand der Container-Dauer. Sehr kurze Folgetitel begrenzen die Überblendung auf 40 % ihrer
+  Länge. `PlayerController` bleibt eine breite QML-Fassade (in `player_*.cpp` geteilt); die
+  Bibliotheksüberwachung liegt in einem eigenen `LibraryWatcher`.
 - Übersetzt ist bisher nur Englisch (`translations/cadence_en.ts`); andere Sprachen fallen auf
   die deutsche Quellsprache zurück. Neue Kataloge lassen sich mit `lupdate` anlegen.
 - Alben- und Künstleransicht laden seitenweise nach; sehr große Sammlungen profitieren, brauchen

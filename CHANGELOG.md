@@ -4,6 +4,21 @@
 
 Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuerst.
 
+## Unveröffentlicht
+- **Crossfade mit Lookahead**: Die letzten Frames des laufenden Titels werden zurückgehalten, bis
+  der Decoder tatsächlich EOF meldet. Die Überblendung richtet sich damit nach dem hörbaren
+  Ende statt nach der Container-Dauer – auch bei fehlenden oder falschen Längenangaben gehen
+  keine Restframes verloren.
+- **Engine-Kommandos ohne Warten**: `AudioEngine::send()` legt Kommandos in eine Mutex-geschützte
+  `std::deque` und weckt den Decode-Thread, statt auf dem UI-Thread bis ~3 ms zu pollen.
+- **Bibliotheks-Watcher ausgelagert**: Neuer, testbarer `LibraryWatcher` übernimmt das rekursive
+  Einsammeln, Begrenzen (10 000 Ordner), Entprellen und Zuordnen von Verzeichnisänderungen;
+  `LibraryModel` wird dadurch kleiner. `PlayerController` ist nach Themen in weitere
+  Übersetzungseinheiten geteilt (`player_library.cpp`).
+- **CI-Kompatibilität**: DSD-Tags (DSF/DFF) sind mit `__has_include` abgesichert; Ubuntu 24.04
+  liefert TagLib 1.13 ohne `dsdifffile.h`, die übrigen Formate bauen dort weiter. Zwei neue Tests
+  (Watcher, Crossfade), jetzt 135.
+
 ## 0.9.1
 - **Sicheres Tag-Schreiben**: `writeTrackTags` kopiert die Datei zuerst in eine temporäre Datei
   im selben Ordner, schreibt die Tags dorthin und benennt sie danach atomar um. Ein Absturz,

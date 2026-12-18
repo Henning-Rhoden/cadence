@@ -17,6 +17,7 @@
 #include <cmath>
 #include <condition_variable>
 #include <cstring>
+#include <deque>
 #include <limits>
 #include <mutex>
 #include <stop_token>
@@ -64,8 +65,11 @@ constexpr int kMaxCrossfadeMs = 6000;
 struct AudioEngine::Impl {
     // --- lock-free plumbing ---
     FrameRing ring{kRingFrames};
-    // Deep enough that a burst (seek drag, queue edits, device change) never fills it.
-    moodycamel::ReaderWriterQueue<Command> commands{256};
+    // Commands are produced by the UI thread only and drained by the decode thread. A deque
+    // guarded by a mutex replaces the fixed-size lock-free queue: enqueue never waits or drops
+    // a command, even if the decode thread is blocked in a slow open (network mount).
+    std::mutex commandMutex;
+    std::deque<Command> commands;
     moodycamel::ReaderWriterQueue<EngineEvent> events{64};
 
     // --- atomics shared with the audio callback ---
@@ -175,6 +179,12 @@ struct AudioEngine::Impl {
     std::size_t xfadeBOff = 0;
     bool xfadeAEof = false;
     bool xfadeBEof = false;
+    // Lookahead for exact crossfades: while a follower is scheduled, the last frames of the
+    // current track are held back until its decoder really reports EOF. This keeps the fade
+    // anchored to the audible end even when the container duration is wrong or missing.
+    std::vector<float> tail;
+    std::size_t tailOff = 0;
+    bool tailEof = false;
 
     void resetCrossfade() {
         xfadeNext.reset();
@@ -189,6 +199,9 @@ struct AudioEngine::Impl {
         xfadeBOff = 0;
         xfadeAEof = false;
         xfadeBEof = false;
+        tail.clear();
+        tailOff = 0;
+        tailEof = false;
     }
 
     [[nodiscard]] int effectiveCrossfadeFrames() const {
@@ -247,23 +260,10 @@ struct AudioEngine::Impl {
     }
     void wake() { cv.notify_one(); }
     void send(const Command& c) {
-        // Bounded retry: dropping a load would leave the UI waiting for a snapshot that never comes.
-        // Yield first: with a 256-slot queue a full queue means the decode thread is busy for a
-        // moment, and yielding costs the UI thread far less than a sleep.
-        for (int attempt = 0; attempt < 64; ++attempt) {
-            if (commands.try_enqueue(c)) {
-                wake();
-                return;
-            }
-            if (attempt < 8)
-                std::this_thread::yield();
-            else
-                std::this_thread::sleep_for(50us);
+        {
+            const std::lock_guard lk(commandMutex);
+            commands.push_back(c);
         }
-        log(LogLevel::Error, "engine command queue full, command dropped");
-        // 0 instead of currentUid: that field belongs to the worker thread and reading it here
-        // (on the UI thread) would be a data race for a purely diagnostic message.
-        postError(EngineError::CommandQueueFull);
         wake();
     }
 
@@ -419,27 +419,31 @@ struct AudioEngine::Impl {
     }
 
     void drainCommands() {
-        Command cmd;
-        while (commands.try_dequeue(cmd)) {
+        std::deque<Command> local;
+        {
+            const std::lock_guard lk(commandMutex);
+            local.swap(commands);
+        }
+        for (const auto& cmd : local) {
             // get_if instead of std::visit: GCC 14's -O2 visitor inlining reports false
             // "may be used uninitialized" warnings for the variant payload.
-            if (auto* load = std::get_if<CmdLoad>(&cmd))
+            if (const auto* load = std::get_if<CmdLoad>(&cmd))
                 handle(*load);
-            else if (auto* setNext = std::get_if<CmdSetNext>(&cmd))
+            else if (const auto* setNext = std::get_if<CmdSetNext>(&cmd))
                 handle(*setNext);
-            else if (auto* clearNext = std::get_if<CmdClearNext>(&cmd))
+            else if (const auto* clearNext = std::get_if<CmdClearNext>(&cmd))
                 handle(*clearNext);
-            else if (auto* play = std::get_if<CmdPlay>(&cmd))
+            else if (const auto* play = std::get_if<CmdPlay>(&cmd))
                 handle(*play);
-            else if (auto* pause = std::get_if<CmdPause>(&cmd))
+            else if (const auto* pause = std::get_if<CmdPause>(&cmd))
                 handle(*pause);
-            else if (auto* stop = std::get_if<CmdStop>(&cmd))
+            else if (const auto* stop = std::get_if<CmdStop>(&cmd))
                 handle(*stop);
-            else if (auto* seek = std::get_if<CmdSeek>(&cmd))
+            else if (const auto* seek = std::get_if<CmdSeek>(&cmd))
                 handle(*seek);
-            else if (auto* dev = std::get_if<CmdDevice>(&cmd))
+            else if (const auto* dev = std::get_if<CmdDevice>(&cmd))
                 handle(*dev);
-            else if (auto* refresh = std::get_if<CmdRefreshDevices>(&cmd))
+            else if (const auto* refresh = std::get_if<CmdRefreshDevices>(&cmd))
                 handle(*refresh);
         }
     }
@@ -550,29 +554,119 @@ struct AudioEngine::Impl {
             pending.clear();
             pendingOff = 0;
 
-            // Start crossfade when remaining frames enter the configured window
             const int xfWant = effectiveCrossfadeFrames();
-            if (!inCrossfade && xfWant > 0 && nextUid != 0 && trackDurationFrames > 0) {
-                const auto remaining = trackDurationFrames - trackFramesProduced;
-                if (remaining > 0 && remaining <= xfWant) {
-                    auto dec = Decoder::open(nextPath);
-                    if (dec) {
-                        xfadeNext = std::move(*dec);
-                        xfadeNextUid = nextUid;
-                        xfadeNextPath = nextPath;
-                        inCrossfade = true;
-                        // Cap to remaining and to half of each track
-                        xfadeTotalFrames = remaining;
-                        const auto nextDur = xfadeNext->durationFrames();
-                        if (nextDur > 0)
-                            xfadeTotalFrames =
-                                std::min(xfadeTotalFrames, std::max<std::int64_t>(1, nextDur * 2 / 5));
-                        xfadeTotalFrames = std::min(xfadeTotalFrames, static_cast<std::int64_t>(xfWant));
-                        xfadeDoneFrames = 0;
-                        nextUid = 0;
-                        nextPath.clear();
-                    }
+            if (!inCrossfade) {
+                const bool holdTail = xfWant > 0 && nextUid != 0;
+                const auto tailAvail = framesAvailable(tail, tailOff);
+
+                // Frames held back earlier but no longer wanted (next cleared, crossfade off)
+                // must reach the ring in order before new audio.
+                if (!holdTail && tailAvail > 0) {
+                    pending.assign(tail.begin() + static_cast<std::ptrdiff_t>(tailOff), tail.end());
+                    tail.clear();
+                    tailOff = 0;
+                    tailEof = false;
+                    trackFramesProduced += static_cast<std::int64_t>(tailAvail);
+                    return true;
                 }
+
+                if (holdTail) {
+                    if (!tailEof) {
+                        const auto before = tail.size();
+                        const auto st = current->readInto(tail);
+                        if (st == Decoder::Status::Error) {
+                            logf(LogLevel::Error, "decode error: {}", current->lastError());
+                            postError(current->lastErrorCode(), currentUid, current->lastError());
+                            tailEof = true;
+                        } else if (st == Decoder::Status::Eof && tail.size() == before) {
+                            tailEof = true;
+                        }
+                    }
+                    const auto avail = framesAvailable(tail, tailOff);
+                    const auto window = static_cast<std::size_t>(xfWant);
+                    if (!tailEof) {
+                        if (avail > window) {
+                            const auto emit = avail - window;
+                            pending.assign(tail.begin() + static_cast<std::ptrdiff_t>(tailOff),
+                                           tail.begin() + static_cast<std::ptrdiff_t>(tailOff) +
+                                               static_cast<std::ptrdiff_t>(emit * kChannels));
+                            tailOff += emit * kChannels;
+                            dropConsumed(tail, tailOff);
+                            trackFramesProduced += static_cast<std::int64_t>(emit);
+                            return true;
+                        }
+                        return true; // keep filling the tail
+                    }
+                    if (avail == 0) {
+                        // The track ended without any audio left for a fade.
+                        current.reset();
+                        resetCrossfade();
+                        if (nextUid != 0)
+                            advanceToNext();
+                        else
+                            draining = true;
+                        return true;
+                    }
+                    // Actual end of A: mix its remaining tail with the start of B.
+                    auto dec = Decoder::open(nextPath);
+                    if (!dec) {
+                        pending.assign(tail.begin() + static_cast<std::ptrdiff_t>(tailOff), tail.end());
+                        tail.clear();
+                        tailOff = 0;
+                        tailEof = false;
+                        trackFramesProduced += static_cast<std::int64_t>(avail);
+                        current.reset();
+                        resetCrossfade();
+                        draining = true; // queue ends after the tail, same as a failed advance
+                        return true;
+                    }
+                    xfadeNext = std::move(*dec);
+                    xfadeNextUid = nextUid;
+                    xfadeNextPath = nextPath;
+                    nextUid = 0;
+                    nextPath.clear();
+                    xfadeA.assign(tail.begin() + static_cast<std::ptrdiff_t>(tailOff), tail.end());
+                    xfadeAOff = 0;
+                    xfadeAEof = true; // all remaining frames of A are in xfadeA
+                    tail.clear();
+                    tailOff = 0;
+                    tailEof = false;
+                    xfadeB.clear();
+                    xfadeBOff = 0;
+                    xfadeBEof = false;
+                    xfadeDoneFrames = 0;
+                    xfadeTotalFrames = static_cast<std::int64_t>(avail);
+                    const auto nextDur = xfadeNext->durationFrames();
+                    if (nextDur > 0)
+                        xfadeTotalFrames =
+                            std::min(xfadeTotalFrames, std::max<std::int64_t>(1, nextDur * 2 / 5));
+                    xfadeTotalFrames = std::min(xfadeTotalFrames, static_cast<std::int64_t>(xfWant));
+                    xfadeTotalFrames = std::max<std::int64_t>(1, xfadeTotalFrames);
+                    inCrossfade = true;
+                    return true;
+                }
+
+                const auto status = current->readInto(pending);
+                if (status == Decoder::Status::Error) {
+                    const auto msg = current->lastError();
+                    logf(LogLevel::Error, "decode error: {}", msg);
+                    postError(current->lastErrorCode(), currentUid, msg);
+                    current.reset();
+                    resetCrossfade();
+                    draining = true;
+                    return true;
+                }
+                if (!pending.empty())
+                    trackFramesProduced += static_cast<std::int64_t>(pending.size() / kChannels);
+                if (status == Decoder::Status::Eof && pending.empty()) {
+                    current.reset();
+                    resetCrossfade();
+                    if (nextUid != 0)
+                        advanceToNext();
+                    else
+                        draining = true;
+                }
+                return true;
             }
 
             if (inCrossfade && xfadeNext) {
@@ -658,28 +752,6 @@ struct AudioEngine::Impl {
                 }
                 return true;
             }
-
-            const auto status = current->readInto(pending);
-            if (status == Decoder::Status::Error) {
-                const auto msg = current->lastError();
-                logf(LogLevel::Error, "decode error: {}", msg);
-                postError(current->lastErrorCode(), currentUid, msg);
-                current.reset();
-                resetCrossfade();
-                draining = true;
-                return true;
-            }
-            if (!pending.empty())
-                trackFramesProduced += static_cast<std::int64_t>(pending.size() / kChannels);
-            if (status == Decoder::Status::Eof && pending.empty()) {
-                current.reset();
-                resetCrossfade();
-                if (nextUid != 0)
-                    advanceToNext();
-                else
-                    draining = true;
-            }
-            return true;
         }
 
         if (draining && pending.empty() && playState == PlayState::Playing && ring.readable() == 0) {

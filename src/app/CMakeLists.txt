@@ -7,12 +7,13 @@ qt_add_library(cadence_app STATIC
     device_manager.cpp device_manager.hpp
     sleep_timer.cpp sleep_timer.hpp
     player_controller.cpp player_controller.hpp
-    player_playlists.cpp player_queue.cpp
+    player_library.cpp player_playlists.cpp player_queue.cpp
     player_settings.cpp player_transport.cpp
     queue_model.cpp queue_model.hpp
     queue_navigator.cpp queue_navigator.hpp
     playlist_model.cpp playlist_model.hpp
     library_model.cpp library_model.hpp
+    library_watcher.cpp library_watcher.hpp
     cover_provider.cpp cover_provider.hpp
     cover_palette.cpp cover_palette.hpp
     engine_errors.cpp engine_errors.hpp

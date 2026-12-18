@@ -18,8 +18,16 @@
 #include <asftag.h>
 #include <attachedpictureframe.h>
 #include <audioproperties.h>
+// DSD support needs TagLib 2.x; Ubuntu 24.04 ships 1.13 where these headers/files
+// do not exist. The rest of the format list still works without them.
+#if __has_include(<dsdifffile.h>)
 #include <dsdifffile.h>
+#define CADENCE_HAVE_TAGLIB_DSDIFF 1
+#endif
+#if __has_include(<dsffile.h>)
 #include <dsffile.h>
+#define CADENCE_HAVE_TAGLIB_DSF 1
+#endif
 #include <fileref.h>
 #include <flacfile.h>
 #include <flacpicture.h>
@@ -400,14 +408,18 @@ std::vector<unsigned char> readCoverBytes(const std::filesystem::path& file) {
     } else if (auto* aiff = dynamic_cast<TagLib::RIFF::AIFF::File*>(f)) {
         if (auto bytes = fromId3v2(aiff->tag()); !bytes.empty())
             return bytes;
+#ifdef CADENCE_HAVE_TAGLIB_DSF
     } else if (auto* dsf = dynamic_cast<TagLib::DSF::File*>(f)) {
         if (auto bytes = fromId3v2(dsf->tag()); !bytes.empty())
             return bytes;
+#endif
+#ifdef CADENCE_HAVE_TAGLIB_DSDIFF
     } else if (auto* dsdiff = dynamic_cast<TagLib::DSDIFF::File*>(f)) {
         if (dsdiff->hasID3v2Tag()) {
             if (auto bytes = fromId3v2(dsdiff->ID3v2Tag()); !bytes.empty())
                 return bytes;
         }
+#endif
     } else if (auto* asf = dynamic_cast<TagLib::ASF::File*>(f)) {
         if (auto* tag = dynamic_cast<TagLib::ASF::Tag*>(asf->tag())) {
             const auto attrs = tag->attribute("WM/Picture");
@@ -561,6 +573,7 @@ bool writeCoverToFile(TagLib::File* f, TagEditFields::CoverAction action,
         writeId3Cover(id3, action, data, mime);
         return true;
     }
+#ifdef CADENCE_HAVE_TAGLIB_DSF
     if (auto* dsf = dynamic_cast<TagLib::DSF::File*>(f)) {
         auto* id3 = dsf->tag();
         if (!id3)
@@ -568,6 +581,8 @@ bool writeCoverToFile(TagLib::File* f, TagEditFields::CoverAction action,
         writeId3Cover(id3, action, data, mime);
         return true;
     }
+#endif
+#ifdef CADENCE_HAVE_TAGLIB_DSDIFF
     if (auto* dsdiff = dynamic_cast<TagLib::DSDIFF::File*>(f)) {
         if (action == TagEditFields::CoverAction::Remove && !dsdiff->hasID3v2Tag())
             return true;
@@ -577,6 +592,7 @@ bool writeCoverToFile(TagLib::File* f, TagEditFields::CoverAction action,
         writeId3Cover(id3, action, data, mime);
         return true;
     }
+#endif
     if (auto* asf = dynamic_cast<TagLib::ASF::File*>(f)) {
         auto* tag = dynamic_cast<TagLib::ASF::Tag*>(asf->tag());
         if (!tag)

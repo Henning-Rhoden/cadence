@@ -26,8 +26,7 @@
 * **Audio-Callback** berührt nur `FrameRing`, Atomics (Volume, Mute, ReplayGain-Linear, State, Peak-Level, Flush) und den Equalizer (Biquad-Bank).
 * **Equalizer**: 10-Band Graphic EQ (31…16 kHz) + Preamp. Korrekter Triple-Buffer (ein Writer, ein Reader): der UI-Thread beschreibt nur seinen privaten Back-Slot und tauscht ihn per `exchange` gegen den Middle-Slot; der Callback liest ausschließlich seinen privaten Front-Slot und übernimmt beim Blockanfang eine neue Bank. Der Filterzustand (`z1/z2`) liegt audio-privat und nicht in den Bänken, damit der Writer keinen Speicher überschreibt, den der Callback noch liest (dieses Rennen hat TSan gefunden und der Test `Equalizer processes safely …` deckt es ab). Kein Lock im RT-Pfad, keine Warteschleife im UI-Thread. Presets: Flat, Pop, Bass/Treble Boost, Vocal, Rock, Electronic, Classical, Soft, Loudness, Acoustic, Metal, Jazz. Die Kurven sind bewusst deutlich (mehrere dB, Preamp gibt den Headroom zurück) – flache Kurven wirkten im Test wie „nichts passiert“. `test_equalizer.cpp` prüft mit rosa Rauschen, dass jedes Preset den Klang messbar ändert und kein zweites Preset dasselbe Audio liefert.
 * **Crossfade**: Optional (default off), equal-power sin/cos, 0,5–6 s. Der Mixer selbst ist eine
-  freie, RT-sichere Funktion in `src/core/crossfade.*` (ohne Engine-Zustand, unit-getestet). Ring ≈ 11 s Look-ahead. Decode-Thread mischt die letzten Frames von A mit den ersten von B; nicht gemischte Restframes beider Seiten bleiben in Carry-Puffern erhalten, es gehen keine Samples
-verloren. Beim Übergang wird die Segmentposition um die noch nicht geschriebenen Pufferframes
+  freie, RT-sichere Funktion in `src/core/crossfade.*` (ohne Engine-Zustand, unit-getestet). Ring ≈ 11 s Look-ahead. Decode-Thread hält die letzten `xfWant` Frames von A zurück, bis der Decoder tatsächlich EOF meldet, und mischt erst dann die letzten Frames von A mit den ersten von B – so stimmt die Überblendung auch bei falscher oder fehlender Container-Dauer, und es gehen keine Samples verloren. Nicht gemischte Restframes beider Seiten bleiben in Carry-Puffern erhalten. Beim Übergang wird die Segmentposition um die noch nicht geschriebenen Pufferframes
 korrigiert, damit die Anzeige nach der Überblendung stimmt. Callback bleibt allokationsfrei.
 * **ReplayGain**: Mode (Off/Track/Album), Preamp (−15…+15 dB) und Track/Album-Gain+Peak sind atomar. Der UI-Thread ruft `recomputeReplayGain()` auf; der Callback multipliziert `volume² × rgLinear`. Album-Gain wird bevorzugt, fehlt er, fällt auf Track-Gain zurück. Bekannte Peaks begrenzen den Linearfaktor (Clipping-Schutz); `appliedRgDb` ist der danach tatsächlich angewendete Pegel. Opus `R128_TRACK_GAIN`/`R128_ALBUM_GAIN` werden als Q7.8-Ganzzahl (1/256 dB) gelesen, nicht als Dezimal-dB.
 
@@ -204,8 +203,10 @@ Abgelegte oder aus dem Kontextmenü eingereihte Pfade laufen über `requestPaths
 Dateien beantwortet die Bibliothek sofort per Indexabfrage, nur unbekannte Pfade werden in einem
 `QtConcurrent`-Worker per TagLib gelesen. Wünsche landen in einer geordneten Liste, damit zwei
 schnelle Aktionen nicht vertauscht werden; ein Netzlaufwerk blockiert damit nie die Oberfläche.
-Der Kommando-Puffer der Engine fasst 256 Einträge, und `AudioEngine::send()` wartet mit
-`std::this_thread::yield()` statt mit `sleep_for`, weil es auf dem UI-Thread läuft.
+Engine-Kommandos liegen in einem `std::deque` hinter einem Mutex (UI-Thread als einziger
+Producer, Decode-Thread als Consumer). `AudioEngine::send()` legt das Kommando ab und weckt den
+Decode-Thread; es wartet nie, pollt nicht und verwirft nichts – auch wenn der Decode-Thread
+gerade in einem langsamen Öffnen (Netzlaufwerk) steckt.
 
 ## Online-Dienste und Streams
 
@@ -408,8 +409,13 @@ derselben Datei mitwachsen:
 * `src/app/player_settings.cpp` – alles Gespeicherte: `QSettings`-Laden/Speichern, Theme/Scale,
   Sleep-Timer-Weiterleitung, ReplayGain, Equalizer und Crossfade. Geräte liegen in
   `device_manager.*`, der Sleep-Timer in `sleep_timer.*`, die Cover-Palette in `cover_palette.*`.
-* `player_controller.cpp` selbst enthält nur noch Konstruktion, Signale, Bibliotheks-/Import-
-  Weiterleitung und Track-Infos. Alle Dateien definieren dieselbe Klasse, jede Funktion steht
+* `src/app/player_library.cpp` – Bibliotheks- und Import-Fassade: Bewertungen, `trackInfo`,
+  Streams, Ordner-Wurzeln, Datei-Import, `revealInFolder` und die Reaktion auf Tag-Schreibvorgänge.
+* `src/app/library_watcher.*` – eigener, testbarer Watcher für Bibliothekswurzeln
+  (rekursives Einsammeln der Verzeichnisse im Worker-Thread, begrenzt auf 10 000, Debounce und
+  Zuordnung zum nächsten Root). `LibraryModel` hält ihn als Member.
+* `player_controller.cpp` selbst enthält nur noch Konstruktion, Signale, `version()`,
+  `features()` und `withDb()`. Alle Player-Dateien definieren dieselbe Klasse, jede Funktion steht
   genau einmal.
 * `src/app/engine_errors.*` – übersetzt `EngineError`-Codes in Sätze. Kontext ist
   `cadence::PlayerController` (so schreibt lupdate ihn für namensraumgebundene QObjects), und
@@ -434,7 +440,9 @@ erwarteten Band, Bass vor Höhen, Auslaufen in Stille) und das Veröffentlichen 
 (`LIMIT/OFFSET`, Wildcard-Escaping), der `removeMissing`-Sweep mit Keep-Liste und ein
 Crossfade-Fall, in dem `setNext` einen laufenden Übergang nicht neu startet. Dazu kommen der
 exakte Album-/Künstler-Drilldown samt Disc-/Track-Reihenfolge, die Albuminterpret-/Kommentar-
-Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 133 Testfälle. Neu in 0.9.1 sind Tests für die Größengrenze von `readBounded`, die
+Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 135 Testfälle. Neu sind Tests für den `LibraryWatcher` (verschachtelte Ordner,
+Symlink-Schleifen) und den Crossfade-Übergang vor dem Titelende. Neu in 0.9.1 sind Tests für die
+Größengrenze von `readBounded`, die
 Scrobbler-Warteschlange (`imported`-Payload, Kappung) und die Smart-Playlist-Regeln (eine
 ungültige Regel wirkt nur auf ihren Zweig, JSON-Escapes in Schlüsseln); der AIFF-Tag-Test nutzt
 einen eigenen Unterordner und prüft, dass keine Temp-Datei zurückbleibt. Neu in 0.9.0 sind die
@@ -489,11 +497,9 @@ gemessen, zeigt also das tatsächlich hörbare Signal.
 
 ## Bekannte Grenzen (Stand 0.9.1)
 
-- `PlayerController` und `LibraryModel` sind große Klassen; ein Aufteilen in kleinere Einheiten
-  steht aus.
+- `PlayerController` bleibt eine breite QML-Fassade (nach Themen in `player_*.cpp` geteilt); die
+  vielen `Q_INVOKABLE`-Methoden sind Teil der QML-API.
 - Tag-Editor und Bibliothek warten beim Schließen auf laufende Hintergrundarbeit
   (Tag-Schreiben mit 10-s-Timeout; der Scanner joint seinen Thread).
-- Crossfade richtet sich nach der Container-Dauer; bei ungenauen Angaben können Restframes am
-  Titelende abgeschnitten werden.
-- Blockierendes Warten (`AudioEngine::send` pollt bis ~3 ms auf dem UI-Thread) ist bewusst
-  begrenzt, aber nicht vollständig durch eine Queue ohne Warten ersetzt.
+- Sehr kurze Folgetitel begrenzen den Crossfade auf 40 % ihrer Länge; Frames des laufenden Titels
+  jenseits dieses Fensters werden nicht mehr gemischt. DSD-Tags (DSF/DFF) brauchen TagLib 2.x.

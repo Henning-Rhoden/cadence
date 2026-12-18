@@ -1,11 +1,9 @@
 #pragma once
 #include "library_db.hpp"
+#include "library_watcher.hpp"
 
 #include <QAbstractListModel>
-#include <QFileSystemWatcher>
-#include <QFutureWatcher>
 #include <QStringList>
-#include <QTimer>
 #include <QUrl>
 #include <QtQml/qqmlregistration.h>
 
@@ -136,9 +134,6 @@ class LibraryModel : public QAbstractListModel {
     /// Removes roots rows, tracks and watches. Never called while a scan on that root runs.
     void dropRoot(const std::string& root);
     void rebuildRoots();
-    void watchRootAsync(const std::string& root);
-    void applyWatches(const QStringList& dirs);
-    static QStringList collectWatchDirs(const std::string& root);
     std::string absoluteRoot(const QUrl& folder, bool mustExist = true) const;
 
     std::filesystem::path dbFile_;
@@ -162,11 +157,7 @@ class LibraryModel : public QAbstractListModel {
     /// Root whose removal waits for the running scan to stop.
     std::string pendingRootRemoval_;
     QStringList roots_;
-    QFileSystemWatcher watcher_;
-    QTimer watchDebounce_;
-    std::string pendingWatchRoot_;
-    QFutureWatcher<QStringList> watchWatcher_;
-    std::deque<std::string> pendingWatchRoots_;
+    LibraryWatcher watcher_{this};
 };
 
 } // namespace cadence

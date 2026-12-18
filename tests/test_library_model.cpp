@@ -49,6 +49,22 @@ bool waitUntilIdle(LibraryModel& lib, int ms = 8000) {
 }
 } // namespace
 
+TEST_CASE("LibraryWatcher collects nested directories and ignores directory symlink loops") {
+    ensureApp();
+    const auto root = tempRoot("watch");
+    fs::create_directories(root / "a" / "b");
+    std::error_code ec;
+    fs::create_directory_symlink(root, root / "a" / "loop", ec);
+    const auto dirs = LibraryWatcher::collectWatchDirs(root.string());
+    const QString rootQ = QString::fromStdString(root.string());
+    REQUIRE(dirs.contains(rootQ));
+    REQUIRE(dirs.contains(rootQ + "/a"));
+    REQUIRE(dirs.contains(rootQ + "/a/b"));
+    REQUIRE(dirs.size() < 20);
+    REQUIRE(LibraryWatcher::collectWatchDirs((root / "missing").string()).isEmpty());
+    fs::remove_all(root, ec);
+}
+
 TEST_CASE("LibraryModel scan imports supported files and ignores directory symlink cycles") {
     ensureApp();
     const auto root = tempRoot("scan");

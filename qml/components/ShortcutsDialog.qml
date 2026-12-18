@@ -8,7 +8,7 @@ Popup {
     id: root
     width: 560
     height: Math.min(640, Overlay.overlay ? Overlay.overlay.height - 48 : 640)
-    padding: 22
+    padding: 24
     modal: true
     // Without focus the popup never sees Escape and only the × button would close it.
     focus: true
@@ -83,6 +83,17 @@ Popup {
             model: Keymap.actions
             spacing: 4
             boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {
+                id: shortcutsScroll
+                policy: ScrollBar.AsNeeded
+                minimumSize: 0.08
+                contentItem: Rectangle {
+                    implicitWidth: 6
+                    radius: 3
+                    color: shortcutsScroll.pressed ? Theme.accent : Theme.strokeStrong
+                }
+            }
+            footer: Item { height: 4 }
 
             delegate: RowLayout {
                 id: row

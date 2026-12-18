@@ -170,17 +170,36 @@ Item {
             border.width: 1
             border.color: Theme.stroke
 
-            Text {
+            ColumnLayout {
                 anchors.centerIn: parent
-                width: parent.width - 40
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
+                width: parent.width - 48
+                spacing: 14
                 visible: podcasts.episodes.length === 0 && !podcasts.loading
-                text: podcasts.error.length > 0 ? podcasts.error
-                                                : qsTr("Podcast suchen, abonnieren und eine Folge auswählen.")
-                color: Theme.textTertiary
-                font.pixelSize: Theme.fontS
-                font.family: Theme.fontFamily
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    text: podcasts.error.length > 0 ? podcasts.error
+                                                    : qsTr("Podcast suchen, abonnieren und eine Folge auswählen.")
+                    color: Theme.textTertiary
+                    font.pixelSize: Theme.fontS
+                    font.family: Theme.fontFamily
+                }
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: 10
+                    AppButton {
+                        text: qsTr("Podcast suchen")
+                        icon: "search"
+                        onClicked: searchField.forceActiveFocus()
+                    }
+                    AppButton {
+                        text: qsTr("Feed-URL öffnen")
+                        icon: "plus"
+                        tone: 1
+                        onClicked: feedDialog.open()
+                    }
+                }
             }
             Text {
                 anchors.centerIn: parent
@@ -307,6 +326,84 @@ Item {
                                                               episode.modelData.podcast,
                                                               episode.modelData.url)
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    Popup {
+        id: feedDialog
+        width: Math.min(520, Overlay.overlay ? Overlay.overlay.width - 48 : 520)
+        padding: 24
+        modal: true
+        focus: true
+        anchors.centerIn: Overlay.overlay
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        Overlay.modal: Rectangle { anchors.fill: parent; color: "transparent" }
+        onOpened: {
+            UiState.modalCount += 1
+            feedUrlField.text = ""
+            feedUrlField.forceActiveFocus()
+        }
+        onClosed: UiState.modalCount = Math.max(0, UiState.modalCount - 1)
+        background: Rectangle {
+            radius: Theme.radiusXL
+            color: Theme.bg2
+            border.width: 1
+            border.color: Theme.strokeStrong
+        }
+        contentItem: ColumnLayout {
+            spacing: 14
+            Text {
+                text: qsTr("Podcast-Feed öffnen")
+                color: Theme.textPrimary
+                font.pixelSize: Theme.fontXL - 6
+                font.weight: Font.DemiBold
+                font.family: Theme.fontFamily
+            }
+            Text {
+                Layout.fillWidth: true
+                text: qsTr("RSS- oder Atom-Feed-Adresse eingeben.")
+                color: Theme.textTertiary
+                wrapMode: Text.WordWrap
+                font.pixelSize: Theme.fontS
+                font.family: Theme.fontFamily
+            }
+            TextField {
+                id: feedUrlField
+                Layout.fillWidth: true
+                height: 38
+                placeholderText: "https://…"
+                color: Theme.textPrimary
+                placeholderTextColor: Theme.textTertiary
+                font.pixelSize: Theme.fontS
+                font.family: Theme.fontFamily
+                selectByMouse: true
+                background: Rectangle {
+                    radius: Theme.radiusM
+                    color: Theme.bg3
+                    border.width: feedUrlField.activeFocus ? 2 : 1
+                    border.color: feedUrlField.activeFocus ? Theme.accent : Theme.stroke
+                }
+                onAccepted: {
+                    if (text.trim().length > 0) {
+                        podcasts.openFeedUrl(text.trim(), "")
+                        feedDialog.close()
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                Item { Layout.fillWidth: true }
+                AppButton { text: qsTr("Abbrechen"); tone: 1; onClicked: feedDialog.close() }
+                AppButton {
+                    text: qsTr("Öffnen")
+                    enabled: feedUrlField.text.trim().length > 0
+                    onClicked: {
+                        podcasts.openFeedUrl(feedUrlField.text.trim(), "")
+                        feedDialog.close()
                     }
                 }
             }

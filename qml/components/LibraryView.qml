@@ -125,7 +125,7 @@ Item {
             { type: "item", label: qsTr("Zu Playlist hinzufügen"), icon: "playlist",
               action: () => {
                   batchPicker.paths = batch
-                  batchPicker.open()
+                  batchPicker.openNear(x, y)
               } },
             { type: "item", label: inSelection ? qsTr("Auswahl aufheben") : qsTr("Auswählen"),
               icon: "check",
@@ -497,6 +497,7 @@ Item {
                     onClicked: Player.enqueuePaths(root.selectedPaths)
                 }
                 AppButton {
+                    id: batchPlaylistButton
                     text: qsTr("Playlist")
                     icon: "playlist"
                     tone: 1
@@ -504,7 +505,9 @@ Item {
                     enabled: root.selectedPaths.length > 0
                     onClicked: {
                         batchPicker.paths = root.selectedPaths
-                        batchPicker.open()
+                        const pos = batchPlaylistButton.mapToItem(null, batchPlaylistButton.width / 2,
+                                                                 batchPlaylistButton.height)
+                        batchPicker.openNear(pos.x, pos.y)
                     }
                 }
                 IconButton {

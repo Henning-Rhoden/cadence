@@ -11,7 +11,7 @@ Popup {
     anchors.centerIn: Overlay.overlay
     width: Math.min(820, Overlay.overlay ? Overlay.overlay.width - 48 : 820)
     height: Math.min(420, Overlay.overlay ? Overlay.overlay.height - 48 : 420)
-    padding: 20
+    padding: 24
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
     property var bandLabels: ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
@@ -48,13 +48,13 @@ Popup {
     exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Theme.durFast } }
 
     background: Rectangle {
-        radius: Theme.radiusL
+        radius: Theme.radiusXL
         color: Theme.bg1
         border.color: Theme.strokeStrong
         Rectangle {
             anchors.fill: parent
             anchors.margins: 1
-            radius: Theme.radiusL - 1
+            radius: Theme.radiusXL - 1
             color: "transparent"
             border.color: Theme.bgGlass
         }

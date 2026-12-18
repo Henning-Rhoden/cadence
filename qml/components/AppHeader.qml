@@ -24,7 +24,7 @@ Rectangle {
         Text {
             text: "CADENCE"
             color: Theme.textTertiary
-            font.pixelSize: 9
+            font.pixelSize: 10
             font.letterSpacing: 1.8
             font.weight: Font.DemiBold
             font.family: Theme.fontFamily
@@ -42,7 +42,7 @@ Rectangle {
         Text {
             text: root.labels[Math.max(0, Math.min(root.labels.length - 1, root.page))].toUpperCase()
             color: Theme.textSecondary
-            font.pixelSize: 9
+            font.pixelSize: 10
             font.letterSpacing: 1.8
             font.weight: Font.DemiBold
             font.family: Theme.fontFamily

@@ -98,7 +98,7 @@ Item {
             { type: "item", label: qsTr("Zur Warteschlange"), icon: "plus",
               action: () => Player.enqueuePlaylist(id) },
             { type: "sep" },
-            { type: "item", label: qsTr("Duplizieren"), icon: "plus",
+            { type: "item", label: qsTr("Duplizieren"), icon: "duplicates",
               action: () => Player.duplicatePlaylist(id) },
             { type: "item", label: qsTr("Als M3U exportieren…"), icon: "folder",
               action: () => {
@@ -256,7 +256,7 @@ Item {
                     Text {
                         text: qsTr("DEINE PLAYLISTS")
                         color: Theme.textTertiary
-                        font.pixelSize: 9
+                        font.pixelSize: 10
                         font.letterSpacing: 1.6
                         font.weight: Font.DemiBold
                         font.family: Theme.fontFamily
@@ -393,7 +393,7 @@ Item {
                         }
                         IconButton {
                             visible: root.hasOpen
-                            icon: "plus"; iconSize: 14; buttonSize: 34
+                            icon: "duplicates"; iconSize: 15; buttonSize: 34
                             tooltip: qsTr("Playlist duplizieren")
                             onClicked: Player.duplicatePlaylist(Player.currentPlaylistId)
                         }

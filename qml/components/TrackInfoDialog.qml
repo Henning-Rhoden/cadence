@@ -6,7 +6,7 @@ Popup {
     id: root
     property var info: ({})
     width: 500
-    padding: 22
+    padding: 24
     modal: true
     focus: true
     onOpened: UiState.modalCount += 1

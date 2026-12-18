@@ -76,7 +76,7 @@ Rectangle {
                 Text {
                     text: qsTr("STUDIO PLAYER")
                     color: Theme.textTertiary
-                    font.pixelSize: 9
+                    font.pixelSize: 10
                     font.letterSpacing: 1.7
                     font.weight: Font.Medium
                     font.family: Theme.fontFamily
@@ -88,7 +88,7 @@ Rectangle {
             visible: !root.compact
             text: qsTr("NAVIGATION")
             color: Theme.textTertiary
-            font.pixelSize: 9
+            font.pixelSize: 10
             font.letterSpacing: 1.7
             font.weight: Font.DemiBold
             font.family: Theme.fontFamily
@@ -118,7 +118,7 @@ Rectangle {
                 radius: Theme.radiusM
                 activeFocusOnTab: true
                 color: selected ? Theme.bg3 : (hover.hovered ? Theme.bgGlass : "transparent")
-                border.width: navItem.activeFocus && !selected ? 1 : 0
+                border.width: navItem.activeFocus && !selected ? 2 : 0
                 border.color: Theme.accent
                 Behavior on color { ColorAnimation { duration: Theme.durFast } }
 
@@ -161,7 +161,7 @@ Rectangle {
                             anchors.centerIn: parent
                             text: navItem.badgeCount
                             color: navItem.selected ? Theme.accent : Theme.textTertiary
-                            font.pixelSize: 9
+                            font.pixelSize: 10
                             font.weight: Font.DemiBold
                             font.family: Theme.fontFamily
                         }
@@ -206,7 +206,7 @@ Rectangle {
             visible: !root.compact
             text: qsTr("SAMMLUNG")
             color: Theme.textTertiary
-            font.pixelSize: 9
+            font.pixelSize: 10
             font.letterSpacing: 1.7
             font.weight: Font.DemiBold
             font.family: Theme.fontFamily
@@ -228,7 +228,7 @@ Rectangle {
                 radius: Theme.radiusS
                 activeFocusOnTab: true
                 color: h2.hovered || act.activeFocus ? Theme.bgGlass : "transparent"
-                border.width: act.activeFocus ? 1 : 0
+                border.width: act.activeFocus ? 2 : 0
                 border.color: Theme.accent
                 Behavior on color { ColorAnimation { duration: Theme.durFast } }
                 RowLayout {
@@ -305,7 +305,7 @@ Rectangle {
             radius: Theme.radiusS
             activeFocusOnTab: true
             color: rescanHover.hovered || rescanItem.activeFocus ? Theme.bgGlass : "transparent"
-            border.width: rescanItem.activeFocus ? 1 : 0
+            border.width: rescanItem.activeFocus ? 2 : 0
             border.color: Theme.accent
             Behavior on color { ColorAnimation { duration: Theme.durFast } }
             RowLayout {
@@ -359,7 +359,7 @@ Rectangle {
             text: "Cadence  ·  GPL-3.0"
             color: Theme.textTertiary
             opacity: 0.75
-            font.pixelSize: 9
+            font.pixelSize: 10
             font.family: Theme.fontFamily
             horizontalAlignment: Text.AlignHCenter
         }

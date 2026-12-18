@@ -23,7 +23,7 @@ Item {
         anchors.margins: -3
         radius: width / 2
         color: "transparent"
-        border.width: 1
+        border.width: 2
         border.color: Theme.accent
         visible: root.activeFocus
     }

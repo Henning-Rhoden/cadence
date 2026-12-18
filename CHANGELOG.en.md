@@ -5,6 +5,11 @@
 All released versions of Cadence and their changes, newest first.
 
 ## 0.9.4
+- **GUI polish**: shortcut, settings and dialog lists have visible scrollbars and jump links; the
+  playlist picker opens at the clicked track, duplicate uses its own icon, small labels are easier
+  to read and focus rings are consistent. Dialogs share spacing and radii; radio and podcasts have
+  clear empty states with actions, including a feed URL dialog. “Up next” links directly to the
+  full queue, and the player bar fits narrow windows.
 - **Popups & context menus**: context-menu entries no longer trigger an action on the row below.
   The context menu, playlist picker, sort menu and device popup are modal, close with Escape and
   block clicks on the page behind them. The playlist picker closes before adding and avoids a

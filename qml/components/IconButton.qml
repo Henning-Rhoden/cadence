@@ -28,7 +28,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: width / 2
-        border.width: root.activeFocus ? 1 : 0
+        border.width: root.activeFocus ? 2 : 0
         border.color: Theme.accent
         color: root.filled
                ? (mouse.pressed ? Theme.accentPressed : mouse.containsMouse ? Theme.accentHover : Theme.accent)

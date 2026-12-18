@@ -30,7 +30,7 @@ Item {
         anchors.fill: parent
         radius: 8
         color: "transparent"
-        border.width: 1
+        border.width: 2
         border.color: Theme.accent
         visible: root.activeFocus
     }
@@ -46,7 +46,7 @@ Item {
         height: root.hot ? root.trackHeight + 2 : root.trackHeight
         radius: height / 2
         color: Theme.bg4
-        border.width: root.activeFocus ? 1 : 0
+        border.width: root.activeFocus ? 2 : 0
         border.color: Theme.accent
         Behavior on height { NumberAnimation { duration: Theme.durFast; easing.type: Theme.easeOut } }
 

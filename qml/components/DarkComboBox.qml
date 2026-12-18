@@ -32,7 +32,7 @@ ComboBox {
     background: Rectangle {
         radius: Theme.radiusS
         color: Theme.bg3
-        border.width: 1
+        border.width: root.activeFocus ? 2 : 1
         border.color: root.activeFocus ? Theme.accent : Theme.stroke
     }
     contentItem: Text {

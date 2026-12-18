@@ -80,7 +80,7 @@ Rectangle {
             Text {
                 text: qsTr("SORTIEREN")
                 color: Theme.textTertiary
-                font.pixelSize: 9
+                font.pixelSize: 10
                 font.letterSpacing: 1.5
                 font.weight: Font.DemiBold
                 font.family: Theme.fontFamily

@@ -6,7 +6,7 @@ Popup {
     id: root
     width: Math.min(560, Overlay.overlay ? Overlay.overlay.width - 48 : 560)
     height: Math.min(620, Overlay.overlay ? Overlay.overlay.height - 48 : 620)
-    padding: 22
+    padding: 24
     modal: true
     focus: true
     anchors.centerIn: Overlay.overlay

@@ -105,7 +105,7 @@ Item {
                         Text {
                             text: Player.playing ? qsTr("LÄUFT JETZT") : qsTr("PAUSIERT")
                             color: Theme.accent
-                            font.pixelSize: 9
+                            font.pixelSize: 10
                             font.letterSpacing: 1.4
                             font.weight: Font.DemiBold
                             font.family: Theme.fontFamily
@@ -157,7 +157,7 @@ Item {
                 Layout.preferredWidth: 24
                 text: "#"
                 color: Theme.textTertiary
-                font.pixelSize: 9
+                font.pixelSize: 10
                 font.letterSpacing: 1.2
                 font.family: Theme.fontFamily
             }
@@ -166,7 +166,7 @@ Item {
                 Layout.fillWidth: true
                 text: qsTr("TITEL")
                 color: Theme.textTertiary
-                font.pixelSize: 9
+                font.pixelSize: 10
                 font.letterSpacing: 1.2
                 font.family: Theme.fontFamily
             }
@@ -175,7 +175,7 @@ Item {
                 Layout.preferredWidth: 190
                 text: qsTr("ALBUM")
                 color: Theme.textTertiary
-                font.pixelSize: 9
+                font.pixelSize: 10
                 font.letterSpacing: 1.2
                 font.family: Theme.fontFamily
             }
@@ -184,7 +184,7 @@ Item {
                 horizontalAlignment: Text.AlignRight
                 text: qsTr("DAUER")
                 color: Theme.textTertiary
-                font.pixelSize: 9
+                font.pixelSize: 10
                 font.letterSpacing: 1.2
                 font.family: Theme.fontFamily
             }

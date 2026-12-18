@@ -33,8 +33,8 @@ Rectangle {
 
         // ------------------------------------------------ track info
         RowLayout {
-            Layout.preferredWidth: root.narrow ? 232 : 292
-            Layout.maximumWidth: root.narrow ? 232 : 292
+            Layout.preferredWidth: root.narrow ? 220 : 292
+            Layout.maximumWidth: root.narrow ? 220 : 292
             spacing: 13
 
             Rectangle {
@@ -228,8 +228,8 @@ Rectangle {
 
         // ------------------------------------------------ queue / volume / device
         RowLayout {
-            Layout.preferredWidth: root.narrow ? 164 : 226
-            Layout.maximumWidth: root.narrow ? 164 : 226
+            Layout.preferredWidth: root.narrow ? 208 : 226
+            Layout.maximumWidth: root.narrow ? 208 : 226
             spacing: 1
 
             IconButton {

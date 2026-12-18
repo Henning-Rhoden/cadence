@@ -5,6 +5,12 @@
 Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuerst.
 
 ## 0.9.4
+- **GUI-Feinschliff**: Tastenkürzel-, Einstellungen- und Dialoglisten haben sichtbare Scrollbars und
+  Sprungmarken; die Playlist-Auswahl öffnet am angeklickten Titel, Duplizieren nutzt ein eigenes
+  Symbol, kleine Labels sind besser lesbar und Fokus-Rahmen einheitlich. Dialoge teilen sich
+  Abstände und Radien; Radio und Podcasts haben klare Leerzustände mit Aktionen, inklusive
+  Feed-URL-Dialog. „Als Nächstes“ verlinkt direkt auf die ganze Warteschlange, und die Player-Leiste
+  passt in schmale Fenster.
 - **Popups & Kontextmenüs**: Einträge in Kontextmenüs lösen keine Aktion der darunterliegenden
   Zeile mehr aus. Kontextmenü, Playlist-Auswahl, Sortier- und Geräte-Popup sind modal, schließen
   mit Escape und blockieren Klicks auf die Seite dahinter. Die Playlist-Auswahl schließt vor

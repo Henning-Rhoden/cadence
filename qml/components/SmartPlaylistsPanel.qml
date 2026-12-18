@@ -68,7 +68,7 @@ Item {
         Text {
             text: qsTr("VORLAGEN")
             color: Theme.textTertiary
-            font.pixelSize: 9
+            font.pixelSize: 10
             font.letterSpacing: 1.6
             font.weight: Font.DemiBold
             font.family: Theme.fontFamily
@@ -148,7 +148,7 @@ Item {
             Text {
                 text: qsTr("DEINE REGELN")
                 color: Theme.textTertiary
-                font.pixelSize: 9
+                font.pixelSize: 10
                 font.letterSpacing: 1.6
                 font.weight: Font.DemiBold
                 font.family: Theme.fontFamily

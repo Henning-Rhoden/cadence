@@ -365,7 +365,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: Player.queue.count
                                 color: Theme.textTertiary
-                                font.pixelSize: 9
+                                font.pixelSize: 10
                                 font.family: Theme.fontFamily
                             }
                             anchors.verticalCenter: parent.verticalCenter
@@ -504,12 +504,20 @@ Item {
                 }
 
                 Rectangle {
+                    id: queueLink
+                    readonly property string label: Player.queue.count > 0
+                                                    ? qsTr("Warteschlange öffnen (%1)").arg(Player.queue.count)
+                                                    : qsTr("Warteschlange öffnen")
                     Layout.fillWidth: true
                     Layout.preferredHeight: 36
                     radius: 18
-                    color: allHover.hovered ? Theme.accentSoft : "transparent"
-                    border.width: 1
-                    border.color: allHover.hovered ? Theme.accent : Theme.stroke
+                    color: allHover.hovered || activeFocus ? Theme.accentSoft : "transparent"
+                    border.width: activeFocus ? 2 : 1
+                    border.color: allHover.hovered || activeFocus ? Theme.accent : Theme.stroke
+                    activeFocusOnTab: true
+                    Keys.onSpacePressed: (e) => { root.queueRequested(); e.accepted = true }
+                    Keys.onReturnPressed: (e) => { root.queueRequested(); e.accepted = true }
+                    Keys.onEnterPressed: (e) => { root.queueRequested(); e.accepted = true }
                     Behavior on color { ColorAnimation { duration: Theme.durFast } }
                     Row {
                         anchors.centerIn: parent
@@ -517,7 +525,7 @@ Item {
                         Icon { name: "queue"; size: 13; color: Theme.accent
                                anchors.verticalCenter: parent.verticalCenter }
                         Text {
-                            text: qsTr("Alle anzeigen")
+                            text: queueLink.label
                             color: Theme.accent
                             font.pixelSize: Theme.fontXS
                             font.family: Theme.fontFamily
@@ -525,7 +533,7 @@ Item {
                         }
                     }
                     Accessible.role: Accessible.Button
-                    Accessible.name: qsTr("Alle anzeigen")
+                    Accessible.name: queueLink.label
                     Accessible.onPressAction: root.queueRequested()
                     HoverHandler { id: allHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: root.queueRequested() }

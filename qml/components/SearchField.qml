@@ -13,7 +13,7 @@ Rectangle {
     implicitHeight: 38
     radius: height / 2
     color: input.activeFocus ? Theme.bg3 : Theme.bg2
-    border.width: 1
+    border.width: input.activeFocus ? 2 : 1
     border.color: input.activeFocus ? Theme.accent : Theme.stroke
     Behavior on color { ColorAnimation { duration: Theme.durFast } }
     Behavior on border.color { ColorAnimation { duration: Theme.durFast } }

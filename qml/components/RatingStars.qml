@@ -40,7 +40,7 @@ Row {
                 anchors.margins: -2
                 radius: 3
                 color: "transparent"
-                border.width: root.activeFocus ? 1 : 0
+                border.width: root.activeFocus ? 2 : 0
                 border.color: Theme.accent
             }
             opacity: starValue <= root.rating ? 1.0 : 0.45

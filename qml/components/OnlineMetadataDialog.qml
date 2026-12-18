@@ -10,7 +10,7 @@ Popup {
     property string pendingId: ""
     width: 560
     height: Math.min(580, Overlay.overlay ? Overlay.overlay.height - 48 : 580)
-    padding: 22
+    padding: 24
     modal: true
     focus: true
     anchors.centerIn: Overlay.overlay

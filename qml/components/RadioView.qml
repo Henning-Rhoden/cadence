@@ -45,7 +45,7 @@ Item {
                 background: Rectangle {
                     radius: Theme.radiusM
                     color: Theme.bgGlass
-                    border.width: 1
+                    border.width: genreField.activeFocus ? 2 : 1
                     border.color: genreField.activeFocus ? Theme.accent : Theme.stroke
                 }
                 onAccepted: root.search()
@@ -114,18 +114,33 @@ Item {
             border.width: 1
             border.color: Theme.stroke
 
-            Text {
+            ColumnLayout {
                 anchors.centerIn: parent
-                width: parent.width - 40
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
+                width: parent.width - 48
+                spacing: 14
                 visible: radio.stations.length === 0 && !radio.loading
-                text: radio.error.length > 0
-                      ? radio.error
-                      : qsTr("Sender suchen – zum Beispiel nach „Jazz“, „Klassik“ oder einem Land.")
-                color: Theme.textTertiary
-                font.pixelSize: Theme.fontS
-                font.family: Theme.fontFamily
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    text: radio.error.length > 0
+                          ? radio.error
+                          : qsTr("Sender suchen – zum Beispiel nach „Jazz“, „Klassik“ oder einem Land.")
+                    color: Theme.textTertiary
+                    font.pixelSize: Theme.fontS
+                    font.family: Theme.fontFamily
+                }
+                AppButton {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: searchField.text.trim().length > 0 ? qsTr("Erneut suchen") : qsTr("Sender suchen")
+                    icon: "search"
+                    onClicked: {
+                        if (searchField.text.trim().length > 0)
+                            root.search()
+                        else
+                            searchField.forceActiveFocus()
+                    }
+                }
             }
             Text {
                 anchors.centerIn: parent

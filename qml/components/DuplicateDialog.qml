@@ -13,7 +13,7 @@ Popup {
     anchors.centerIn: Overlay.overlay
     width: Math.min(840, Overlay.overlay ? Overlay.overlay.width - 48 : 840)
     height: Math.min(640, Overlay.overlay ? Overlay.overlay.height - 48 : 640)
-    padding: 20
+    padding: 24
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
     property var groups: []
@@ -59,7 +59,7 @@ Popup {
     exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Theme.durFast } }
 
     background: Rectangle {
-        radius: Theme.radiusL
+        radius: Theme.radiusXL
         color: Theme.bg1
         border.color: Theme.strokeStrong
     }

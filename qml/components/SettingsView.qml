@@ -15,6 +15,13 @@ Item {
     signal aboutRequested()
     signal shortcutsRequested()
 
+    function jumpTo(section) {
+        if (!section)
+            return
+        const maxY = Math.max(0, settingsFlick.contentHeight - settingsFlick.height)
+        settingsFlick.contentY = Math.max(0, Math.min(maxY, section.y - 10))
+    }
+
     component Section: Rectangle {
         id: section
         property string title: ""
@@ -58,12 +65,22 @@ Item {
     }
 
     Flickable {
+        id: settingsFlick
         anchors.fill: parent
         anchors.margins: Theme.pagePadding
         contentHeight: settingsColumn.implicitHeight + 20
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+        ScrollBar.vertical: ScrollBar {
+            id: settingsScroll
+            policy: ScrollBar.AsNeeded
+            minimumSize: 0.08
+            contentItem: Rectangle {
+                implicitWidth: 7
+                radius: 3.5
+                color: settingsScroll.pressed ? Theme.accent : Theme.strokeStrong
+            }
+        }
 
         ColumnLayout {
             id: settingsColumn
@@ -76,7 +93,20 @@ Item {
                 subtitle: qsTr("Wiedergabe, Darstellung, Bibliothek und Integrationen")
             }
 
+            Flow {
+                Layout.fillWidth: true
+                Layout.preferredHeight: implicitHeight
+                spacing: 6
+                AppButton { text: qsTr("Wiedergabe"); tone: 1; buttonHeight: 30; onClicked: root.jumpTo(playbackSection) }
+                AppButton { text: qsTr("Darstellung"); tone: 1; buttonHeight: 30; onClicked: root.jumpTo(appearanceSection) }
+                AppButton { text: qsTr("Bibliothek"); tone: 1; buttonHeight: 30; onClicked: root.jumpTo(librarySection) }
+                AppButton { text: qsTr("Desktop"); tone: 1; buttonHeight: 30; onClicked: root.jumpTo(desktopSection) }
+                AppButton { text: qsTr("Scrobbling"); tone: 1; buttonHeight: 30; onClicked: root.jumpTo(scrobblingSection) }
+                AppButton { text: qsTr("Über"); tone: 1; buttonHeight: 30; onClicked: root.jumpTo(aboutSection) }
+            }
+
             Section {
+                id: playbackSection
                 title: qsTr("Wiedergabe")
                 RowLayout {
                     Layout.fillWidth: true
@@ -139,6 +169,7 @@ Item {
             }
 
             Section {
+                id: appearanceSection
                 title: qsTr("Darstellung")
                 RowLayout {
                     Layout.fillWidth: true
@@ -210,6 +241,7 @@ Item {
             }
 
             Section {
+                id: librarySection
                 title: qsTr("Bibliothek")
                 RowLayout {
                     Layout.fillWidth: true
@@ -236,6 +268,7 @@ Item {
             }
 
             Section {
+                id: desktopSection
                 title: qsTr("Desktop")
                 RowLayout {
                     Layout.fillWidth: true
@@ -278,6 +311,7 @@ Item {
             }
 
             Section {
+                id: scrobblingSection
                 title: qsTr("Scrobbling (ListenBrainz)")
                 RowLayout {
                     Layout.fillWidth: true
@@ -306,7 +340,7 @@ Item {
                         background: Rectangle {
                             radius: Theme.radiusS
                             color: Theme.bg3
-                            border.width: 1
+                            border.width: tokenField.activeFocus ? 2 : 1
                             border.color: tokenField.activeFocus ? Theme.accent : Theme.stroke
                         }
                         onTextEdited: scrobbler.token = text
@@ -332,6 +366,7 @@ Item {
             }
 
             Section {
+                id: aboutSection
                 title: qsTr("Über Cadence")
                 RowLayout {
                     Layout.fillWidth: true

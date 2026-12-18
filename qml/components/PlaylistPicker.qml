@@ -17,6 +17,21 @@ Popup {
     x: parent ? parent.width - width : 0
     y: parent ? -height - 8 : 0
 
+    // Open near a click / button instead of fixed to the top-right corner.
+    function openNear(sceneX, sceneY) {
+        open()
+        if (!root.parent)
+            return
+        const p = root.parent.mapFromItem(null, sceneX, sceneY)
+        const margin = 8
+        const w = root.width
+        const h = root.height > 0 ? root.height : root.implicitHeight
+        const maxX = Math.max(margin, root.parent.width - w - margin)
+        const maxY = Math.max(margin, root.parent.height - h - margin)
+        root.x = Math.max(margin, Math.min(maxX, p.x - w / 2))
+        root.y = Math.max(margin, Math.min(maxY, p.y + 12))
+    }
+
     background: Rectangle {
         radius: Theme.radiusL
         color: Theme.bg2
@@ -124,7 +139,7 @@ Popup {
                 background: Rectangle {
                     radius: Theme.radiusM
                     color: Theme.bg3
-                    border.width: 1
+                    border.width: newName.activeFocus ? 2 : 1
                     border.color: newName.activeFocus ? Theme.accent : Theme.stroke
                 }
                 onAccepted: root.createPlaylist()

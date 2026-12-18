@@ -80,7 +80,7 @@ Rectangle {
         anchors.fill: parent
         radius: root.radius
         color: "transparent"
-        border.width: root.activeFocus ? 1 : 0
+        border.width: root.activeFocus ? 2 : 0
         border.color: Theme.accent
         visible: root.activeFocus
     }

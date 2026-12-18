@@ -13,7 +13,7 @@ Popup {
     onClosed: UiState.modalCount = Math.max(0, UiState.modalCount - 1)
     width: Math.min(880, Overlay.overlay ? Overlay.overlay.width - 60 : 880)
     height: Math.min(680, Overlay.overlay ? Overlay.overlay.height - 60 : 680)
-    padding: 20
+    padding: 24
     anchors.centerIn: Overlay.overlay
     closePolicy: Popup.CloseOnEscape
     focus: true
@@ -292,7 +292,7 @@ Popup {
     }
 
     background: Rectangle {
-        radius: Theme.radiusL
+        radius: Theme.radiusXL
         color: Theme.bg1
         border.width: 1
         border.color: Theme.strokeStrong
@@ -332,7 +332,7 @@ Popup {
             background: Rectangle {
                 radius: Theme.radiusS
                 color: Theme.bg3
-                border.width: 1
+                border.width: nameInput.activeFocus ? 2 : 1
                 border.color: nameInput.activeFocus ? Theme.accent : Theme.stroke
             }
         }

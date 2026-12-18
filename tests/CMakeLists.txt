@@ -12,7 +12,6 @@ add_executable(cadence_tests
     test_waveform.cpp
     test_decoder.cpp
     test_segment.cpp
-    test_navigation.cpp
     test_smart_playlist.cpp
     test_equalizer.cpp
     test_crossfade.cpp
@@ -26,6 +25,7 @@ target_link_libraries(cadence_tests PRIVATE cadence_core Catch2::Catch2WithMain 
 if(CADENCE_BUILD_APP)
     target_sources(cadence_tests PRIVATE
         test_queue_model.cpp
+        test_navigation.cpp
         test_playlist_model.cpp
         test_library_model.cpp
         test_player_controller.cpp

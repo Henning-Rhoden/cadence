@@ -4,11 +4,10 @@
 
 #include <QBuffer>
 #include <QColor>
+#include <QFutureWatcher>
 #include <QImage>
 #include <QImageReader>
-#include <QMetaObject>
 #include <QMutexLocker>
-#include <QPointer>
 #include <QtConcurrent>
 
 #include <algorithm>
@@ -156,31 +155,30 @@ QVariantList CoverPalette::forPath(const QString& path) {
         pending_.insert(key);
     }
 
-    QPointer<CoverPalette> self(this);
-    futures_.addFuture(QtConcurrent::run([self, path, key] {
-        QVariantList out;
-        try {
-            out = compute(path);
-        } catch (...) {
-            out.clear();
+    // The worker only computes and returns the colours; it never touches `this`. A QFutureWatcher
+    // delivers the result on the UI thread, so the object can be destroyed at any time without a
+    // cross-thread pointer race.
+    auto* watcher = new QFutureWatcher<QVariantList>(this);
+    connect(watcher, &QFutureWatcher<QVariantList>::finished, this, [this, watcher, key] {
+        const QVariantList out = watcher->result();
+        watcher->deleteLater();
+        {
+            QMutexLocker lock(&mutex_);
+            pending_.remove(key);
+            cache_.insert(key, new QVariantList(out));
+            ++revision_;
         }
-        if (!self)
-            return;
-        QMetaObject::invokeMethod(
-            self,
-            [self, key, out = std::move(out)]() mutable {
-                if (!self)
-                    return;
-                {
-                    QMutexLocker lock(&self->mutex_);
-                    self->pending_.remove(key);
-                    self->cache_.insert(key, new QVariantList(out));
-                    ++self->revision_;
-                }
-                emit self->changed();
-            },
-            Qt::QueuedConnection);
-    }));
+        emit changed();
+    });
+    auto future = QtConcurrent::run([path] {
+        try {
+            return compute(path);
+        } catch (...) {
+            return QVariantList{};
+        }
+    });
+    watcher->setFuture(future);
+    futures_.addFuture(future);
     return {};
 }
 

@@ -22,6 +22,13 @@ void PlayerController::saveQueueState() const {
     session::saveQueue(s, queue_.allRecords(), queue_.currentIndex(), position);
 }
 
+void PlayerController::saveQueuePosition() const {
+    QSettings s;
+    const qint64 position =
+        seekGuard_.isValid() && seekGuard_.elapsed() < 400 ? pendingSeekMs_ : snap_.positionMs;
+    session::saveQueuePosition(s, position);
+}
+
 void PlayerController::restoreQueueState() {
     // Deterministic runs (tests, screenshots) opt out with CADENCE_NO_QUEUE_RESTORE.
 #ifdef CADENCE_ENABLE_TEST_HOOKS
@@ -131,6 +138,19 @@ void PlayerController::saveSettings() const {
 }
 
 void PlayerController::scheduleStateSave() {
+    stateSaveQueued_ = true;
+    if (!stateSaveTimer_.isActive())
+        stateSaveTimer_.start();
+}
+
+void PlayerController::scheduleSettingsSave() {
+    settingsSaveQueued_ = true;
+    if (!stateSaveTimer_.isActive())
+        stateSaveTimer_.start();
+}
+
+void PlayerController::schedulePositionSave() {
+    positionSaveQueued_ = true;
     if (!stateSaveTimer_.isActive())
         stateSaveTimer_.start();
 }
@@ -148,7 +168,7 @@ void PlayerController::setTheme(int theme) {
         return;
     theme_ = theme;
     emit appearanceChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
 }
 
 void PlayerController::setAppIcon(int icon) {
@@ -157,7 +177,7 @@ void PlayerController::setAppIcon(int icon) {
         return;
     appIcon_ = icon;
     emit appIconChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
 }
 
 QString PlayerController::appIconSource() const {
@@ -174,7 +194,7 @@ void PlayerController::setUiScale(qreal scale) {
         return;
     uiScale_ = scale;
     emit appearanceChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
 }
 
 void PlayerController::setAutoScan(bool on) {
@@ -182,7 +202,7 @@ void PlayerController::setAutoScan(bool on) {
         return;
     autoScan_ = on;
     emit settingsChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
 }
 
 void PlayerController::setCloseToTray(bool on) {
@@ -190,7 +210,7 @@ void PlayerController::setCloseToTray(bool on) {
         return;
     closeToTray_ = on;
     emit settingsChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
 }
 
 void PlayerController::setNotificationsEnabled(bool on) {
@@ -198,7 +218,7 @@ void PlayerController::setNotificationsEnabled(bool on) {
         return;
     notifications_ = on;
     emit settingsChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
 }
 
 void PlayerController::setTrayAvailable(bool on) {
@@ -214,7 +234,7 @@ void PlayerController::setReplayGainMode(int mode) {
     rgMode_ = mode;
     engine_.setReplayGainMode(static_cast<ReplayGainMode>(rgMode_));
     emit replayGainChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
 }
 
 void PlayerController::setReplayGainPreamp(qreal db) {
@@ -224,7 +244,7 @@ void PlayerController::setReplayGainPreamp(qreal db) {
     rgPreamp_ = db;
     engine_.setReplayGainPreamp(static_cast<float>(rgPreamp_));
     emit replayGainChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
 }
 
 void PlayerController::setEqEnabled(bool on) {
@@ -233,7 +253,7 @@ void PlayerController::setEqEnabled(bool on) {
     eqEnabled_ = on;
     engine_.setEqEnabled(on);
     emit eqChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
 }
 
 void PlayerController::setEqPreamp(qreal db) {
@@ -244,7 +264,7 @@ void PlayerController::setEqPreamp(qreal db) {
     eqPreset_.clear();
     engine_.setEqPreamp(static_cast<float>(db));
     emit eqChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
 }
 
 QStringList PlayerController::eqPresets() const {
@@ -361,7 +381,7 @@ void PlayerController::setEqBand(int band, qreal db) {
     eqPreset_.clear();
     engine_.setEqBand(band, static_cast<float>(db));
     emit eqChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
 }
 
 void PlayerController::applyEqPreset(const QString& name) {
@@ -395,7 +415,7 @@ void PlayerController::applyEqPreset(const QString& name) {
         custom != customEqPresets_.end())
         eqPreset_ = custom->name;
     emit eqChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
 }
 
 void PlayerController::resetEq() {
@@ -411,7 +431,7 @@ void PlayerController::setCrossfadeEnabled(bool on) {
     crossfadeEnabled_ = on;
     engine_.setCrossfadeMs(on ? static_cast<int>(crossfadeSeconds_ * 1000.0) : 0);
     emit crossfadeChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
 }
 
 void PlayerController::setCrossfadeSeconds(qreal sec) {
@@ -422,7 +442,7 @@ void PlayerController::setCrossfadeSeconds(qreal sec) {
     if (crossfadeEnabled_)
         engine_.setCrossfadeMs(static_cast<int>(crossfadeSeconds_ * 1000.0));
     emit crossfadeChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
 }
 
 } // namespace cadence

@@ -23,6 +23,8 @@ class Scrobbler : public QObject {
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY settingsChanged)
     Q_PROPERTY(QString token READ token WRITE setToken NOTIFY settingsChanged)
     Q_PROPERTY(bool configured READ configured NOTIFY settingsChanged)
+    /// False when no keychain backend is available and the token falls back to QSettings.
+    Q_PROPERTY(bool secureStorage READ secureStorage NOTIFY settingsChanged)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
     Q_PROPERTY(int pendingCount READ pendingCount NOTIFY statusChanged)
 
@@ -37,6 +39,7 @@ class Scrobbler : public QObject {
     QString token() const { return token_; }
     void setToken(const QString& token);
     bool configured() const { return enabled_ && !token_.isEmpty(); }
+    bool secureStorage() const { return secureStorage_; }
     QString status() const { return status_; }
     int pendingCount() const { return static_cast<int>(pending_.size()); }
 
@@ -76,6 +79,7 @@ class Scrobbler : public QObject {
     QNetworkAccessManager net_;
     QTimer retryTimer_;
     bool enabled_ = false;
+    bool secureStorage_ = false;
     QString token_;
     QString status_;
     QString title_, artist_, album_;

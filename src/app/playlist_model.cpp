@@ -119,7 +119,9 @@ void PlaylistTracksModel::rebuildVisible() {
 }
 
 void PlaylistTracksModel::setRows(std::int64_t playlistId, std::vector<TrackRecord> rows) {
-    const bool playlistSwitched = !items_.empty() || playlistId != playlistId_;
+    // Reloading the same playlist (after a move or remove) keeps the active filter; only a real
+    // playlist switch clears it. `playlistId_` starts at -1, so the first load never resets.
+    const bool playlistSwitched = playlistId != playlistId_;
     const bool resetFilter = playlistSwitched && !filter_.isEmpty();
     if (resetFilter)
         filter_.clear();

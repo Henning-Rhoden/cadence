@@ -4,6 +4,29 @@
 
 All released versions of Cadence and their changes, newest first.
 
+## 0.9.5
+- **Bug fixes**:
+  - Playlist: the search filter survives moving or removing tracks in the same playlist. It is
+    only cleared when switching to a different playlist.
+  - Tag editor: the destructor waits at most 10 s; after that a blocked write keeps running in
+    the thread pool without touching the object (progress is posted through a guarded sink).
+  - Cover palette: workers hand their result to the UI thread via `QFutureWatcher`; the
+    `QPointer` race on shutdown is gone.
+  - Podcasts: removed the duplicate `episodesChanged` after loading a feed.
+- **Improvements**:
+  - Queue: the periodic position save (every 10 s) only writes `queue/positionMs`. Queue JSON
+    and settings are saved only when they actually changed.
+  - Duplicate search: the database now loads only tracks that really are duplicates, in bounded
+    chunks; grouping runs in two passes.
+  - MPRIS: `Metadata` uses a stamped cover cache and writes the art file atomically only for a
+    new cover version.
+  - ListenBrainz: the QSettings fallback restricts the settings file to owner-only permissions
+    (0600), and the settings page shows a notice when no keychain is available.
+  - Spectrum: ring masks are dedicated sample constants with a `static_assert`; the nested
+    `kInputMask * 2` logic is gone.
+  - Docs: “lock-free engine” wording made precise (lock-free real-time path, commands briefly
+    mutex-protected), limits and the 10 s timeout description match the code.
+
 ## 0.9.4
 - **GUI polish**: shortcut, settings and dialog lists have visible scrollbars and jump links; the
   playlist picker opens at the clicked track, duplicate uses its own icon, small labels are easier

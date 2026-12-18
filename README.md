@@ -10,7 +10,8 @@
 
 <p align="center">
   <strong>Ein ruhiger, schneller Musikplayer für den Linux-Desktop.</strong><br>
-  Eigene lock-freie Audio-Engine, schnelle lokale Bibliothek, echte Wellenform und ein
+  Eigene Audio-Engine mit lock-freiem Echtzeit-Pfad (Audio-Callback ohne Locks), schnelle lokale
+  Bibliothek, echte Wellenform und ein
   aufgeräumtes Interface im Studio-Dark-Look – dazu Lyrics, Internetradio, Podcasts und
   optionale Online-Metadaten, ohne die Kontrolle über die lokale Bibliothek abzugeben.
 </p>
@@ -213,7 +214,7 @@ Online-Funktionen sind optional und blockieren die lokale Wiedergabe nie.
 
 - **C++23**, **Qt 6.8** (QML/Quick, QuickControls2, Concurrent, Network, Widgets, DBus)
 - **FFmpeg** für Dekodierung und Wellenform, **TagLib** für Metadaten
-- **QtKeychain** für den ListenBrainz-Token im System-Schlüsselbund (Fallback auf `QSettings`)
+- **QtKeychain** für den ListenBrainz-Token im System-Schlüsselbund (Fallback auf `QSettings` mit Besitzer-Rechten 0600)
 - **SQLite ≥ 3.35** mit FTS5, WAL und einer Verbindung pro Thread (die Version wird beim Öffnen
   geprüft, weil die Bibliothek `INSERT … RETURNING` nutzt)
 - **miniaudio** für die Ausgabe, **readerwriterqueue** für UI→Engine-Kommandos
@@ -371,13 +372,14 @@ ist und die acht Seiten sich voneinander unterscheiden.
 - Radio, Podcasts, Lyrics und Online-Metadaten brauchen Internet; ohne Verbindung bleiben die
   lokalen Funktionen vollständig nutzbar. ListenBrainz ist nur mit eigenem Token aktiv; der Token
 liegt im System-Schlüsselbund (QtKeychain) und fällt nur ohne Schlüsselbund-Dienst auf
-`QSettings` zurück.
+`QSettings` zurück (nur für den Besitzer lesbar; die Einstellungen zeigen dann einen Hinweis).
 - CUE wird als Playlist mit Verweisen auf die referenzierten Albumdateien importiert, nicht in
   sample-genaue virtuelle Einzeltitel zerlegt. Formate wie WMA, APE oder DSD hängen von den
   FFmpeg-Codecs der Installation ab.
-- Tag-Schreiben arbeitet atomar (temporäre Kopie im selben Ordner, danach Umbenennen). Tag-Editor
-  und Bibliothek warten beim Schließen dennoch auf laufende Hintergrundarbeit (Tag-Schreiben mit
-  10-s-Timeout, der Scanner wartet auf seinen Thread).
+- Tag-Schreiben arbeitet atomar (temporäre Kopie im selben Ordner, danach Umbenennen). Der
+  Tag-Editor wartet beim Schließen höchstens 10 s; danach läuft ein blockierter Schreibvorgang im
+  Thread-Pool weiter, ohne die Oberfläche anzufassen (der Prozess kann beim Beenden dennoch auf
+  den Thread-Pool warten). Der Scanner joint seinen Thread.
 - Netzantworten (JSON, Feeds, Cover, Lyrics) sind größenbegrenzt; zu große Antworten werden mit
   Meldung abgelehnt. FFmpeg bricht Lesevorgänge nach 15 s ohne Fortschritt ab, auch bei lokalen
   Netzlaufwerken.

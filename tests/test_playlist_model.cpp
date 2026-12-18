@@ -66,6 +66,21 @@ TEST_CASE("PlaylistTracksModel keeps original order for filtered rows") {
     tracks.setFilter("");
     REQUIRE(tracks.count() == 3);
     REQUIRE(tracks.record(1)->path == "/m/beta.flac");
+
+    // Reloading the same playlist (e.g. after a move or remove) must keep the filter.
+    tracks.setFilter("alpha");
+    REQUIRE(tracks.count() == 2);
+    tracks.setRows(7, {make("/m/alpha-two.flac", "Alpha Two", 3000), make("/m/beta.flac", "Beta", 2000),
+                       make("/m/alpha.flac", "Alpha", 1000)});
+    REQUIRE(tracks.filter() == "alpha");
+    REQUIRE(tracks.count() == 2);
+    REQUIRE(tracks.record(0)->path == "/m/alpha-two.flac");
+    REQUIRE(tracks.record(1)->path == "/m/alpha.flac");
+
+    // Switching to a different playlist clears the filter.
+    tracks.setRows(8, {make("/m/gamma.flac", "Gamma", 500)});
+    REQUIRE(tracks.filter().isEmpty());
+    REQUIRE(tracks.count() == 1);
 }
 
 TEST_CASE("PlaylistModel reloads names and PlaylistTracksModel sums duration") {

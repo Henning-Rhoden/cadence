@@ -52,8 +52,8 @@
     </message>
     <message>
         <location line="+41"/>
-        <source>Cadence ist ein unabhängiges Open-Source-Projekt im Studio-Dark-Look (warmes Schwarzbraun, Pergament, Amber). Gapless-Engine, echte Wellenform, ReplayGain mit Peak-Schutz, 10-Band-Equalizer, Crossfade, Ordner-Cover, Smart Playlists mit verschachtelten Regeln und Sterne-Bewertung. Bibliothek mit Album-/Künstler-Drilldown, Root-Filtern, Mehrfachauswahl und Batch-Tags; Playlists aus M3U und CUE. Optional kommen Online-Metadaten und Cover, Lyrics, Internetradio, Podcasts und ListenBrainz-Scrobbling dazu – fehlgeschlagene Scrobbles werden offline gespeichert und später nachgesendet – nur wenn du sie öffnest. Tags schreibt Cadence atomar über eine temporäre Datei, damit ein Absturz keine Musikdatei beschädigt. Warteschlange und Position werden beim Beenden gesichert und beim Start wiederhergestellt. Kein Tracking, keine Cloud, kein Konto nötig – deine Bibliothek bleibt lokal.</source>
-        <translation>Cadence is an independent open-source project in the studio dark look (warm black-brown, parchment, amber). Gapless engine, real waveform, ReplayGain with peak protection, 10-band equalizer, crossfade, folder covers, smart playlists with nested rules and star ratings. Library with album/artist drill-down, root filters, multi-select and batch tags; playlists from M3U and CUE. Optional online metadata and covers, lyrics, internet radio, podcasts and ListenBrainz scrobbling join in – failed scrobbles are saved offline and resent later – only when you open them. Cadence writes tags atomically through a temporary file so a crash cannot damage a music file. Queue and position are saved on exit and restored on start. No tracking, no cloud, no account needed – your library stays local.</translation>
+        <source>Cadence ist ein unabhängiges Open-Source-Projekt im Studio-Dark-Look (warmes Schwarzbraun, Pergament, Amber). Gapless-Engine, echte Wellenform, ReplayGain mit Peak-Schutz, 10-Band-Equalizer, Crossfade, Ordner-Cover, Smart Playlists mit verschachtelten Regeln und Sterne-Bewertung. Bibliothek mit Album-/Künstler-Drilldown, Root-Filtern, Mehrfachauswahl und Batch-Tags; Playlists aus M3U und CUE. Optional kommen Online-Metadaten und Cover, Lyrics, Internetradio, Podcasts und ListenBrainz-Scrobbling dazu – fehlgeschlagene Scrobbles werden offline gespeichert und später nachgesendet – nur wenn du sie öffnest. Tags schreibt Cadence atomar über eine temporäre Datei, damit ein Absturz keine Musikdatei beschädigt. Warteschlange und Position werden beim Beenden gesichert und beim Start wiederhergestellt. Ohne System-Schlüsselbund liegt der ListenBrainz-Token nur für den Besitzer lesbar in den Einstellungen. Kein Tracking, keine Cloud, kein Konto nötig – deine Bibliothek bleibt lokal.</source>
+        <translation>Cadence is an independent open-source project in the studio dark look (warm black-brown, parchment, amber). Gapless engine, real waveform, ReplayGain with peak protection, 10-band equalizer, crossfade, folder covers, smart playlists with nested rules and star ratings. Library with album/artist drill-down, root filters, multi-select and batch tags; playlists from M3U and CUE. Optional online metadata and covers, lyrics, internet radio, podcasts and ListenBrainz scrobbling join in – failed scrobbles are saved offline and resent later – only when you open them. Cadence writes tags atomically through a temporary file so a crash cannot damage a music file. Queue and position are saved on exit and restored on start. Without a system keychain, the ListenBrainz token is stored in the settings readable by the owner only. No tracking, no cloud, no account needed – your library stays local.</translation>
     </message>
     <message>
         <location line="+37"/>
@@ -2017,6 +2017,10 @@
         <translation>Enter the API token from your ListenBrainz settings. The token is stored in the system keychain (QtKeychain); without a token everything stays offline.</translation>
     </message>
     <message>
+        <source>Kein System-Schlüsselbund verfügbar: Der Token liegt im Klartext in der Konfigurationsdatei (nur für den Besitzer lesbar).</source>
+        <translation>No system keychain available: the token is stored in plain text in the settings file (readable by the owner only).</translation>
+    </message>
+    <message>
         <location line="-315"/>
         <source>Klangwelle</source>
         <translation>Sound wave</translation>
@@ -3170,8 +3174,8 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>ListenBrainz-Scrobbling (Token im Schlüsselbund)</source>
-        <translation>ListenBrainz scrobbling (token in the keychain)</translation>
+        <source>ListenBrainz-Scrobbling (Token im Schlüsselbund, sonst QSettings)</source>
+        <translation>ListenBrainz scrobbling (token in the keychain, QSettings otherwise)</translation>
     </message>
     <message>
         <location line="+1"/>

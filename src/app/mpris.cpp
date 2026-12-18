@@ -11,6 +11,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QUrl>
 #include <QVariantMap>
@@ -22,23 +24,44 @@ qint64 usToMs(qlonglong us) {
     return us >= 0 ? (us + 500) / 1000 : -((-us + 500) / 1000);
 }
 
+struct ArtCacheEntry {
+    qint64 stamp = 0;
+    QString url;
+};
+
+/// Writes the cover to the cache directory once per (track, cover stamp) pair. D-Bus clients
+/// poll `Metadata`; without this cache every read decoded the cover and rewrote the file.
 QString artUrlFor(const QString& path) {
     if (path.isEmpty())
         return {};
-    const auto bytes = readCoverBytes(path.toStdString());
-    if (bytes.empty())
+    static QHash<QString, ArtCacheEntry> cache;
+    const auto filePath = std::filesystem::path(path.toStdString());
+    const qint64 stamp = coverCacheStamp(filePath);
+    if (const auto it = cache.constFind(path); it != cache.constEnd() && it->stamp == stamp &&
+                                               !it->url.isEmpty() &&
+                                               QFileInfo::exists(QUrl(it->url).toLocalFile()))
+        return it->url;
+
+    const auto bytes = readCoverBytes(filePath);
+    if (bytes.empty()) {
+        cache.remove(path);
         return {};
+    }
     const QString dir =
         QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/mpris");
     QDir().mkpath(dir);
     const QString file = QDir(dir).filePath(QStringLiteral("art-%1.jpg").arg(qHash(path), 8, 16, QChar('0')));
-    QFile f(file);
+    QSaveFile f(file);
     if (!f.open(QIODevice::WriteOnly) ||
         f.write(reinterpret_cast<const char*>(bytes.data()), static_cast<qint64>(bytes.size())) !=
-            static_cast<qint64>(bytes.size()))
+            static_cast<qint64>(bytes.size()) ||
+        !f.commit()) {
+        f.cancelWriting();
         return {};
-    f.close();
-    return QUrl::fromLocalFile(file).toString();
+    }
+    const QString url = QUrl::fromLocalFile(file).toString();
+    cache.insert(path, ArtCacheEntry{stamp, url});
+    return url;
 }
 } // namespace
 

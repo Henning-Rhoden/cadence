@@ -84,7 +84,7 @@ void PlayerController::tick() {
         updatePodcastProgress(false);
     // Periodic crash protection: a hard kill should not lose more than a few seconds of position.
     if (snap_.state == PlayState::Playing && snap_.positionMs > 0 && (snap_.positionMs % 10000) < 20)
-        scheduleStateSave();
+        schedulePositionSave();
     if (stateCh)
         emit stateChanged();
     if (posCh)
@@ -406,7 +406,7 @@ void PlayerController::setVolume(qreal v) {
     if (muted_ && v > 0)
         setMuted(false);
     emit volumeChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
 }
 
 void PlayerController::setMuted(bool m) {
@@ -415,7 +415,7 @@ void PlayerController::setMuted(bool m) {
     muted_ = m;
     engine_.setMuted(m);
     emit mutedChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
 }
 void PlayerController::setShuffle(bool s) {
     if (s == shuffle_)
@@ -425,7 +425,7 @@ void PlayerController::setShuffle(bool s) {
     nextRow_ = -1;
     emit shuffleChanged();
     emit upNextChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
     preloadNext();
 }
 
@@ -437,7 +437,7 @@ void PlayerController::setRepeatMode(int m) {
     nextRow_ = -1;
     emit repeatModeChanged();
     emit upNextChanged();
-    scheduleStateSave();
+    scheduleSettingsSave();
     preloadNext();
 }
 

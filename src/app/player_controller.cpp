@@ -118,8 +118,15 @@ PlayerController::PlayerController(QObject* parent)
     stateSaveTimer_.setSingleShot(true);
     stateSaveTimer_.setInterval(1200);
     connect(&stateSaveTimer_, &QTimer::timeout, this, [this] {
-        saveQueueState();
-        saveSettings();
+        if (stateSaveQueued_)
+            saveQueueState();
+        else if (positionSaveQueued_)
+            saveQueuePosition();
+        if (stateSaveQueued_ || settingsSaveQueued_ || positionSaveQueued_)
+            saveSettings();
+        stateSaveQueued_ = false;
+        settingsSaveQueued_ = false;
+        positionSaveQueued_ = false;
     });
     connect(&queue_, &QueueModel::countChanged, this, &PlayerController::scheduleStateSave);
     connect(&queue_, &QueueModel::currentIndexChanged, this, &PlayerController::scheduleStateSave);
@@ -190,7 +197,7 @@ QStringList PlayerController::features() const {
         tr("Lyrics lokal oder über LRCLIB"),
         tr("Internetradio über Radio-Browser"),
         tr("Podcasts per iTunes-Suche und RSS/Atom"),
-        tr("ListenBrainz-Scrobbling (Token im Schlüsselbund)"),
+        tr("ListenBrainz-Scrobbling (Token im Schlüsselbund, sonst QSettings)"),
         tr("Scrobbles offline speichern und nachsenden"),
         tr("MPRIS & Media-Tasten"),
         tr("Geräte-Hotplug mit Recovery"),

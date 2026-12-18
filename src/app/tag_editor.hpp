@@ -7,6 +7,8 @@
 #include <QStringList>
 #include <QVariantMap>
 
+#include <memory>
+#include <mutex>
 #include <vector>
 
 namespace cadence {
@@ -50,13 +52,23 @@ class TagEditor : public QObject {
         std::vector<TrackRecord> records;
     };
 
+    /// Shared with worker threads so a timed-out destructor can detach safely: the worker may
+    /// only post progress while `self` is non-null, and the destructor clears it under the same
+    /// mutex before it stops waiting.
+    struct ProgressSink {
+        std::mutex mutex;
+        TagEditor* self = nullptr;
+    };
+
     static QVariantMap loadFieldsSync(const QStringList& paths);
-    static SaveResult saveFieldsSync(const QStringList& paths, const TagEditFields& edit, TagEditor* self);
+    static SaveResult saveFieldsSync(const QStringList& paths, const TagEditFields& edit,
+                                     const std::shared_ptr<ProgressSink>& sink);
     void setBusy(bool busy);
     void onLoadFinished();
     void onSaveFinished();
 
     bool busy_ = false;
+    std::shared_ptr<ProgressSink> sink_ = std::make_shared<ProgressSink>();
     QFutureWatcher<QVariantMap> loadWatcher_;
     QFutureWatcher<SaveResult> saveWatcher_;
 };

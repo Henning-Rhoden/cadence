@@ -23,6 +23,10 @@ struct RestoredQueue {
 void saveQueue(QSettings& settings, const std::vector<TrackRecord>& tracks, int currentRow,
                qint64 positionMs);
 
+/// Updates only the stored playback position. The queue items stay untouched, so periodic
+/// position saves do not serialize and rewrite a large queue.
+void saveQueuePosition(QSettings& settings, qint64 positionMs);
+
 /// Reads the snapshot back. Returns nullopt when nothing is stored or the JSON is broken.
 [[nodiscard]] std::optional<RestoredQueue> loadQueue(QSettings& settings);
 

@@ -362,6 +362,11 @@ Item {
                         }
                     }
                 }
+                Hint {
+                    visible: scrobbler.token.length > 0 && !scrobbler.secureStorage
+                    text: qsTr("Kein System-Schlüsselbund verfügbar: Der Token liegt im Klartext in der Konfigurationsdatei (nur für den Besitzer lesbar).")
+                    color: Theme.danger
+                }
                 Hint { text: scrobbler.status.length > 0 ? scrobbler.status : qsTr("Status: nicht verbunden") }
             }
 

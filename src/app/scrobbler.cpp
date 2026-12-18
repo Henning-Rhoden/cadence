@@ -5,6 +5,7 @@
 #include "types.hpp"
 
 #include <QDateTime>
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -23,6 +24,16 @@ const QString kKeychainService = QStringLiteral("Cadence");
 const QString kKeychainKey = QStringLiteral("listenbrainz-token");
 const QString kPendingKey = QStringLiteral("scrobble/pending");
 constexpr int kRetryIntervalMs = 10 * 60 * 1000;
+
+/// The fallback token sits in plain text in the QSettings file; keep that file readable only
+/// by its owner. QSettings may recreate the file on later writes, so this is called again
+/// whenever the fallback is written.
+void restrictSettingsFile(QSettings& settings) {
+    const QString path = settings.fileName();
+    if (path.isEmpty() || !QFile::exists(path))
+        return;
+    QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+}
 } // namespace
 
 Scrobbler::Scrobbler(QObject* parent) : QObject(parent), retryTimer_(this) {
@@ -60,6 +71,7 @@ void Scrobbler::loadToken() {
         QSettings s;
         const QString legacy = s.value(QStringLiteral("scrobble/token")).toString();
         if (job->error() == QKeychain::NoError) {
+            secureStorage_ = true;
             token_ = job->textData();
             if (token_.isEmpty() && !legacy.isEmpty()) {
                 token_ = legacy;
@@ -72,6 +84,7 @@ void Scrobbler::loadToken() {
             return;
         }
         if (job->error() == QKeychain::EntryNotFound) {
+            secureStorage_ = true;
             if (!legacy.isEmpty()) {
                 token_ = legacy;
                 storeToken(token_);
@@ -85,7 +98,10 @@ void Scrobbler::loadToken() {
         // the plain QSettings fallback instead of silently dropping the token.
         logf(LogLevel::Warning, "keychain unavailable ({}); using QSettings fallback",
              job->errorString().toStdString());
+        secureStorage_ = false;
         token_ = legacy;
+        s.sync();
+        restrictSettingsFile(s);
         emit settingsChanged();
         scheduleFlush();
     });
@@ -118,6 +134,8 @@ void Scrobbler::storeToken(const QString& token) {
         logf(LogLevel::Warning, "keychain write failed ({}); using QSettings fallback",
              j->errorString().toStdString());
         s.setValue(QStringLiteral("scrobble/token"), token);
+        s.sync();
+        restrictSettingsFile(s);
     });
     job->start();
 }

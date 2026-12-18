@@ -24,7 +24,7 @@ float bandEdge(int band) {
 }
 } // namespace
 
-SpectrumAnalyzer::SpectrumAnalyzer() : scratch_(kInputFrames * 2), input_(kInputFrames * 2) {
+SpectrumAnalyzer::SpectrumAnalyzer() : scratch_(kInputSamples), input_(kInputSamples) {
     for (std::size_t i = 0; i < kWindow; ++i) {
         const float t = static_cast<float>(i) / static_cast<float>(kWindow - 1);
         window_[i] = 0.5F - 0.5F * std::cos(2.0F * kPi * t);
@@ -73,9 +73,9 @@ void SpectrumAnalyzer::feed(const float* interleaved, std::size_t frames) noexce
     if (usedFrames >= kInputFrames)
         return; // worker is behind: drop, the visualizer must never stall the output
     frames = std::min(frames, kInputFrames - usedFrames);
-    const std::size_t start = static_cast<std::size_t>(head) & (kInputMask * 2);
+    const std::size_t start = static_cast<std::size_t>(head) & kSampleMask;
     const std::size_t samples = frames * 2;
-    const std::size_t first = std::min(samples, kInputFrames * 2 - start);
+    const std::size_t first = std::min(samples, kInputSamples - start);
     std::memcpy(input_.data() + start, interleaved, first * sizeof(float));
     if (samples > first)
         std::memcpy(input_.data(), interleaved + first, (samples - first) * sizeof(float));
@@ -88,8 +88,8 @@ std::size_t SpectrumAnalyzer::drain() noexcept {
     const auto samples = static_cast<std::size_t>(head - tail);
     if (samples == 0)
         return 0;
-    const std::size_t start = static_cast<std::size_t>(tail) & (kInputMask * 2);
-    const std::size_t first = std::min(samples, kInputFrames * 2 - start);
+    const std::size_t start = static_cast<std::size_t>(tail) & kSampleMask;
+    const std::size_t first = std::min(samples, kInputSamples - start);
     std::memcpy(scratch_.data(), input_.data() + start, first * sizeof(float));
     if (samples > first)
         std::memcpy(scratch_.data() + first, input_.data(), (samples - first) * sizeof(float));

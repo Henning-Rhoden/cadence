@@ -293,8 +293,7 @@ void PodcastController::openFeedUrl(const QString& feedUrl, const QString& title
             emit failed(error_);
             return;
         }
-        parseFeed(*body);
-        emit episodesChanged();
+        parseFeed(*body); // emits episodesChanged() itself
     });
 }
 

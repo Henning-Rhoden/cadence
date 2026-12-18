@@ -36,7 +36,7 @@ class CoverPalette : public QObject {
     QMutex mutex_;
     QCache<QString, QVariantList> cache_;
     QSet<QString> pending_;
-    QFutureSynchronizer<void> futures_;
+    QFutureSynchronizer<QVariantList> futures_;
     int revision_ = 0;
 };
 

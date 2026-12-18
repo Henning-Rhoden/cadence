@@ -153,6 +153,10 @@ smart_playlists(id, name, rules_json, match_all, limit_count, sort_field, sort_d
   `folderTracks()` (direkt bzw. rekursiv per `LIKE`-Präfix mit exakter Präfixprüfung, weil SQLite `LIKE`
   Groß-/Kleinschreibung ignoriert) und `folderInfo()` für die Wurzelkarten. `duplicateTracks()` liefert
   Gruppen mit gleichem, getrimmtem Titel und Künstler (case-insensitiv); leere Titel bleiben außen vor.
+  Die Suche läuft in zwei Durchgängen: Zuerst werden nur `id`, Titel und Artist gelesen (der Schlüssel
+  entsteht wie bei `lowerTrimmed()` in C++, weil SQLites `lower()`/`trim()` Tabs und Unicode anders
+  behandelt). Danach werden nur die Datensätze echter Dubletten in Blöcken zu 200 geladen; nicht
+  mehr die ganze Bibliothek.
 * Playlist-Positionen werden bei Insert/Move/Remove kontiguierlich und 0-basiert neu geschrieben;
   Move/Remove laden die Liste und ersetzen die Zeilen in einer Transaktion. So bleiben auch
   ältere, 1-basierte Bestände konsistent. Item-Metadaten sind Snapshots (Pfad, Titel, Artist,
@@ -194,7 +198,9 @@ Controller reicht nur Pfade und Felder durch; `fieldsLoaded` liefert gemischte W
 `saveProgress(done,total)` aktualisiert den Dialog, `recordWritten` bringt jede geschriebene Datei
 zurück. So bleiben QML und SQLite im UI-Thread: `PlayerController::onTagsRecordWritten` schreibt
 Library-DB, Playlist-Verbindung, Queue-Kopien und die Now-Playing-Metadaten fort – ohne Rescan.
-Der Destruktor wartet laufende Batches ab, damit kein Worker in ein zerstörtes QObject postet.
+Der Destruktor wartet höchstens 10 s auf laufende Batches. Vorher setzt er unter dem Mutex eines
+`ProgressSink` den Objektzeiger auf `nullptr`; ein noch laufender Worker kann danach keinen
+Fortschritt mehr posten und beendet sich im Thread-Pool, ohne das zerstörte Objekt anzufassen.
 
 ## Navigation
 
@@ -247,7 +253,8 @@ bekommt eine Meldung. So kann ein fehlerhafter oder bösartiger Server den Speic
 * `Scrobbler`: ListenBrainz `playing-now` und `single`-Import mit `duration_ms` in
   `additional_info`; der Token liegt im System-Schlüsselbund (QtKeychain, Service „Cadence“),
   ein alter `scrobble/token`-Wert in `QSettings` wird migriert, und ohne Schlüsselbund-Dienst
-  greift dieser Fallback. Optionaler Verbindungstest; Fehler landen als Statusmeldung in der
+  greift dieser Fallback. Er setzt die QSettings-Datei auf Besitzer-Rechte (0600) und meldet über
+  `secureStorage=false` einen Hinweis in den Einstellungen. Optionaler Verbindungstest; Fehler landen als Statusmeldung in der
   UI, nie als Blockade. Fehlgeschlagene `single`-Listens landen mit ihrem `listened_at` in der
   Warteschlange `scrobble/pending` (JSON in `QSettings`, max. 100, älteste fliegen zuerst) und
   werden als `listen_type: "imported"` nachgesendet – beim Start, beim Aktivieren/Token-Setzen,
@@ -264,7 +271,11 @@ bereits laufende Instanz weiter und holen deren Fenster nach vorn; der Screensho
 ## Warteschlange über Neustarts
 
 `session::saveQueue()` (`src/app/session_state.*`) schreibt beim Beenden Queue-Pfade, aktuellen
-Index und Position als kompaktes JSON nach `QSettings`; `session::loadQueue()` validiert Index
+Index und Position als kompaktes JSON nach `QSettings`. `PlayerController` unterscheidet dabei drei
+Anlässe: Strukturänderungen (Queue, Index, Titel) schreiben die volle Queue, reine
+Einstellungsänderungen nur `PlaybackSettings`, und die periodische Positionsspeicherung (alle 10 s)
+nutzt `session::saveQueuePosition()`, das nur `queue/positionMs` setzt. So wird eine große Queue
+nicht alle 10 s serialisiert. `session::loadQueue()` validiert Index
 und Position gegen die geladene Liste und verwirft kaputtes JSON. Beim Start baut
 `restoreQueueState()` die `QueueModel`-Zeilen wieder auf, setzt den `QueueNavigator` und lädt den Titel **pausiert** an die
 gespeicherte Position – kein Autoplay, fehlende Dateien werden übersprungen. Das Flag
@@ -331,7 +342,8 @@ ist – Deutsch bleibt die Referenzsprache. Die Engine- und Tag-Fehlercodes werd
 * `WaveformItem` rendert echte Peaks (FFmpeg-Decode im Thread-Pool, abbrechbar per
   `std::stop_token`), Reveal-Animation, Hover-Vorschau mit Zeit-Einblendung, Click/Drag-Seek.
 * `MPRIS` veröffentlicht UID-basierte Track-IDs, echte `CanSeek`/`CanGoNext`-Werte und sendet
-  `PropertiesChanged` nur bei Änderungen.
+  `PropertiesChanged` nur bei Änderungen. Die Cover-Datei für `mpris:artUrl` wird pro Pfad und
+  Cover-Cache-Stempel zwischengespeichert und nur bei neuer Version atomar (`QSaveFile`) geschrieben.
 * Design-Tokens (Farben inkl. Alpha-Varianten, Radien, Typo-Skala) liegen ausschließlich in
   `qml/Theme.qml` (Studio Dark: warmes Schwarzbraun, Pergament-Text, Amber/Kupfer); Komponenten
   enthalten keine Farb-Literale mehr, nur `"transparent"` als Keyword und berechnete
@@ -381,7 +393,9 @@ Punkte, Hann-Fenster, 960-Frame-Hop ≈ 50 Updates/s, 32 logarithmische Bänder 
 16 kHz) läuft in einem eigenen `std::jthread`.
 
 Der Callback ruft nur noch `feed()`, das die interleaved Frames per `memcpy` in eine SPSC-
-Warteschlange von 8000 Frames (≈ 170 ms) kopiert. Ist die Schlange voll, werden Frames
+Warteschlange von 8192 Frames (≈ 170 ms) kopiert. Die Ringgröße ist eine Zweierpotenz
+(`static_assert`); Masken beziehen sich auf Samples (`kInputSamples`, `kSampleMask`), nicht auf
+Frames. Ist die Schlange voll, werden Frames
 verworfen – ein Visualizer darf die Ausgabe nie bremsen. Der Analyse-Thread leert die Schlange
 alle 10 ms, faltet auf Mono, rechnet bei Hop-Grenzen, glättet Attack/Release und veröffentlicht
 die Bänder als `std::atomic<float>`-Array. Kommen keine Frames (Pause, Stop), läuft `idle()` und
@@ -395,8 +409,9 @@ erhalten.
 Die Farben liefert das QML-Singleton `Palette` (`CoverPalette`): Es dekodiert die Cover-Bytes aus
 dem Metadaten-Cache auf 48 px, gewichtet ein Hue-Histogramm nach Sättigung/Helligkeit und hält bis
 zu drei nutzbare Farben in einem `QCache` (Schlüssel: Pfad + Cover-Cache-Stempel). Die Berechnung
-läuft in einem Worker; ein `revision`-Zähler aktualisiert das QML-Binding, sobald das Ergebnis
-vorliegt. `NowPlayingView` zeichnet damit die Spektrum-Krone aus 28 Balken über dem Cover und
+läuft in einem Worker, der nur das Ergebnis zurückliefert; ein `QFutureWatcher` übernimmt es im
+UI-Thread (kein Objektzeiger aus dem Worker), und ein `revision`-Zähler aktualisiert das
+QML-Binding. `NowPlayingView` zeichnet damit die Spektrum-Krone aus 28 Balken über dem Cover und
 färbt die Ambient-Kreise ein.
 
 ## Tastenkürzel
@@ -534,11 +549,12 @@ setzt ein Atomic-Flag die Filterzustände (`z1/z2`) beim nächsten Audioblock zu
 Signalpfadwechsel kein Knacken erzeugt. Die Pegelanzeige in `AudioEngine` wird nach dem Clamping
 gemessen, zeigt also das tatsächlich hörbare Signal.
 
-## Bekannte Grenzen (Stand 0.9.4)
+## Bekannte Grenzen (Stand 0.9.5)
 
 - `PlayerController` bleibt eine breite QML-Fassade (nach Themen in `player_*.cpp` geteilt); die
   vielen `Q_INVOKABLE`-Methoden sind Teil der QML-API.
-- Tag-Editor und Bibliothek warten beim Schließen auf laufende Hintergrundarbeit
-  (Tag-Schreiben mit 10-s-Timeout; der Scanner joint seinen Thread).
+- Tag-Editor wartet beim Schließen höchstens 10 s; danach läuft ein blockierter Schreibvorgang im
+  Thread-Pool weiter, ohne das Objekt anzufassen (der Thread-Pool kann den Prozess beim Beenden
+  dennoch aufhalten). Der Scanner joint seinen Thread.
 - Sehr kurze Folgetitel begrenzen den Crossfade auf 40 % ihrer Länge; Frames des laufenden Titels
   jenseits dieses Fensters werden nicht mehr gemischt. DSD-Tags (DSF/DFF) brauchen TagLib 2.x.

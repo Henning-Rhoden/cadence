@@ -10,7 +10,8 @@
 
 <p align="center">
   <strong>A calm, fast music player for the Linux desktop.</strong><br>
-  A custom lock-free audio engine, a fast local library, a real waveform and a focused
+  A custom audio engine with a lock-free real-time path (the audio callback takes no locks), a
+  fast local library, a real waveform and a focused
   Studio Dark interface – plus lyrics, internet radio, podcasts and optional online metadata
   without giving up control over the local library.
 </p>
@@ -208,7 +209,7 @@ playback.
 
 - **C++23**, **Qt 6.8** (QML/Quick, QuickControls2, Concurrent, Network, Widgets, DBus)
 - **FFmpeg** for decoding and waveform data, **TagLib** for metadata
-- **QtKeychain** for the ListenBrainz token in the system keychain (falls back to `QSettings`)
+- **QtKeychain** for the ListenBrainz token in the system keychain (falls back to `QSettings` with owner-only 0600 permissions)
 - **SQLite ≥ 3.35** with FTS5, WAL and one connection per thread (the version is checked on open
   because the library uses `INSERT … RETURNING`)
 - **miniaudio** for output, **readerwriterqueue** for UI→engine commands
@@ -365,12 +366,14 @@ the eight pages differ from each other.
   runs in the background; trees beyond the limit are picked up by the next manual scan.
 - Radio, podcasts, lyrics and online metadata need internet; without a connection the local
   features remain fully usable. ListenBrainz is only active with your own token; the token lives in
-the system keychain (QtKeychain) and only falls back to `QSettings` without a keychain service.
+the system keychain (QtKeychain) and only falls back to `QSettings` without a keychain service
+(readable by the owner only; the settings page then shows a notice).
 - CUE is imported as a playlist that references the album files, not split into sample-accurate
   virtual tracks. Formats such as WMA, APE or DSD depend on the installed FFmpeg codecs.
-- Tag writes are atomic (temporary copy in the same folder, then rename). The tag editor and the
-  library still wait for running background work on shutdown (tag writes with a 10 s timeout, the
-  scanner joins its thread).
+- Tag writes are atomic (temporary copy in the same folder, then rename). The tag editor waits
+  at most 10 s on shutdown; after that a blocked write keeps running in the thread pool without
+  touching the UI (the process may still wait for the thread pool on exit). The scanner joins its
+  thread.
 - Network responses (JSON, feeds, covers, lyrics) are size-limited; oversized responses are
   rejected with a message. FFmpeg aborts reads after 15 s without progress, local network shares
   included.

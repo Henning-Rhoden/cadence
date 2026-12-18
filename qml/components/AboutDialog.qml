@@ -280,7 +280,9 @@ Popup {
                               + "nur wenn du sie öffnest. Tags schreibt Cadence atomar über eine temporäre "
                               + "Datei, damit ein Absturz keine Musikdatei beschädigt. Warteschlange und Position "
                               + "werden beim Beenden "
-                              + "gesichert und beim Start wiederhergestellt. Kein Tracking, keine Cloud, "
+                              + "gesichert und beim Start wiederhergestellt. Ohne System-Schlüsselbund "
+                              + "liegt der ListenBrainz-Token nur für den Besitzer lesbar in den "
+                              + "Einstellungen. Kein Tracking, keine Cloud, "
                               + "kein Konto nötig – deine Bibliothek bleibt lokal.")
                     wrapMode: Text.WordWrap
                     color: Theme.textTertiary

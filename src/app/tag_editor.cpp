@@ -2,7 +2,9 @@
 
 #include "logging.hpp"
 
+#include <QDeadlineTimer>
 #include <QMetaObject>
+#include <QThread>
 #include <QtConcurrent>
 
 #include <filesystem>
@@ -16,6 +18,16 @@ namespace fs = std::filesystem;
 namespace cadence {
 
 namespace {
+
+/// Bounded wait: QFuture has no timed wait, so poll `isRunning()` until the deadline.
+template <typename T>
+void waitBounded(QFuture<T>& future, int timeoutMs) {
+    if (!future.isRunning())
+        return;
+    QDeadlineTimer deadline(timeoutMs);
+    while (future.isRunning() && !deadline.hasExpired())
+        QThread::msleep(5);
+}
 
 template <typename T>
 void mergeField(std::optional<T>& acc, const T& value, bool& first) {
@@ -116,14 +128,23 @@ std::string coverMimeFor(const fs::path& file, const std::vector<unsigned char>&
 } // namespace
 
 TagEditor::TagEditor(QObject* parent) : QObject(parent) {
+    sink_->self = this;
     connect(&loadWatcher_, &QFutureWatcher<QVariantMap>::finished, this, &TagEditor::onLoadFinished);
     connect(&saveWatcher_, &QFutureWatcher<SaveResult>::finished, this, &TagEditor::onSaveFinished);
 }
 
 TagEditor::~TagEditor() {
-    // A running batch must not outlive the object: workers post progress into `this`.
-    loadWatcher_.waitForFinished();
-    saveWatcher_.waitForFinished();
+    // Stop waiting after 10 s: clear the sink first so a still-running worker can no longer touch
+    // this object. Its future then finishes in the thread pool without any callback into here.
+    {
+        std::lock_guard lock(sink_->mutex);
+        sink_->self = nullptr;
+    }
+    constexpr int kShutdownTimeoutMs = 10'000;
+    auto loadFuture = loadWatcher_.future();
+    waitBounded(loadFuture, kShutdownTimeoutMs);
+    auto saveFuture = saveWatcher_.future();
+    waitBounded(saveFuture, kShutdownTimeoutMs);
 }
 
 void TagEditor::setBusy(bool busy) {
@@ -176,7 +197,7 @@ void TagEditor::saveFields(const QStringList& paths, const QVariantMap& fields, 
     }
     setBusy(true);
     const TagEditFields edit = fieldsFromMap(fields, coverPath, coverRemove);
-    saveWatcher_.setFuture(QtConcurrent::run([paths, edit, coverPath, coverRemove, this]() mutable {
+    saveWatcher_.setFuture(QtConcurrent::run([paths, edit, coverPath, coverRemove, sink = sink_]() mutable {
         TagEditFields work = edit;
         if (!coverRemove && !coverPath.isEmpty()) {
             const fs::path img(coverPath.toStdString());
@@ -203,7 +224,7 @@ void TagEditor::saveFields(const QStringList& paths, const QVariantMap& fields, 
             work.coverMime = coverMimeFor(img, work.coverBytes);
             work.coverAction = TagEditFields::CoverAction::Replace;
         }
-        return saveFieldsSync(paths, work, this);
+        return saveFieldsSync(paths, work, sink);
     }));
 }
 
@@ -264,7 +285,7 @@ QVariantMap TagEditor::loadFieldsSync(const QStringList& paths) {
 }
 
 TagEditor::SaveResult TagEditor::saveFieldsSync(const QStringList& paths, const TagEditFields& edit,
-                                                TagEditor* self) {
+                                                const std::shared_ptr<ProgressSink>& sink) {
     SaveResult result;
     const int total = static_cast<int>(paths.size());
     int done = 0;
@@ -281,8 +302,16 @@ TagEditor::SaveResult TagEditor::saveFieldsSync(const QStringList& paths, const 
                 result.records.push_back(std::move(*rec));
         }
         ++done;
-        QMetaObject::invokeMethod(
-            self, [self, done, total] { emit self->saveProgress(done, total); }, Qt::QueuedConnection);
+        {
+            // Hold the mutex across the post: the destructor clears `self` under this lock, so
+            // it can never observe a pointer that is being torn down.
+            std::lock_guard lock(sink->mutex);
+            if (TagEditor* self = sink->self) {
+                QMetaObject::invokeMethod(
+                    self, [self, done, total] { emit self->saveProgress(done, total); },
+                    Qt::QueuedConnection);
+            }
+        }
     }
     return result;
 }

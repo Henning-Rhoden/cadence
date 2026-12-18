@@ -51,7 +51,10 @@ class SpectrumAnalyzer {
   private:
     /// Interleaved stereo frames waiting for the analysis thread.
     static constexpr std::size_t kInputFrames = 8192; // ~170 ms @ 48 kHz
-    static constexpr std::size_t kInputMask = kInputFrames - 1;
+    static_assert((kInputFrames & (kInputFrames - 1)) == 0, "ring frame count must be a power of two");
+    /// The ring holds interleaved samples (two per frame); masks index samples, not frames.
+    static constexpr std::size_t kInputSamples = kInputFrames * 2;
+    static constexpr std::size_t kSampleMask = kInputSamples - 1;
 
     void analyze() noexcept;
     void run(const std::stop_token& st) noexcept;

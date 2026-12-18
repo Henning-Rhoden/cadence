@@ -43,6 +43,10 @@ void saveQueue(QSettings& settings, const std::vector<TrackRecord>& tracks, int 
     settings.setValue(QString::fromLatin1(kPosition), std::max<qint64>(0, positionMs));
 }
 
+void saveQueuePosition(QSettings& settings, qint64 positionMs) {
+    settings.setValue(QString::fromLatin1(kPosition), std::max<qint64>(0, positionMs));
+}
+
 std::optional<RestoredQueue> loadQueue(QSettings& settings) {
     const QString raw = settings.value(QString::fromLatin1(kItems)).toString();
     if (raw.isEmpty())

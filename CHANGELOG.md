@@ -4,6 +4,30 @@
 
 Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuerst.
 
+## 0.9.5
+- **Fehlerbehebungen**:
+  - Playlist: Der Suchfilter bleibt beim Umsortieren oder Entfernen von Titeln in derselben
+    Playlist erhalten. Er wird nur noch beim Wechsel zu einer anderen Playlist geleert.
+  - Tag-Editor: Der Destruktor wartet höchstens 10 s; danach läuft ein blockierter Schreibvorgang
+    im Thread-Pool weiter, ohne das Objekt anzufassen (Fortschritt wird über einen geschützten
+    Sink gepostet).
+  - Cover-Palette: Worker liefern ihr Ergebnis über `QFutureWatcher` an den UI-Thread; das
+    `QPointer`-Rennen beim Beenden ist beseitigt.
+  - Podcasts: Doppeltes `episodesChanged` nach dem Laden eines Feeds entfernt.
+- **Verbesserungen**:
+  - Warteschlange: Die periodische Positionsspeicherung (alle 10 s) schreibt nur noch
+    `queue/positionMs`. Queue-JSON und Einstellungen werden nur bei echten Änderungen gesichert.
+  - Dubletten-Suche: Die Datenbank lädt nur noch Titel, die wirklich Dubletten sind, in
+    begrenzten Blöcken; die Gruppenbildung läuft in zwei Durchgängen.
+  - MPRIS: `Metadata` nutzt einen Cover-Cache mit Stempel und schreibt die Art-Datei atomar nur
+    bei neuer Cover-Version.
+  - ListenBrainz: Der QSettings-Fallback setzt die Konfigurationsdatei auf Besitzer-Rechte
+    (0600) und die Einstellungen zeigen einen Hinweis, wenn kein Schlüsselbund verfügbar ist.
+  - Spektrum: Ringmasken als eigene Sample-Konstanten mit `static_assert`; die verschachtelte
+    `kInputMask * 2`-Logik ist beseitigt.
+  - Doku: „lock-freie Engine“ präzisiert (lock-freier Echtzeitpfad, Kommandos kurz
+    mutexgeschützt), Grenzen und die 10-s-Timeout-Beschreibung an den Code angepasst.
+
 ## 0.9.4
 - **GUI-Feinschliff**: Tastenkürzel-, Einstellungen- und Dialoglisten haben sichtbare Scrollbars und
   Sprungmarken; die Playlist-Auswahl öffnet am angeklickten Titel, Duplizieren nutzt ein eigenes

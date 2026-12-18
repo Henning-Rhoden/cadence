@@ -329,7 +329,12 @@ class PlayerController : public QObject {
     void applyReplayGainFrom(const TrackRecord* rec);
     void preloadNext();
     int computeNext();
+    /// Queue contents, order or current row changed: rewrite the stored queue on the next tick.
     void scheduleStateSave();
+    /// Only PlaybackSettings values changed: skip the queue serialization.
+    void scheduleSettingsSave();
+    /// Periodic position save while playing: touch only `queue/positionMs`.
+    void schedulePositionSave();
     std::vector<TrackRecord> recordsForPaths(const QStringList& paths) const;
     void handleEvents();
     /// Loads every playback/appearance value from QSettings (keys live in PlaybackSettings).
@@ -345,6 +350,8 @@ class PlayerController : public QObject {
     void saveSettings() const;
     /// Writes the queue, the current row and the playback position to QSettings.
     void saveQueueState() const;
+    /// Writes only the playback position to QSettings.
+    void saveQueuePosition() const;
     /// Restores that state on the next start; pauses at the saved position instead of autoplaying.
     void restoreQueueState();
     LibraryDb* db() { return library_.db(); }
@@ -371,6 +378,9 @@ class PlayerController : public QObject {
     QTimer timer_;
     QTimer seekTimer_;
     QTimer stateSaveTimer_;
+    bool stateSaveQueued_ = false;
+    bool settingsSaveQueued_ = false;
+    bool positionSaveQueued_ = false;
     SleepTimer sleepTimer_;
     QFutureWatcher<std::vector<TrackRecord>> importWatcher_;
     QFutureWatcher<std::vector<std::optional<TrackRecord>>> pathWatcher_;

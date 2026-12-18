@@ -898,23 +898,69 @@ std::int64_t LibraryDb::countFolderTracks(const std::string& dir, const std::str
 }
 
 std::vector<std::vector<TrackRecord>> LibraryDb::duplicateTracks() const {
-    std::vector<std::vector<TrackRecord>> groups;
-    Stmt st(db_, (std::string("SELECT ") + trackSelect() +
-                  " FROM tracks t WHERE trim(t.title) <> '' ORDER BY t.path COLLATE NOCASE, t.id")
-                     .c_str());
-    if (!st.valid())
-        return groups;
-    std::map<std::pair<std::string, std::string>, std::vector<TrackRecord>> byKey;
-    while (st.row()) {
-        auto rec = trackFromRow(st);
-        const auto key = std::make_pair(lowerTrimmed(rec.title), lowerTrimmed(rec.artist));
+    // Pass 1: read only id, title and artist. The grouping key matches lowerTrimmed(), which
+    // SQLite's lower()/trim() cannot reproduce exactly (tabs, Unicode), so it is built here.
+    Stmt keys(db_, "SELECT id, title, artist FROM tracks WHERE trim(title) <> '' "
+                   "ORDER BY path COLLATE NOCASE, id");
+    if (!keys.valid())
+        return {};
+    std::map<std::pair<std::string, std::string>, std::vector<std::int64_t>> idsByKey;
+    while (keys.row()) {
+        const auto id = keys.column64(0);
+        const auto key = std::make_pair(lowerTrimmed(keys.columnText(1)), lowerTrimmed(keys.columnText(2)));
         if (key.first.empty())
             continue;
-        byKey[key].push_back(std::move(rec));
+        idsByKey[key].push_back(id);
     }
+
+    // Pass 2: load the full records only for tracks that really are duplicates, in bounded chunks.
+    std::vector<std::int64_t> wanted;
+    for (const auto& [key, ids] : idsByKey)
+        if (ids.size() > 1)
+            wanted.insert(wanted.end(), ids.begin(), ids.end());
+    if (wanted.empty())
+        return {};
+
+    std::map<std::pair<std::string, std::string>, std::vector<TrackRecord>> byKey;
+    constexpr std::size_t kChunk = 200;
+    for (std::size_t offset = 0; offset < wanted.size(); offset += kChunk) {
+        const std::size_t count = std::min(kChunk, wanted.size() - offset);
+        std::string sql = std::string("SELECT ") + trackSelect() + " FROM tracks t WHERE t.id IN (";
+        for (std::size_t i = 0; i < count; ++i) {
+            if (i != 0)
+                sql.push_back(',');
+            sql += "?" + std::to_string(i + 1);
+        }
+        sql += ')';
+        Stmt st(db_, sql.c_str());
+        if (!st.valid())
+            return {};
+        for (std::size_t i = 0; i < count; ++i)
+            st.i64(static_cast<int>(i + 1), wanted[offset + i]);
+        while (st.row()) {
+            auto rec = trackFromRow(st);
+            const auto key = std::make_pair(lowerTrimmed(rec.title), lowerTrimmed(rec.artist));
+            byKey[key].push_back(std::move(rec));
+        }
+    }
+
+    // Restore the previous order: groups by key, tracks by lower-cased path then id.
+    auto lowerPath = [](const std::string& path) {
+        std::string out = path;
+        for (char& c : out)
+            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return out;
+    };
+    std::vector<std::vector<TrackRecord>> groups;
     for (auto& [key, records] : byKey) {
-        if (records.size() > 1)
-            groups.push_back(std::move(records));
+        if (records.size() < 2)
+            continue;
+        std::ranges::sort(records, [&lowerPath](const TrackRecord& a, const TrackRecord& b) {
+            const std::string pa = lowerPath(a.path);
+            const std::string pb = lowerPath(b.path);
+            return pa != pb ? pa < pb : a.id < b.id;
+        });
+        groups.push_back(std::move(records));
     }
     return groups;
 }

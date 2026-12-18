@@ -19,7 +19,11 @@ Item {
     readonly property bool showUpNext: width >= 1120
 
     // Dominant colours of the current cover art; drives the ambient wash and the spectrum ring.
-    readonly property var palette: Palette.forPath(Player.path)
+    // The palette is computed off the UI thread; `revision` re-evaluates this binding when ready.
+    readonly property var palette: {
+        Palette.revision
+        return Palette.forPath(Player.path)
+    }
     readonly property color paletteA: palette && palette.length > 0 ? palette[0] : Theme.accent
     readonly property color paletteB: palette && palette.length > 1 ? palette[1] : Theme.accentAlt
 

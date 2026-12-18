@@ -215,6 +215,7 @@ Popup {
                     Pill { text: "FFmpeg" }
                     Pill { text: "SQLite" }
                     Pill { text: "TagLib" }
+                    Pill { text: "QtKeychain" }
                     Pill { text: "Qt Network" }
                 }
             }
@@ -239,36 +240,7 @@ Popup {
                     columnSpacing: 18
                     rowSpacing: 9
                     Repeater {
-                        model: [
-                            qsTr("Gapless-Engine ohne Lücken"),
-                            qsTr("FLAC, MP3, WAV, AAC, OGG/Opus, AIFF, WMA, APE, DSD"),
-                            qsTr("Schnelle Volltextsuche (FTS5)"),
-                            qsTr("Album- & Künstler-Drilldown"),
-                            qsTr("Root-Filter und Mehrfachauswahl"),
-                            qsTr("Batch-Tags mit Fortschritt"),
-                            qsTr("Playlists anlegen & per Drag ordnen"),
-                            qsTr("M3U und CUE als Playlist importieren"),
-                            qsTr("Warteschlange per Drag umsortieren"),
-                            qsTr("Cover aus Tags oder cover.jpg"),
-                            qsTr("Online-Metadaten & Cover (MusicBrainz)"),
-                            qsTr("Lyrics lokal oder über LRCLIB"),
-                            qsTr("Internetradio über Radio-Browser"),
-                            qsTr("Podcasts per iTunes-Suche und RSS"),
-                            qsTr("ListenBrainz-Scrobbling (optional)"),
-                            qsTr("MPRIS & Media-Tasten"),
-                            qsTr("Geräte-Hotplug mit Recovery"),
-                            qsTr("Frei belegbare Tastenkürzel"),
-                            qsTr("Als Nächstes rechts im Blick"),
-                            qsTr("Crossfade mit Equal-Power"),
-                            qsTr("10-Band-Equalizer & ReplayGain"),
-                            qsTr("Smart Playlists mit Regel-Editor"),
-                            qsTr("Queue überlebt den Neustart"),
-                            qsTr("Rekursiver Ordner-Watcher"),
-                            qsTr("Sleep-Timer, Tray & Benachrichtigungen"),
-                            qsTr("Dunkel, Hell und Kontrast"),
-                            qsTr("Große Bibliotheken bleiben flüssig"),
-                            qsTr("Lokal, ohne Konto & Cloud")
-                        ]
+                        model: Player.features
                         delegate: RowLayout {
                             required property string modelData
                             Layout.fillWidth: true

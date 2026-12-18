@@ -22,12 +22,14 @@ void PlayerController::tick() {
         const bool timedOut = expectTimer_.isValid() && expectTimer_.elapsed() > 3000;
         if (confirmed) {
             expectUid_ = 0;
+            restorePending_ = false;
             expectTimer_.invalidate();
         } else if (timedOut) {
             // The engine never confirmed the load. Do not leave the UI on a track that is not
             // playing: clear the optimistic state instead of freezing on stale metadata.
             logf(LogLevel::Warning, "engine did not confirm uid {} within 3 s", expectUid_);
             expectUid_ = 0;
+            restorePending_ = false;
             expectTimer_.invalidate();
             if (s.track == 0) {
                 currentUid_ = 0;
@@ -116,6 +118,12 @@ void PlayerController::handleEvents() {
             if (ev->track != 0 && ev->track == expectUid_) {
                 expectUid_ = 0;
                 expectTimer_.invalidate();
+                if (restorePending_) {
+                    // A restored session stays paused when its file is missing; never start
+                    // playing the next track just because the app was opened.
+                    restorePending_ = false;
+                    break;
+                }
                 navigator_.markPlayed(ev->track);
                 if (const int row = computeNext(); row >= 0)
                     loadIndex(row, true);
@@ -164,7 +172,7 @@ void PlayerController::maybeRecordPlay() {
     const auto path = path_.toStdString();
     const auto nowMs = static_cast<std::int64_t>(QDateTime::currentMSecsSinceEpoch());
     // Reuse the already-open UI connection instead of running schema setup again.
-    if (db_ && db_->incrementPlayCount(path, nowMs)) {
+    if (LibraryDb* database = db(); database && database->incrementPlayCount(path, nowMs)) {
         playCounted_ = true;
         scrobbler_.submitListen(title_, artist_, album_, durationMs());
     }
@@ -247,6 +255,7 @@ void PlayerController::loadIndex(int row, bool autoplay, bool recordHistory) {
         navigator_.markPlayed(uid);
     currentUid_ = uid;
     expectUid_ = uid;
+    restorePending_ = false;
     expectTimer_.start();
     queue_.setCurrentUid(uid);
     updateMetaFor(rec);
@@ -290,6 +299,7 @@ void PlayerController::stop() {
     engine_.stop();
     // Do not let a still-pending load confirmation clear the retained track metadata after stop.
     expectUid_ = 0;
+    restorePending_ = false;
     expectTimer_.invalidate();
     navigator_.clearPlayed();
     seekPending_ = false;

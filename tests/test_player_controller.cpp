@@ -22,6 +22,10 @@ using namespace cadence;
 
 namespace {
 QCoreApplication* ensureApp() {
+    // Keep tests independent of queue state left behind by earlier test cases. Set this before
+    // the early return too: another test file may have created the application object first.
+    qputenv("CADENCE_NO_QUEUE_RESTORE", "1");
+    qputenv("CADENCE_NO_AUTO_SCAN", "1");
     if (QCoreApplication::instance())
         return QCoreApplication::instance();
     static int argc = 1;
@@ -142,10 +146,9 @@ TEST_CASE("PlayerController canGoNext and canGoPrevious follow repeat and queue"
     const auto a = test::writeSineWav(1);
     const auto b = test::writeSineWav(1, 880);
     p.queue().append(wavRec(a, "A"));
-    p.queue().append(wavRec(b, "B"));
+    const auto ub = p.queue().append(wavRec(b, "B"));
     p.playQueueIndex(0);
-    waitMs(80);
-    REQUIRE(p.hasTrack());
+    REQUIRE(waitFor([&] { return p.hasTrack(); }));
     REQUIRE(p.canGoNext());
     REQUIRE_FALSE(p.canGoPrevious()); // under 3 s, no history
     p.setRepeatMode(1);
@@ -154,7 +157,7 @@ TEST_CASE("PlayerController canGoNext and canGoPrevious follow repeat and queue"
     REQUIRE(p.canGoNext());
     p.setRepeatMode(0);
     p.playQueueIndex(1);
-    waitMs(80);
+    REQUIRE(waitFor([&] { return p.currentUid() == ub; }));
     REQUIRE_FALSE(p.canGoNext());
     REQUIRE(p.canGoPrevious());
     std::filesystem::remove(a);
@@ -234,16 +237,14 @@ TEST_CASE("PlayerController removeQueueRow of the current track continues with t
     const auto ua = p.queue().append(wavRec(a, "A"));
     const auto ub = p.queue().append(wavRec(b, "B"));
     p.playQueueIndex(0);
-    waitMs(80);
-    REQUIRE(p.currentUid() == ua);
+    REQUIRE(waitFor([&] { return p.currentUid() == ua; }));
     p.removeQueueRow(0);
-    waitMs(80);
+    REQUIRE(waitFor([&] { return p.currentUid() == ub; }));
     REQUIRE(p.queue().count() == 1);
-    REQUIRE(p.currentUid() == ub);
     REQUIRE(p.hasTrack());
     REQUIRE(p.title() == QStringLiteral("B"));
     p.removeQueueRow(0);
-    waitMs(50);
+    REQUIRE(waitFor([&] { return !p.hasTrack(); }));
     REQUIRE(p.queue().count() == 0);
     REQUIRE_FALSE(p.hasTrack());
     std::filesystem::remove(a);

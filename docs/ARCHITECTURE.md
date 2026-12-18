@@ -86,7 +86,10 @@ Datei nicht doppelt dekodieren.
 
 ## Datenbank
 
-SQLite im WAL-Modus, **eine Verbindung pro Thread** (UI, Scanner). Schema (`user_version=5`):
+SQLite im WAL-Modus, **eine Verbindung pro Thread**: Auf dem UI-Thread besitzt `LibraryModel`
+die Verbindung und stellt sie über `LibraryModel::db()` bereit (auch `PlayerController` nutzt sie,
+statt eine zweite auf derselben Datei zu öffnen); der Scanner-Thread hat eine eigene. Schema
+(`user_version=5`):
 
 ```sql
 tracks(
@@ -206,18 +209,24 @@ Reply-Zeiger; ein Wechsel des Titels/Senders bricht den alten Request ab (`disco
   und fragt sonst LRCLIB (`/api/get`) mit Titel, Künstler, Album und Dauer. Ein Treffer mit
   Zeitmarken wird für die Sync-Zeile im Dialog aufbereitet; `lyricsChanged` kommt auch beim
   lokalen Treffer.
-* `OnlineMetadata`: MusicBrainz-Release-Suche (User-Agent Pflicht) und anschließender
-  Cover-Art-Archive-Download; der Dialog übernimmt Titel, Albuminterpret, Jahr und Cover in den
-  Tag-Editor, gespeichert wird erst mit „Speichern“.
+* `OnlineMetadata`: MusicBrainz-Release-Suche (User-Agent Pflicht, Lucene-Sonderzeichen
+  `\\` und `"` werden maskiert) und anschließender Cover-Art-Archive-Download; temporäre
+  Cover-Dateien werden vor einem neuen Download und beim Beenden gelöscht. Der Dialog übernimmt
+  Titel, Albuminterpret, Jahr und Cover in den Tag-Editor, gespeichert wird erst mit „Speichern“.
 * `RadioController`: Radio-Browser-Suche mit Namens-/Genre-Filter, Favoriten als JSON in
   `radio/favorites`; Sender werden als HTTP(S)-Stream an die Queue gegeben.
 * `PodcastController`: iTunes-Suche, Abos als RSS-URLs in `podcasts/subscriptions`, Laden und
-  Parsen des Feeds inklusive Episodentitel, Dauer und Enclosure-URL.
-* `Scrobbler`: ListenBrainz `playing-now` und `single`-Import, Token in `scrobble/token`,
-  optionaler Verbindungstest. Fehler landen als Statusmeldung in der UI, nie als Blockade.
+  Parsen des Feeds (RSS 2.0 und Atom) inklusive Episodentitel, Dauer und Enclosure-URL. Der
+  Parser versteht verschachteltes HTML und numerische Entities; Feed-URLs sind auf `http` und
+  `https` begrenzt.
+* `Scrobbler`: ListenBrainz `playing-now` und `single`-Import mit `duration_ms` in
+  `additional_info`; der Token liegt im System-Schlüsselbund (QtKeychain, Service „Cadence“),
+  ein alter `scrobble/token`-Wert in `QSettings` wird migriert, und ohne Schlüsselbund-Dienst
+  greift dieser Fallback. Optionaler Verbindungstest; Fehler landen als Statusmeldung in der
+  UI, nie als Blockade.
 * `TrayController`: QSystemTrayIcon mit Menü (Fenster, Wiedergabe, nächster/vorheriger Titel,
-  Beenden) und Track-Benachrichtigungen; das Icon kommt aus der Qt-Ressource
-  `:/qt/qml/Cadence/icons/cadence.svg`.
+  Beenden) und Track-Benachrichtigungen; das Menü gehört dem Controller und wird im Destruktor
+  freigegeben. Das Icon kommt aus der Qt-Ressource `:/qt/qml/Cadence/icons/cadence.svg`.
 
 Die App läuft als **Single Instance**: `QLocalServer`/`QLocalSocket` leiten Dateipfade an die
 bereits laufende Instanz weiter und holen deren Fenster nach vorn; der Screenshot-Modus
@@ -230,8 +239,9 @@ bereits laufende Instanz weiter und holen deren Fenster nach vorn; der Screensho
 Index und Position als kompaktes JSON nach `QSettings`; `session::loadQueue()` validiert Index
 und Position gegen die geladene Liste und verwirft kaputtes JSON. Beim Start baut
 `restoreQueueState()` die `QueueModel`-Zeilen wieder auf, setzt den `QueueNavigator` und lädt den Titel **pausiert** an die
-gespeicherte Position – kein Autoplay, fehlende Dateien werden übersprungen. Der Aufruf läuft
-nach `syncDevices()`, damit die Geräteauswahl erhalten bleibt; `CADENCE_NO_QUEUE_RESTORE=1`
+gespeicherte Position – kein Autoplay, fehlende Dateien werden übersprungen. Das Flag
+`restorePending_` sorgt dafür, dass ein Ladefehler während der Wiederherstellung nicht den
+nächsten Titel startet. `CADENCE_NO_QUEUE_RESTORE=1` (nur mit `CADENCE_ENABLE_TEST_HOOKS=ON`)
 schaltet das Feature ab.
 
 ## Darstellung und Desktop
@@ -240,10 +250,11 @@ schaltet das Feature ab.
 werden in `appearance/theme` bzw. `appearance/scale` gespeichert und von `CADENCE_THEME` /
 `CADENCE_UI_SCALE` für Tests überschrieben. `Main.qml` stellt Fenstergröße, Position und letzte
 Seite aus `QSettings` wieder her und versteckt das Fenster beim Schließen nur, wenn
-`closeToTray` **und** `trayAvailable` gelten. Der Sleep-Timer läuft im `PlayerController`-Tick
-und stoppt die Engine nach Ablauf; die Queue-/Positionssicherung wird bei Änderungen und
-periodisch während der Wiedergabe angestoßen (Debounce), damit ein harter Abbruch höchstens
-wenige Sekunden kostet.
+`closeToTray` **und** `trayAvailable` gelten. Der Sleep-Timer ist eine eigene Klasse
+(`SleepTimer`) und stoppt die Engine über ihr `expired`-Signal; `DeviceManager` kapselt die
+Geräteauswahl und den Hotplug-Abgleich im Sekundentakt. Die Queue-/Positionssicherung wird bei
+Änderungen und periodisch während der Wiedergabe angestoßen (Debounce), damit ein harter
+Abbruch höchstens wenige Sekunden kostet.
 
 ## Bibliotheks-Drilldown in der UI
 
@@ -324,7 +335,8 @@ ist – Deutsch bleibt die Referenzsprache. Die Engine- und Tag-Fehlercodes werd
 2. Im Audio-Callback: keine Allocation, keine Locks, kein I/O, keine FFT (das Spektrum läuft in
    einem eigenen Thread, der Callback kopiert nur).
 3. `FrameRing::discardAll()` nie vom Producer, solange das Gerät läuft.
-4. SQLite: eine Verbindung pro Thread (WAL), Scanner und Playlist-Schreibpfad getrennt.
+4. SQLite: eine Verbindung pro Thread (WAL). UI-Thread teilt `LibraryModel::db()` mit dem
+   Controller; der Scanner-Thread hat seine eigene Verbindung.
 5. Snapshot/Events sind lock-frei bzw. kurz mutexgeschützt; nie im RT-Pfad.
 
 ## Visualizer
@@ -347,8 +359,10 @@ erhalten.
 
 Die Farben liefert das QML-Singleton `Palette` (`CoverPalette`): Es dekodiert die Cover-Bytes aus
 dem Metadaten-Cache auf 48 px, gewichtet ein Hue-Histogramm nach Sättigung/Helligkeit und hält bis
-zu drei nutzbare Farben in einem `QCache` (Schlüssel: Pfad + Cover-Cache-Stempel). `NowPlayingView`
-zeichnet damit die Spektrum-Krone aus 28 Balken über dem Cover und färbt die Ambient-Kreise ein.
+zu drei nutzbare Farben in einem `QCache` (Schlüssel: Pfad + Cover-Cache-Stempel). Die Berechnung
+läuft in einem Worker; ein `revision`-Zähler aktualisiert das QML-Binding, sobald das Ergebnis
+vorliegt. `NowPlayingView` zeichnet damit die Spektrum-Krone aus 28 Balken über dem Cover und
+färbt die Ambient-Kreise ein.
 
 ## Tastenkürzel
 
@@ -376,8 +390,9 @@ derselben Datei mitwachsen:
   (`canGoNext`/`canGoPrevious`).
 * `src/app/player_queue.cpp` – Warteschlangen-Inhalt: `upNext()`, Nachladen aus der Bibliothek,
   Verzeichnis-Wünsche, Entfernen und Leeren.
-* `src/app/player_settings.cpp` – alles Gespeicherte: `QSettings`-Laden/Speichern, Sleep-Timer,
-  Theme/Scale, Gerätewahl, ReplayGain, Equalizer und Crossfade.
+* `src/app/player_settings.cpp` – alles Gespeicherte: `QSettings`-Laden/Speichern, Theme/Scale,
+  Sleep-Timer-Weiterleitung, ReplayGain, Equalizer und Crossfade. Geräte liegen in
+  `device_manager.*`, der Sleep-Timer in `sleep_timer.*`, die Cover-Palette in `cover_palette.*`.
 * `player_controller.cpp` selbst enthält nur noch Konstruktion, Signale, Bibliotheks-/Import-
   Weiterleitung und Track-Infos. Alle Dateien definieren dieselbe Klasse, jede Funktion steht
   genau einmal.
@@ -404,26 +419,31 @@ erwarteten Band, Bass vor Höhen, Auslaufen in Stille) und das Veröffentlichen 
 (`LIMIT/OFFSET`, Wildcard-Escaping), der `removeMissing`-Sweep mit Keep-Liste und ein
 Crossfade-Fall, in dem `setNext` einen laufenden Übergang nicht neu startet. Dazu kommen der
 exakte Album-/Künstler-Drilldown samt Disc-/Track-Reihenfolge, die Albuminterpret-/Kommentar-
-Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 116 Testfälle. Neu sind die Schemamigration (Version wird gestempelt, ein Bestand ohne
+Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 122 Testfälle. Neu sind die Schemamigration (Version wird gestempelt, ein Bestand ohne
 Versionsstempel wird ohne Datenverlust nachgezogen), die Parser-Robustheit (M3U, CUE und Regel-JSON
-mit zufällig abgeschnittenen oder veränderten Bytes) und die Verschachtelungsgrenze der
-Smart-Playlist-Regeln. Zeitbasierte Warteschleifen laufen über `tests/wait_until.hpp`, damit
-Timeouts nicht pro Test anders ausfallen.
+mit zufällig abgeschnittenen oder veränderten Bytes), die Verschachtelungsgrenze der
+Smart-Playlist-Regeln, der ListenBrainz-Payload mit `duration_ms`, das MusicBrainz-Escaping und
+der Podcast-Parser (RSS mit verschachteltem HTML sowie Atom). Zeitbasierte Warteschleifen laufen über `tests/wait_until.hpp`, damit
+Timeouts nicht pro Test anders ausfallen; der Controller-Test wartet auf Zustände statt auf feste
+Schlafzeiten.
 
 CI baut mit `-Werror` und prüft clang-format/clang-tidy. Die kernseitigen Fälle laufen zusätzlich
 unter ASan/UBSan und TSan; die App-/QML-Controller-Tests benötigen den normalen Build mit
 `CADENCE_BUILD_APP=ON`.
 
 Für die Oberfläche gibt es `tests/qml_smoke.sh`: Es startet die App achtmal (eine Seite pro Lauf)
-offscreen, lässt sie über `CADENCE_SCREENSHOT` genau ein Bild rendern und durchsucht das Log nach
-QML-Fehlern (`is not a type`, `ReferenceError`, `Binding loop`, …). Damit ist jede Seite und jede
-Karte mindestens einmal instanziiert; Interaktionen deckt es nicht ab. Die CI nutzt dasselbe
-Skript, die Screenshots für die Doku entstehen weiterhin über `CADENCE_START_PAGE`,
-`CADENCE_LIBRARY_VIEW` und `CADENCE_SCREENSHOT`.
+offscreen, lässt sie über `CADENCE_SCREENSHOT` genau ein Bild rendern, prüft mit Pillow, dass
+es ein gültiges PNG mit sichtbarem Inhalt ist und die Seiten sich unterscheiden, und durchsucht
+das Log nach QML-Fehlern (`is not a type`, `ReferenceError`, `Binding loop`, …). Damit ist jede
+Seite und jede Karte mindestens einmal instanziiert; Interaktionen deckt es nicht ab. Die CI
+nutzt dasselbe Skript, die Screenshots für die Doku entstehen weiterhin über
+`CADENCE_START_PAGE`, `CADENCE_LIBRARY_VIEW` und `CADENCE_SCREENSHOT`.
 `docs/screenshots` (deutsch) und `docs/screenshots/en` (englisch, `LANG=en_US.UTF-8`) entstehen
 über den Screenshot-Hook unter Xvfb; eine Demo-Bibliothek mit selbst erzeugten Covern und die
 Hooks `CADENCE_START_PAGE`, `CADENCE_LIBRARY_VIEW`, `CADENCE_OPEN_PLAYLIST` und
-`CADENCE_SHOW_ABOUT` liefern reproduzierbare Bilder.
+`CADENCE_SHOW_ABOUT` liefern reproduzierbare Bilder. Die Smoke-/Doku-Hooks werden nur mit
+`-DCADENCE_ENABLE_TEST_HOOKS=ON` einkompiliert (die CI setzt das); `CADENCE_OPEN_PLAYLIST`,
+`CADENCE_SCAN_ROOT`, `CADENCE_THEME` und `CADENCE_UI_SCALE` sind immer verfügbar.
 
 
 ## Smart Playlists

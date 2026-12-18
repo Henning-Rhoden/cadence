@@ -1,5 +1,6 @@
 #include "scrobbler.hpp"
 
+#include "logging.hpp"
 #include "types.hpp"
 
 #include <QDateTime>
@@ -12,12 +13,86 @@
 #include <QUrl>
 #include <QVariantMap>
 
+#include <qtkeychain/keychain.h>
+
 namespace cadence {
+
+namespace {
+const QString kKeychainService = QStringLiteral("Cadence");
+const QString kKeychainKey = QStringLiteral("listenbrainz-token");
+} // namespace
 
 Scrobbler::Scrobbler(QObject* parent) : QObject(parent) {
     QSettings s;
     enabled_ = s.value(QStringLiteral("scrobble/enabled"), false).toBool();
-    token_ = s.value(QStringLiteral("scrobble/token")).toString();
+    loadToken();
+}
+
+void Scrobbler::loadToken() {
+    auto* job = new QKeychain::ReadPasswordJob(kKeychainService, this);
+    job->setAutoDelete(true);
+    job->setKey(kKeychainKey);
+    connect(job, &QKeychain::Job::finished, this, [this, job] {
+        QSettings s;
+        const QString legacy = s.value(QStringLiteral("scrobble/token")).toString();
+        if (job->error() == QKeychain::NoError) {
+            token_ = job->textData();
+            if (token_.isEmpty() && !legacy.isEmpty()) {
+                token_ = legacy;
+                storeToken(token_);
+            }
+            if (!legacy.isEmpty())
+                s.remove(QStringLiteral("scrobble/token"));
+            emit settingsChanged();
+            return;
+        }
+        if (job->error() == QKeychain::EntryNotFound) {
+            if (!legacy.isEmpty()) {
+                token_ = legacy;
+                storeToken(token_);
+                s.remove(QStringLiteral("scrobble/token"));
+                emit settingsChanged();
+            }
+            return;
+        }
+        // No keychain backend (headless session, missing secret service): keep working with
+        // the plain QSettings fallback instead of silently dropping the token.
+        logf(LogLevel::Warning, "keychain unavailable ({}); using QSettings fallback",
+             job->errorString().toStdString());
+        token_ = legacy;
+        emit settingsChanged();
+    });
+    job->start();
+}
+
+void Scrobbler::storeToken(const QString& token) {
+    if (token.isEmpty()) {
+        QSettings().remove(QStringLiteral("scrobble/token"));
+        auto* job = new QKeychain::DeletePasswordJob(kKeychainService, this);
+        job->setAutoDelete(true);
+        job->setKey(kKeychainKey);
+        connect(job, &QKeychain::Job::finished, this, [](QKeychain::Job* j) {
+            if (j->error() != QKeychain::NoError && j->error() != QKeychain::EntryNotFound)
+                logf(LogLevel::Warning, "keychain delete failed: {}", j->errorString().toStdString());
+        });
+        job->start();
+        return;
+    }
+    auto* job = new QKeychain::WritePasswordJob(kKeychainService, this);
+    job->setAutoDelete(true);
+    job->setKey(kKeychainKey);
+    job->setTextData(token);
+    connect(job, &QKeychain::Job::finished, this, [token](QKeychain::Job* j) {
+        QSettings s;
+        if (j->error() == QKeychain::NoError) {
+            s.remove(QStringLiteral("scrobble/token"));
+            return;
+        }
+        logf(LogLevel::Warning, "keychain write failed ({}); using QSettings fallback",
+             j->errorString().toStdString());
+        s.setValue(QStringLiteral("scrobble/token"), token);
+    });
+    job->start();
 }
 
 void Scrobbler::setEnabled(bool on) {
@@ -33,7 +108,7 @@ void Scrobbler::setToken(const QString& token) {
     if (clean == token_)
         return;
     token_ = clean;
-    QSettings().setValue(QStringLiteral("scrobble/token"), token_);
+    storeToken(token_);
     emit settingsChanged();
 }
 
@@ -53,6 +128,31 @@ void Scrobbler::submitListen(const QString& title, const QString& artist, const 
     submit(QStringLiteral("single"), title, artist, album, durationMs);
 }
 
+QJsonObject Scrobbler::buildPayload(const QString& type, const QString& title, const QString& artist,
+                                    const QString& album, qint64 durationMs, qint64 listenedAtSecs) {
+    QJsonObject track;
+    track.insert(QStringLiteral("artist_name"), artist);
+    track.insert(QStringLiteral("track_name"), title);
+    if (!album.isEmpty())
+        track.insert(QStringLiteral("release_name"), album);
+    QJsonObject info;
+    info.insert(QStringLiteral("media_player"), QStringLiteral("Cadence"));
+    info.insert(QStringLiteral("submission_client"), QStringLiteral("Cadence"));
+    if (durationMs > 0)
+        info.insert(QStringLiteral("duration_ms"), durationMs);
+    track.insert(QStringLiteral("additional_info"), info);
+
+    QJsonObject listen;
+    listen.insert(QStringLiteral("track_metadata"), track);
+    if (type == QLatin1String("single"))
+        listen.insert(QStringLiteral("listened_at"), listenedAtSecs);
+
+    QJsonObject body;
+    body.insert(QStringLiteral("listen_type"), type);
+    body.insert(QStringLiteral("payload"), QJsonArray{listen});
+    return body;
+}
+
 QNetworkRequest Scrobbler::request() const {
     QNetworkRequest req(QUrl(QStringLiteral("https://api.listenbrainz.org/1/submit-listens")));
     req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
@@ -62,26 +162,9 @@ QNetworkRequest Scrobbler::request() const {
 }
 
 void Scrobbler::submit(const QString& type, const QString& title, const QString& artist, const QString& album,
-                       qint64) {
-    QJsonObject track;
-    track.insert(QStringLiteral("artist_name"), artist);
-    track.insert(QStringLiteral("track_name"), title);
-    if (!album.isEmpty())
-        track.insert(QStringLiteral("release_name"), album);
-    QJsonObject info;
-    info.insert(QStringLiteral("media_player"), QStringLiteral("Cadence"));
-    info.insert(QStringLiteral("submission_client"), QStringLiteral("Cadence"));
-    track.insert(QStringLiteral("additional_info"), info);
-
-    QJsonObject listen;
-    listen.insert(QStringLiteral("track_metadata"), track);
-    if (type == QLatin1String("single"))
-        listen.insert(QStringLiteral("listened_at"), QDateTime::currentSecsSinceEpoch());
-
-    QJsonObject body;
-    body.insert(QStringLiteral("listen_type"), type);
-    body.insert(QStringLiteral("payload"), QJsonArray{listen});
-
+                       qint64 durationMs) {
+    const QJsonObject body =
+        buildPayload(type, title, artist, album, durationMs, QDateTime::currentSecsSinceEpoch());
     auto* reply = net_.post(request(), QJsonDocument(body).toJson(QJsonDocument::Compact));
     connect(reply, &QNetworkReply::finished, this, [this, reply, type] {
         reply->deleteLater();

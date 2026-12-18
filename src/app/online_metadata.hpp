@@ -17,6 +17,7 @@ class OnlineMetadata : public QObject {
 
   public:
     explicit OnlineMetadata(QObject* parent = nullptr);
+    ~OnlineMetadata() override;
 
     QVariantList results() const { return results_; }
     bool loading() const { return loading_; }
@@ -25,6 +26,9 @@ class OnlineMetadata : public QObject {
     Q_INVOKABLE void search(const QString& artist, const QString& album);
     Q_INVOKABLE void downloadCover(const QString& releaseId);
     Q_INVOKABLE void clear();
+
+    /// Escapes a value for a MusicBrainz Lucene query term (backslash and quote).
+    static QString escapeQueryTerm(const QString& value);
 
   signals:
     void resultsChanged();
@@ -42,6 +46,7 @@ class OnlineMetadata : public QObject {
     QString error_;
     bool loading_ = false;
     quint64 generation_ = 0;
+    QString lastCoverFile_;
 };
 
 } // namespace cadence

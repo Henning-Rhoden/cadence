@@ -59,6 +59,37 @@ for page in 0 1 2 3 4 5 6 7; do
     echo "qml-smoke: page $page ok"
 done
 
+if [ "$failed" -eq 0 ]; then
+    # A screenshot that exists is not enough: it must be a real PNG with visible content and
+    # the pages must look different from each other.
+    python3 - "$tmp" <<'PY' || failed=1
+import hashlib, pathlib, sys
+from PIL import Image
+
+tmp = pathlib.Path(sys.argv[1])
+hashes = {}
+for page in range(8):
+    path = tmp / f"page-{page}.png"
+    try:
+        with Image.open(path) as img:
+            img.verify()
+        with Image.open(path) as img:
+            img = img.convert("RGB")
+            if img.width < 200 or img.height < 150:
+                raise ValueError(f"too small: {img.size}")
+            colors = img.getcolors(maxcolors=100000)
+            if colors is None or len(colors) < 10:
+                raise ValueError("blank or single-colour screenshot")
+            digest = hashlib.sha256(img.tobytes()).hexdigest()
+            if digest in hashes:
+                raise ValueError(f"identical to page {hashes[digest]}")
+            hashes[digest] = page
+    except Exception as exc:
+        print(f"qml-smoke: page {page} screenshot invalid: {exc}", file=sys.stderr)
+        sys.exit(1)
+PY
+fi
+
 if [ "$failed" -ne 0 ]; then
     echo "qml-smoke: FAILED" >&2
     exit 1

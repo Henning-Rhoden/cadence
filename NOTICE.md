@@ -15,5 +15,5 @@ ANY WARRANTY**; without even the implied warranty of **MERCHANTABILITY** or
 > **SPDX-License-Identifier:** `GPL-3.0-or-later`
 >
 > **Third-party notice:** Cadence uses third-party components such as Qt 6,
-> FFmpeg, TagLib, SQLite, miniaudio, readerwriterqueue and Catch2 under their
-> respective licenses.
+> FFmpeg, TagLib, SQLite, miniaudio, readerwriterqueue, Catch2, QtKeychain and
+> extra-cmake-modules under their respective licenses.

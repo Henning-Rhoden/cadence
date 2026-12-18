@@ -33,7 +33,39 @@ endif()
 if(CADENCE_BUILD_APP)
     set(CADENCE_QT_MIN_VERSION 6.8 CACHE STRING "Minimum Qt version")
     find_package(Qt6 ${CADENCE_QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Concurrent
-                 Network Widgets
-                 OPTIONAL_COMPONENTS DBus LinguistTools)
+                 Network Widgets DBus
+                 OPTIONAL_COMPONENTS LinguistTools)
     qt_standard_project_setup(REQUIRES ${CADENCE_QT_MIN_VERSION})
+
+    # QtKeychain stores the ListenBrainz token in the system keychain. It needs ECM's CMake
+    # modules at configure time, so both are fetched at pinned commits (like miniaudio).
+    FetchContent_Declare(ECM
+        GIT_REPOSITORY https://github.com/KDE/extra-cmake-modules.git
+        GIT_TAG        9e8d5c750815489fac0e822b1b42eb21862f40ff
+        SOURCE_SUBDIR  _no_cmake_here)
+    FetchContent_Declare(qtkeychain
+        GIT_REPOSITORY https://github.com/frankosterfeld/qtkeychain.git
+        GIT_TAG        bf15b9a9ecec13f9edc3792ff49e537c7e15bb89
+        SOURCE_SUBDIR  _no_cmake_here)
+    FetchContent_MakeAvailable(ECM qtkeychain)
+    list(APPEND CMAKE_MODULE_PATH "${ecm_SOURCE_DIR}/modules")
+    set(BUILD_WITH_QT5 OFF CACHE BOOL "" FORCE)
+    set(BUILD_TRANSLATIONS OFF CACHE BOOL "" FORCE)
+    set(BUILD_TEST_APPLICATION OFF CACHE BOOL "" FORCE)
+    set(BUILD_QTQUICK_DEMO OFF CACHE BOOL "" FORCE)
+    set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+    # QtKeychain adds its own autotest when BUILD_TESTING is on; keep it out of our build.
+    if(DEFINED BUILD_TESTING)
+        set(_cadence_build_testing_defined TRUE)
+        set(_cadence_build_testing ${BUILD_TESTING})
+    endif()
+    set(BUILD_TESTING OFF)
+    add_subdirectory("${qtkeychain_SOURCE_DIR}" "${qtkeychain_BINARY_DIR}")
+    if(_cadence_build_testing_defined)
+        set(BUILD_TESTING ${_cadence_build_testing})
+        unset(_cadence_build_testing_defined)
+        unset(_cadence_build_testing)
+    else()
+        unset(BUILD_TESTING)
+    endif()
 endif()

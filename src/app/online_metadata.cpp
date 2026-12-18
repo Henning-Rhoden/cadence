@@ -28,6 +28,22 @@ QNetworkRequest mbRequest(const QUrl& url) {
 
 OnlineMetadata::OnlineMetadata(QObject* parent) : QObject(parent) {}
 
+OnlineMetadata::~OnlineMetadata() {
+    if (!lastCoverFile_.isEmpty())
+        QFile::remove(lastCoverFile_);
+}
+
+QString OnlineMetadata::escapeQueryTerm(const QString& value) {
+    QString out;
+    out.reserve(value.size());
+    for (const QChar c : value) {
+        if (c == u'\\' || c == u'"')
+            out += u'\\';
+        out += c;
+    }
+    return out;
+}
+
 void OnlineMetadata::setLoading(bool on) {
     if (loading_ == on)
         return;
@@ -58,9 +74,9 @@ void OnlineMetadata::search(const QString& artist, const QString& album) {
     QUrlQuery q;
     QString query;
     if (!album.trimmed().isEmpty())
-        query += QStringLiteral("release:\"%1\"").arg(album.trimmed());
+        query += QStringLiteral("release:\"%1\"").arg(escapeQueryTerm(album.trimmed()));
     if (!artist.trimmed().isEmpty())
-        query += QStringLiteral(" AND artist:\"%1\"").arg(artist.trimmed());
+        query += QStringLiteral(" AND artist:\"%1\"").arg(escapeQueryTerm(artist.trimmed()));
     q.addQueryItem(QStringLiteral("query"), query);
     q.addQueryItem(QStringLiteral("fmt"), QStringLiteral("json"));
     q.addQueryItem(QStringLiteral("limit"), QStringLiteral("10"));
@@ -131,11 +147,15 @@ void OnlineMetadata::downloadCover(const QString& releaseId) {
         QString safeId = releaseId;
         safeId.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9-]")), QStringLiteral("_"));
         const QString file = QDir(dir).filePath(QStringLiteral("cadence-cover-%1.jpg").arg(safeId));
+        if (!lastCoverFile_.isEmpty() && lastCoverFile_ != file)
+            QFile::remove(lastCoverFile_);
         QFile f(file);
         if (!f.open(QIODevice::WriteOnly) || f.write(requestReply->readAll()) <= 0) {
             emit failed(tr("Cover konnte nicht gespeichert werden"));
             return;
         }
+        f.close();
+        lastCoverFile_ = file;
         emit coverReady(file);
     });
 }

@@ -97,8 +97,8 @@ std::vector<TrackRecord> PlayerController::recordsForPaths(const QStringList& pa
         const auto path = qpath.toStdString();
         if (path.empty())
             continue;
-        if (db_) {
-            if (auto rec = db_->trackByPath(path)) {
+        if (const LibraryDb* database = db()) {
+            if (auto rec = database->trackByPath(path)) {
                 out.push_back(std::move(*rec));
                 continue;
             }
@@ -141,8 +141,8 @@ void PlayerController::processNextPathRequest() {
         if (path.empty())
             continue;
         const auto idx = static_cast<std::size_t>(i);
-        if (db_) {
-            if (auto rec = db_->trackByPath(path)) {
+        if (LibraryDb* database = db()) {
+            if (auto rec = database->trackByPath(path)) {
                 (*entries)[idx] = std::move(*rec);
                 continue;
             }

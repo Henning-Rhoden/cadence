@@ -42,7 +42,11 @@ int main(int argc, char* argv[]) {
             QCryptographicHash::hash((runtime + QDir::homePath()).toUtf8(), QCryptographicHash::Sha1)
                 .toHex()
                 .left(16));
+#ifdef CADENCE_ENABLE_TEST_HOOKS
     const bool headlessCapture = qEnvironmentVariableIsSet("CADENCE_SCREENSHOT");
+#else
+    const bool headlessCapture = false;
+#endif
     if (!headlessCapture) {
         QLocalSocket probe;
         probe.connectToServer(serverName);
@@ -176,6 +180,7 @@ int main(int argc, char* argv[]) {
         player->openFiles(urls);
     }
 
+#ifdef CADENCE_ENABLE_TEST_HOOKS
     // Deterministic screenshot hook for docs/CI: render the window, save it, quit.
     const QString shotPath = qEnvironmentVariable("CADENCE_SCREENSHOT");
     if (!shotPath.isEmpty()) {
@@ -195,5 +200,6 @@ int main(int argc, char* argv[]) {
             app.quit();
         });
     }
+#endif
     return app.exec();
 }

@@ -1,6 +1,11 @@
 set(CMAKE_AUTOMOC ON)
 
-qt_add_executable(cadence main.cpp app_icon.cpp app_icon.hpp
+# The app code lives in a static library so the tests link the same objects instead of
+# compiling a second copy of every source file.
+qt_add_library(cadence_app STATIC
+    app_icon.cpp app_icon.hpp
+    device_manager.cpp device_manager.hpp
+    sleep_timer.cpp sleep_timer.hpp
     player_controller.cpp player_controller.hpp
     player_playlists.cpp player_queue.cpp
     player_settings.cpp player_transport.cpp
@@ -57,12 +62,38 @@ set_source_files_properties(${CADENCE_QML_DIR}/Theme.qml ${CADENCE_QML_DIR}/UiSt
     ${CADENCE_QML_DIR}/Keymap.qml
     PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
-qt_add_qml_module(cadence
+qt_add_qml_module(cadence_app
     URI Cadence
     VERSION 1.0
     RESOURCE_PREFIX /qt/qml
+    OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/Cadence
     QML_FILES ${QML_FILES_ABS}
     RESOURCES ${ICON_FILES_ABS})
+
+target_compile_definitions(cadence_app PRIVATE CADENCE_VERSION="${PROJECT_VERSION}")
+if(CADENCE_ENABLE_TEST_HOOKS)
+    target_compile_definitions(cadence_app PRIVATE CADENCE_ENABLE_TEST_HOOKS)
+endif()
+target_include_directories(cadence_app PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(cadence_app PUBLIC cadence_core cadence_options
+    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Concurrent Qt6::Network Qt6::Widgets
+    qt6keychain)
+
+if(CADENCE_ENABLE_MPRIS AND TARGET Qt6::DBus AND UNIX AND NOT APPLE)
+    target_sources(cadence_app PRIVATE mpris.cpp mpris.hpp)
+    target_compile_definitions(cadence_app PRIVATE CADENCE_HAS_MPRIS)
+endif()
+
+qt_add_executable(cadence main.cpp)
+target_compile_definitions(cadence PRIVATE CADENCE_VERSION="${PROJECT_VERSION}")
+if(CADENCE_ENABLE_TEST_HOOKS)
+    target_compile_definitions(cadence PRIVATE CADENCE_ENABLE_TEST_HOOKS)
+endif()
+target_include_directories(cadence PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+# The QML module lives in a static library, so its plugin and the Q_IMPORT_PLUGIN stub must be
+# linked explicitly; otherwise the module resources and types are never registered.
+target_link_libraries(cadence PRIVATE cadence_app cadence_appplugin cadence_appplugin_init)
+qt_import_qml_plugins(cadence)
 
 # --- translations ------------------------------------------------------------
 # Source strings are German; translations/ holds the .ts catalogs. lrelease runs at build time
@@ -86,17 +117,6 @@ if(cadence_qm_files)
     qt_add_resources(cadence "i18n"
         PREFIX "/i18n"
         FILES ${cadence_qm_files})
-endif()
-
-target_compile_definitions(cadence PRIVATE CADENCE_VERSION="${PROJECT_VERSION}")
-target_include_directories(cadence PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(cadence PRIVATE cadence_core cadence_options
-    Qt6::Core Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Concurrent Qt6::Network Qt6::Widgets)
-
-if(CADENCE_ENABLE_MPRIS AND TARGET Qt6::DBus AND UNIX AND NOT APPLE)
-    target_sources(cadence PRIVATE mpris.cpp mpris.hpp)
-    target_link_libraries(cadence PRIVATE Qt6::DBus)
-    target_compile_definitions(cadence PRIVATE CADENCE_HAS_MPRIS)
 endif()
 
 include(GNUInstallDirs)

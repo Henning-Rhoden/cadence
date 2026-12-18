@@ -77,10 +77,12 @@ Item {
         contextMenu.openAt(x, y)
     }
     function exportUrlFor(name) {
-        // A playlist name is not a file name: encode it and start in the user's home instead
-        // of the filesystem root.
+        // A playlist name is not a file name: encode every path segment (encodeURI leaves # and ?
+        // untouched) and replace path separators so the default name stays in the home folder.
         const home = StandardPaths.writableLocation(StandardPaths.HomeLocation)
-        return "file://" + encodeURI(home) + "/" + encodeURIComponent(name) + ".m3u8"
+        const encodedHome = home.split("/").map(encodeURIComponent).join("/")
+        const safeName = String(name).replace(/[\\/]/g, "_")
+        return "file://" + encodedHome + "/" + encodeURIComponent(safeName) + ".m3u8"
     }
     function showPlaylistMenu(id, x, y) {
         showMenu([

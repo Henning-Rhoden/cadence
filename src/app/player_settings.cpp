@@ -21,8 +21,10 @@ void PlayerController::saveQueueState() const {
 
 void PlayerController::restoreQueueState() {
     // Deterministic runs (tests, screenshots) opt out with CADENCE_NO_QUEUE_RESTORE.
+#ifdef CADENCE_ENABLE_TEST_HOOKS
     if (qEnvironmentVariableIsSet("CADENCE_NO_QUEUE_RESTORE"))
         return;
+#endif
     QSettings s;
     auto state = session::loadQueue(s);
     if (!state)
@@ -43,6 +45,7 @@ void PlayerController::restoreQueueState() {
     const auto positionMs = state->positionMs;
     currentUid_ = uid;
     expectUid_ = uid;
+    restorePending_ = true;
     expectTimer_.start();
     queue_.setCurrentUid(uid);
     navigator_.markPlayed(uid);
@@ -117,26 +120,10 @@ void PlayerController::scheduleStateSave() {
 }
 
 void PlayerController::setSleepMinutes(int minutes) {
-    minutes = std::clamp(minutes, 0, 24 * 60);
-    if (minutes == sleepMinutes_)
-        return;
-    sleepMinutes_ = minutes;
-    if (minutes <= 0) {
-        sleepTimer_.stop();
-        sleepDeadlineMs_ = 0;
-    } else {
-        sleepDeadlineMs_ = QDateTime::currentMSecsSinceEpoch() + qint64(minutes) * 60 * 1000;
-        sleepTimer_.start();
+    const int previous = sleepTimer_.minutes();
+    sleepTimer_.setMinutes(minutes);
+    if (minutes > 0 && minutes != previous)
         emit notify(tr("Sleep-Timer: %1 Minuten").arg(minutes));
-    }
-    emit sleepTimerChanged();
-}
-
-int PlayerController::sleepRemainingSeconds() const {
-    if (sleepMinutes_ <= 0)
-        return 0;
-    return static_cast<int>(std::max<qint64>(0, sleepDeadlineMs_ - QDateTime::currentMSecsSinceEpoch()) /
-                            1000);
 }
 
 void PlayerController::setTheme(int theme) {
@@ -290,62 +277,6 @@ void PlayerController::resetEq() {
     eqPreset_.clear();
     emit eqChanged();
 }
-void PlayerController::syncDevices() {
-    QStringList names;
-    std::vector<int> indices;
-    names << tr("Systemstandard");
-    indices.push_back(-1);
-    const auto list = engine_.devices();
-    for (std::size_t i = 0; i < list.size(); ++i) {
-        if (list[i].isDefault)
-            continue; // reachable through "Systemstandard", avoids duplicates
-        names << QString::fromStdString(list[i].name);
-        indices.push_back(static_cast<int>(i));
-    }
-    if (names == deviceNames_ && indices == deviceEngineIndices_)
-        return;
-
-    const QString selected = deviceIndex_ > 0 ? deviceNames_.value(deviceIndex_) : QString();
-    const int previousMapped =
-        (deviceIndex_ >= 0 && deviceIndex_ < static_cast<int>(deviceEngineIndices_.size()))
-            ? deviceEngineIndices_[static_cast<std::size_t>(deviceIndex_)]
-            : -1;
-    deviceNames_ = names;
-    deviceEngineIndices_ = std::move(indices);
-    int idx = 0;
-    if (!selected.isEmpty()) {
-        const auto found = deviceNames_.indexOf(selected);
-        if (found > 0)
-            idx = static_cast<int>(found);
-    }
-    const int mapped = (idx >= 0 && idx < static_cast<int>(deviceEngineIndices_.size()))
-                           ? deviceEngineIndices_[static_cast<std::size_t>(idx)]
-                           : -1;
-    const bool indexChanged = idx != deviceIndex_;
-    if (indexChanged)
-        deviceIndex_ = idx;
-    // Never silently fall back to the system default while the chosen device still exists.
-    if (mapped != previousMapped || indexChanged)
-        engine_.setDevice(mapped);
-    if (indexChanged)
-        emit deviceIndexChanged();
-    emit devicesChanged();
-}
-
-void PlayerController::refreshDevices() {
-    engine_.refreshDevices();
-    syncDevices();
-}
-
-void PlayerController::setDeviceIndex(int i) {
-    if (i == deviceIndex_ || i < 0 || i >= deviceNames_.size())
-        return;
-    deviceIndex_ = i;
-    engine_.setDevice(i < static_cast<int>(deviceEngineIndices_.size()) ? deviceEngineIndices_[i] : -1);
-    emit deviceIndexChanged();
-    emit notify(tr("Ausgabe: %1").arg(deviceNames_.value(i)));
-}
-
 // ------------------------------------------------------------ queue / library
 void PlayerController::setCrossfadeEnabled(bool on) {
     if (on == crossfadeEnabled_)

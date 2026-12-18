@@ -22,15 +22,15 @@ TrayController::TrayController(PlayerController* player, QQmlApplicationEngine* 
     connect(player_, &PlayerController::appIconChanged, this,
             [this] { tray_->setIcon(loadAppIcon(player_->appIcon())); });
 
-    auto* menu = new QMenu;
-    menu->addAction(tr("Fenster anzeigen"), this, &TrayController::showWindow);
-    menu->addSeparator();
-    menu->addAction(tr("Wiedergabe / Pause"), this, [this] { player_->togglePlay(); });
-    menu->addAction(tr("Nächster Titel"), this, [this] { player_->next(); });
-    menu->addAction(tr("Vorheriger Titel"), this, [this] { player_->previous(); });
-    menu->addSeparator();
-    menu->addAction(tr("Beenden"), qApp, &QApplication::quit);
-    tray_->setContextMenu(menu);
+    menu_ = new QMenu;
+    menu_->addAction(tr("Fenster anzeigen"), this, &TrayController::showWindow);
+    menu_->addSeparator();
+    menu_->addAction(tr("Wiedergabe / Pause"), this, [this] { player_->togglePlay(); });
+    menu_->addAction(tr("Nächster Titel"), this, [this] { player_->next(); });
+    menu_->addAction(tr("Vorheriger Titel"), this, [this] { player_->previous(); });
+    menu_->addSeparator();
+    menu_->addAction(tr("Beenden"), qApp, &QApplication::quit);
+    tray_->setContextMenu(menu_);
     connect(tray_, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason reason) {
         if (reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick)
             showWindow();
@@ -41,6 +41,10 @@ TrayController::TrayController(PlayerController* player, QQmlApplicationEngine* 
         tray_->showMessage(player_->title(), player_->artist(), QSystemTrayIcon::Information, 3500);
     });
     tray_->show();
+}
+
+TrayController::~TrayController() {
+    delete menu_;
 }
 
 bool TrayController::available() const {

@@ -9,6 +9,7 @@
 #include <QNetworkRequest>
 #include <QRegularExpression>
 #include <QSettings>
+#include <QUrl>
 #include <QUrlQuery>
 #include <QXmlStreamReader>
 
@@ -18,12 +19,35 @@ namespace {
 QString plain(const QString& html) {
     QString out = html;
     out.remove(QRegularExpression(QStringLiteral("<[^>]*>")));
-    out.replace(QStringLiteral("&amp;"), QStringLiteral("&"));
+    // Numeric entities first (&#39; / &#x27;), then named ones, &amp; last so "&amp;lt;"
+    // does not turn into a tag by accident.
+    const QRegularExpression numeric(QStringLiteral("&#(x?[0-9A-Fa-f]+);"));
+    QString decoded;
+    qsizetype last = 0;
+    auto it = numeric.globalMatch(out);
+    while (it.hasNext()) {
+        const auto match = it.next();
+        decoded += out.mid(last, match.capturedStart() - last);
+        const QString digits = match.captured(1);
+        bool ok = false;
+        const uint code = digits.startsWith(u'x', Qt::CaseInsensitive) ? digits.mid(1).toUInt(&ok, 16)
+                                                                       : digits.toUInt(&ok, 10);
+        if (ok && code > 0 && code <= 0x10FFFF) {
+            const char32_t cp = static_cast<char32_t>(code);
+            decoded += QString::fromUcs4(&cp, 1);
+        } else {
+            decoded += match.captured(0);
+        }
+        last = match.capturedEnd();
+    }
+    decoded += out.mid(last);
+    out = decoded;
     out.replace(QStringLiteral("&quot;"), QStringLiteral("\""));
-    out.replace(QStringLiteral("&#39;"), QStringLiteral("'"));
+    out.replace(QStringLiteral("&apos;"), QStringLiteral("'"));
     out.replace(QStringLiteral("&lt;"), QStringLiteral("<"));
     out.replace(QStringLiteral("&gt;"), QStringLiteral(">"));
     out.replace(QStringLiteral("&nbsp;"), QStringLiteral(" "));
+    out.replace(QStringLiteral("&amp;"), QStringLiteral("&"));
     return out.simplified();
 }
 } // namespace
@@ -163,11 +187,16 @@ void PodcastController::openFeedUrl(const QString& feedUrl, const QString& title
         stale->abort();
         stale->deleteLater();
     }
+    const QUrl url(feedUrl);
+    if (!url.isValid() || (url.scheme() != QLatin1String("http") && url.scheme() != QLatin1String("https"))) {
+        emit failed(tr("Ungültige Feed-Adresse"));
+        return;
+    }
     setLoading(true);
     currentTitle_ = title;
     episodes_.clear();
     emit episodesChanged();
-    QNetworkRequest req{QUrl(feedUrl)};
+    QNetworkRequest req{url};
     req.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(kUserAgent));
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     auto* requestReply = net_.get(req);
@@ -193,41 +222,93 @@ void PodcastController::parseFeed(const QByteArray& data) {
     QVariantMap current;
     bool inItem = false;
     QString field;
+    int fieldDepth = 0;
+    int depth = 0;
+    auto isField = [](const QString& name) {
+        return name == QLatin1String("title") || name == QLatin1String("pubdate") ||
+               name == QLatin1String("published") || name == QLatin1String("updated") ||
+               name == QLatin1String("duration") || name == QLatin1String("description") ||
+               name == QLatin1String("summary") || name == QLatin1String("content") ||
+               name == QLatin1String("link");
+    };
     while (!xml.atEnd()) {
         xml.readNext();
         if (xml.isStartElement()) {
-            field = xml.name().toString().toLower();
-            if (field == QLatin1String("item")) {
+            ++depth;
+            const QString name = xml.name().toString().toLower();
+            if (name == QLatin1String("item") || name == QLatin1String("entry")) {
                 inItem = true;
                 current.clear();
-            } else if (inItem && field == QLatin1String("enclosure")) {
+                field.clear();
+                fieldDepth = 0;
+                continue;
+            }
+            if (!inItem)
+                continue;
+            if (name == QLatin1String("enclosure")) {
                 const auto attrs = xml.attributes();
                 current.insert(QStringLiteral("url"), attrs.value(QStringLiteral("url")).toString());
                 current.insert(QStringLiteral("type"), attrs.value(QStringLiteral("type")).toString());
                 current.insert(QStringLiteral("size"), attrs.value(QStringLiteral("length")).toString());
+                continue;
+            }
+            if (name == QLatin1String("link")) {
+                const auto attrs = xml.attributes();
+                const QString href = attrs.value(QStringLiteral("href")).toString();
+                if (!href.isEmpty()) {
+                    // Atom: <link rel="enclosure" href="..."/> is the audio URL; an alternate
+                    // link is only a fallback when no enclosure has been seen yet.
+                    const bool enclosure =
+                        attrs.value(QStringLiteral("rel")).toString() == QLatin1String("enclosure");
+                    if (enclosure || current.value(QStringLiteral("url")).toString().isEmpty()) {
+                        current.insert(QStringLiteral("url"), href);
+                        if (!attrs.value(QStringLiteral("type")).toString().isEmpty())
+                            current.insert(QStringLiteral("type"),
+                                           attrs.value(QStringLiteral("type")).toString());
+                        if (!attrs.value(QStringLiteral("length")).toString().isEmpty())
+                            current.insert(QStringLiteral("size"),
+                                           attrs.value(QStringLiteral("length")).toString());
+                    }
+                    continue;
+                }
+            }
+            if (field.isEmpty() && isField(name)) {
+                field = name;
+                fieldDepth = depth;
             }
         } else if (xml.isEndElement()) {
-            if (xml.name().toString().toLower() == QLatin1String("item")) {
+            const QString name = xml.name().toString().toLower();
+            if (name == QLatin1String("item") || name == QLatin1String("entry")) {
                 if (!current.value(QStringLiteral("url")).toString().isEmpty())
                     episodes_.append(current);
                 inItem = false;
                 current.clear();
+                field.clear();
+                fieldDepth = 0;
+            } else if (!field.isEmpty() && depth == fieldDepth) {
+                field.clear();
+                fieldDepth = 0;
             }
-            field.clear();
-        } else if (xml.isCharacters() && !xml.isWhitespace() && inItem) {
+            --depth;
+        } else if (xml.isCharacters() && !xml.isWhitespace() && inItem && !field.isEmpty()) {
             const QString text = xml.text().toString();
             if (field == QLatin1String("title"))
                 current.insert(QStringLiteral("title"),
                                current.value(QStringLiteral("title")).toString() + text);
-            else if (field == QLatin1String("pubdate"))
+            else if (field == QLatin1String("pubdate") || field == QLatin1String("published") ||
+                     field == QLatin1String("updated"))
                 current.insert(QStringLiteral("date"),
                                current.value(QStringLiteral("date")).toString() + text);
             else if (field == QLatin1String("duration"))
                 current.insert(QStringLiteral("duration"),
                                current.value(QStringLiteral("duration")).toString() + text);
-            else if (field == QLatin1String("description") || field == QLatin1String("summary"))
+            else if (field == QLatin1String("description") || field == QLatin1String("summary") ||
+                     field == QLatin1String("content"))
                 current.insert(QStringLiteral("description"),
                                current.value(QStringLiteral("description")).toString() + text);
+            else if (field == QLatin1String("link") &&
+                     current.value(QStringLiteral("url")).toString().isEmpty())
+                current.insert(QStringLiteral("url"), text.trimmed());
         }
     }
     for (auto& episode : episodes_) {

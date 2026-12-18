@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(Cadence VERSION 0.8.0 DESCRIPTION "Cadence - modern audio player" LANGUAGES CXX)
+project(Cadence VERSION 0.9.0 DESCRIPTION "Cadence - modern audio player" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,6 +16,7 @@ option(CADENCE_ENABLE_LTO        "Link-time optimization"        OFF)
 option(CADENCE_ENABLE_HARDENING "Linux hardening flags"          ON)
 option(CADENCE_BUNDLE_QT         "Copy Qt runtime + QML plugins into the install prefix" OFF)
 option(CADENCE_WARNINGS_AS_ERRORS "Treat warnings as errors"    OFF)
+option(CADENCE_ENABLE_TEST_HOOKS "Build test/screenshot environment hooks" OFF)
 
 add_library(cadence_options INTERFACE)
 target_compile_options(cadence_options INTERFACE

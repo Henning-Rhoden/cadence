@@ -37,6 +37,9 @@ class PodcastController : public QObject {
     Q_INVOKABLE void openFeedUrl(const QString& feedUrl, const QString& title);
     Q_INVOKABLE void clear();
 
+    /// Parses an RSS 2.0 or Atom feed into episodes. Public for unit tests.
+    void parseFeed(const QByteArray& data);
+
   signals:
     void resultsChanged();
     void subscriptionsChanged();
@@ -48,7 +51,6 @@ class PodcastController : public QObject {
     void loadSubscriptions();
     void saveSubscriptions();
     void setLoading(bool on);
-    void parseFeed(const QByteArray& data);
 
     QNetworkAccessManager net_;
     QNetworkReply* searchReply_ = nullptr;

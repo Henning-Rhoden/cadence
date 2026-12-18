@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QObject>
 #include <QString>
@@ -11,6 +12,8 @@ namespace cadence {
 
 /// Minimal ListenBrainz client: "playing now" and one completed listen per track.
 /// The token is optional; without it the client stays completely offline.
+/// The token lives in the system keychain (QtKeychain); a legacy QSettings value is migrated
+/// on first start, and QSettings is only used as a fallback when no keychain backend exists.
 class Scrobbler : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY settingsChanged)
@@ -32,12 +35,18 @@ class Scrobbler : public QObject {
     void submitListen(const QString& title, const QString& artist, const QString& album, qint64 durationMs);
     Q_INVOKABLE void validateToken();
 
+    /// Builds the JSON body for one ListenBrainz submission. Public for unit tests.
+    static QJsonObject buildPayload(const QString& type, const QString& title, const QString& artist,
+                                    const QString& album, qint64 durationMs, qint64 listenedAtSecs);
+
   signals:
     void settingsChanged();
     void statusChanged();
     void notify(const QString& message);
 
   private:
+    void loadToken();
+    void storeToken(const QString& token);
     void submit(const QString& type, const QString& title, const QString& artist, const QString& album,
                 qint64 durationMs);
     QNetworkRequest request() const;

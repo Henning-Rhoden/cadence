@@ -2,6 +2,7 @@
 
 #include <QObject>
 
+class QMenu;
 class QSystemTrayIcon;
 class QQmlApplicationEngine;
 class QQuickWindow;
@@ -17,6 +18,7 @@ class TrayController : public QObject {
 
   public:
     TrayController(PlayerController* player, QQmlApplicationEngine* engine, QObject* parent = nullptr);
+    ~TrayController() override;
 
     void showWindow();
     bool available() const;
@@ -27,6 +29,7 @@ class TrayController : public QObject {
     PlayerController* player_ = nullptr;
     QQmlApplicationEngine* engine_ = nullptr;
     QSystemTrayIcon* tray_ = nullptr;
+    QMenu* menu_ = nullptr;
 };
 
 } // namespace cadence

@@ -3,6 +3,7 @@
 
 #include <QAbstractListModel>
 #include <QFileSystemWatcher>
+#include <QFutureWatcher>
 #include <QStringList>
 #include <QTimer>
 #include <QUrl>
@@ -94,6 +95,10 @@ class LibraryModel : public QAbstractListModel {
     /// Writes tag fields into the library DB and refreshes any loaded row for this path.
     bool updateTags(const TrackRecord& rec);
 
+    /// UI-thread database connection shared with PlayerController (one connection per thread).
+    LibraryDb* db() { return db_ ? &*db_ : nullptr; }
+    const LibraryDb* db() const { return db_ ? &*db_ : nullptr; }
+
     const TrackRecord* record(int row) const;
     /// Every row matching the current query (not just the loaded pages).
     [[nodiscard]] std::vector<TrackRecord> allMatching() const;
@@ -131,7 +136,9 @@ class LibraryModel : public QAbstractListModel {
     /// Removes roots rows, tracks and watches. Never called while a scan on that root runs.
     void dropRoot(const std::string& root);
     void rebuildRoots();
-    void watchRoot(const std::string& root);
+    void watchRootAsync(const std::string& root);
+    void applyWatches(const QStringList& dirs);
+    static QStringList collectWatchDirs(const std::string& root);
     std::string absoluteRoot(const QUrl& folder, bool mustExist = true) const;
 
     std::filesystem::path dbFile_;
@@ -158,6 +165,8 @@ class LibraryModel : public QAbstractListModel {
     QFileSystemWatcher watcher_;
     QTimer watchDebounce_;
     std::string pendingWatchRoot_;
+    QFutureWatcher<QStringList> watchWatcher_;
+    std::deque<std::string> pendingWatchRoots_;
 };
 
 } // namespace cadence

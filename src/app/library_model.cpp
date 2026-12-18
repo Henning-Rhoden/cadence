@@ -3,7 +3,9 @@
 #include "logging.hpp"
 
 #include <QMetaObject>
+#include <QSet>
 #include <QSettings>
+#include <QtConcurrent>
 
 #include <algorithm>
 #include <filesystem>
@@ -14,6 +16,8 @@ namespace fs = std::filesystem;
 namespace cadence {
 
 namespace {
+constexpr int kMaxWatchDirs = 10000;
+
 std::string normalizedDir(const std::string& path) {
     std::error_code ec;
     const auto abs = fs::absolute(fs::path(path), ec);
@@ -60,20 +64,31 @@ LibraryModel::LibraryModel(const fs::path& dbFile, QObject* parent)
         watchDebounce_.start();
     });
 
+#ifdef CADENCE_ENABLE_TEST_HOOKS
     view_ = std::clamp(qEnvironmentVariableIntValue("CADENCE_LIBRARY_VIEW"), 0, 2);
+#endif
     {
         QSettings settings;
         sortKey_ = std::clamp(settings.value(QStringLiteral("library/sortKey"), 0).toInt(), 0, 7);
         sortDesc_ = settings.value(QStringLiteral("library/sortDescending"), false).toBool();
     }
 
+    connect(&watchWatcher_, &QFutureWatcher<QStringList>::finished, this, [this] {
+        applyWatches(watchWatcher_.result());
+        if (!pendingWatchRoots_.empty()) {
+            const auto next = std::move(pendingWatchRoots_.front());
+            pendingWatchRoots_.pop_front();
+            watchRootAsync(next);
+        }
+    });
+
     auto db = LibraryDb::open(dbFile);
     if (db) {
         db_.emplace(std::move(*db));
         rebuildRoots();
-        // Restore watchers for roots persisted from the previous session.
+        // Restore watchers for roots persisted from the previous session off the UI thread.
         for (const auto& root : roots_)
-            watchRoot(root.toStdString());
+            watchRootAsync(root.toStdString());
     } else {
         QMetaObject::invokeMethod(
             this, [this, e = QString::fromStdString(db.error())] { emit errorOccurred(e); },
@@ -477,7 +492,6 @@ void LibraryModel::addRoot(const QUrl& folder) {
             logf(LogLevel::Error, "could not persist root {}", root);
     }
     rebuildRoots();
-    watchRoot(root);
     startScan(root);
 }
 
@@ -545,42 +559,66 @@ void LibraryModel::rebuildRoots() {
     emit rootsChanged();
 }
 
-void LibraryModel::watchRoot(const std::string& root) {
-    // Recursively watch the entire tree under `root`. QFileSystemWatcher is not recursive
-    // on its own, so we walk directories and add each one. A soft limit avoids exhausting
-    // the process inotify budget on huge libraries (Linux default is often 8192).
-    constexpr int kMaxWatches = 10000;
-    int added = 0;
+QStringList LibraryModel::collectWatchDirs(const std::string& root) {
+    // QFileSystemWatcher is not recursive on its own, so the tree is walked off the UI thread
+    // and the resulting directory list is handed to applyWatches() on the UI thread. A soft
+    // limit avoids exhausting the process inotify budget on huge libraries.
+    QStringList dirs;
     std::error_code ec;
     const fs::path rootPath(root);
     if (!fs::is_directory(rootPath, ec))
-        return;
-
-    auto tryAdd = [this, &added](const QString& path) {
-        if (added >= kMaxWatches)
-            return;
-        if (!watcher_.directories().contains(path) && watcher_.addPath(path))
-            ++added;
-    };
-
-    tryAdd(QString::fromStdString(root));
+        return dirs;
+    dirs << QString::fromStdString(root);
     try {
         for (auto it = fs::recursive_directory_iterator(rootPath,
                                                         fs::directory_options::skip_permission_denied, ec);
              it != fs::recursive_directory_iterator(); ++it) {
-            if (added >= kMaxWatches) {
+            if (dirs.size() >= kMaxWatchDirs) {
                 logf(LogLevel::Warning,
                      "watcher limit ({} directories) reached under {}; deeper changes may be missed",
-                     kMaxWatches, root);
+                     kMaxWatchDirs, root);
                 break;
             }
             std::error_code sec;
             if (it->is_directory(sec))
-                tryAdd(QString::fromStdString(it->path().string()));
+                dirs << QString::fromStdString(it->path().string());
         }
     } catch (const std::exception& e) {
         logf(LogLevel::Warning, "recursive watch failed under {}: {}", root, e.what());
     }
+    return dirs;
+}
+
+void LibraryModel::watchRootAsync(const std::string& root) {
+    if (root.empty())
+        return;
+    if (watchWatcher_.isRunning()) {
+        pendingWatchRoots_.push_back(root);
+        return;
+    }
+    watchWatcher_.setFuture(QtConcurrent::run([root] { return collectWatchDirs(root); }));
+}
+
+void LibraryModel::applyWatches(const QStringList& dirs) {
+    if (dirs.isEmpty())
+        return;
+    QSet<QString> existing;
+    for (const QString& p : watcher_.directories())
+        existing.insert(p);
+    int added = 0;
+    for (const QString& path : dirs) {
+        if (existing.contains(path))
+            continue;
+        if (existing.size() >= kMaxWatchDirs)
+            break;
+        if (watcher_.addPath(path)) {
+            existing.insert(path);
+            ++added;
+        }
+    }
+    if (added > 0 && existing.size() >= kMaxWatchDirs)
+        logf(LogLevel::Warning, "watcher limit ({} directories) reached; deeper changes may be missed",
+             kMaxWatchDirs);
 }
 
 void LibraryModel::startScan(const std::string& root) {
@@ -599,7 +637,6 @@ void LibraryModel::startScan(const std::string& root) {
 
     if (scanner_.joinable())
         scanner_.join();
-    watchRoot(root);
     scanner_ = std::jthread([this, root](const std::stop_token& stop) {
         auto db = LibraryDb::open(dbFile_); // own connection for this thread
         if (!db) {
@@ -614,6 +651,7 @@ void LibraryModel::startScan(const std::string& root) {
 
         std::vector<std::string> keep;
         std::vector<fs::path> dirs{fs::path(root)};
+        QStringList watchDirs;
         int added = 0;
         int seen = 0;
         bool complete = true;
@@ -627,6 +665,8 @@ void LibraryModel::startScan(const std::string& root) {
         while (!dirs.empty() && !stop.stop_requested() && !fatal) {
             const auto dir = std::move(dirs.back());
             dirs.pop_back();
+            if (watchDirs.size() < kMaxWatchDirs)
+                watchDirs << QString::fromStdString(dir.string());
             std::error_code ec;
             fs::directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec);
             if (ec) {
@@ -706,6 +746,12 @@ void LibraryModel::startScan(const std::string& root) {
         const bool cancelled = stop.stop_requested() || fatal;
         const int removed = (complete && !cancelled) ? db->removeMissing(root, keep) : 0;
         logf(LogLevel::Info, "scan '{}': {} files, {} added, {} removed", root, seen, added, removed);
+        // Hand the collected directories to the UI thread in small batches so adding thousands
+        // of watches never blocks the window in one go.
+        for (int i = 0; i < watchDirs.size(); i += 1000) {
+            const QStringList chunk = watchDirs.mid(i, 1000);
+            QMetaObject::invokeMethod(this, [this, chunk] { applyWatches(chunk); }, Qt::QueuedConnection);
+        }
         QMetaObject::invokeMethod(
             this, [this, added, removed, seen, cancelled] { finishScan(added, removed, seen, cancelled); },
             Qt::QueuedConnection);

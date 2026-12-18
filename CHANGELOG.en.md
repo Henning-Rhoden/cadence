@@ -4,6 +4,35 @@
 
 All released versions of Cadence and their changes, newest first.
 
+## 0.9.0
+- **Stability and data**: the controller now shares the library's UI database connection
+  (`LibraryModel::db()`) instead of opening a second one on the same file; duplicate rating and
+  tag writes are gone. A restored paused track no longer accidentally starts the next track when
+  its file is missing. Device hotplug (`DeviceManager`) and the sleep timer (`SleepTimer`) are
+  separate classes with clear signals.
+- **ListenBrainz**: `duration_ms` is now sent in `additional_info`. The token lives in the
+  system keychain (QtKeychain, service “Cadence”); a legacy plaintext token in `QSettings` is
+  migrated on start, and the old fallback applies when no keychain service is available.
+- **Music metadata**: MusicBrainz searches escape `\` and `"` in Lucene queries so titles like
+  `Say "Hello"` no longer come back empty. Temporary cover files are cleaned up on replacement
+  and on exit.
+- **Podcasts**: the RSS/Atom parser handles nested HTML in descriptions, named and numeric
+  entities (`&#39;`, `&#x26;`), and Atom feeds with `<entry>`, `<link href>` and
+  `<published>/<updated>/<summary>`. Feed URLs are restricted to `http`/`https`.
+- **Calmer UI thread**: the recursive folder watcher collects directories off the UI thread and
+  adds paths in chunks on the UI thread. The cover palette is computed asynchronously
+  (`Palette.revision`) and no longer blocks the now-playing page.
+- **Smaller fixes**: playlist export encodes path segments correctly and replaces `/` and `\` in
+  the name. The tray menu has an owner and is released on exit. Test and screenshot hooks are
+  compiled in only with `CADENCE_ENABLE_TEST_HOOKS=ON`. The feature list in the About dialog
+  comes from `PlayerController::features()`.
+- **Tests and CI**: new tests for the scrobbler payload, MusicBrainz escaping and the podcast
+  parser (RSS/Atom); flaky `waitMs` spots in the controller test now wait for state. `tests/qml_
+  smoke.sh` checks screenshot content and that pages differ. CI installs `libsecret-1-dev` and
+  `python3-pil` and builds with `CADENCE_ENABLE_TEST_HOOKS=ON`.
+- **Docs and translations**: README, README.en, ARCHITECTURE and NOTICE describe QtKeychain, the
+  build option and the hooks; the English catalogue was updated.
+
 ## 0.8.0
 - **Audible equalizer presets**: several curves sat only 1–2 dB away from flat (Jazz, Classical)
   and sounded as if nothing had happened. Every preset now has a clear curve, the preamp gives the

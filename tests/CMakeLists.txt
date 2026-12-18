@@ -19,8 +19,7 @@ add_executable(cadence_tests
     test_metadata.cpp
     test_spectrum.cpp
     test_audio_engine.cpp
-    test_logging.cpp
-    ${CMAKE_SOURCE_DIR}/src/app/queue_navigator.cpp)
+    test_logging.cpp)
 target_include_directories(cadence_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/app ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(cadence_tests PRIVATE cadence_core Catch2::Catch2WithMain SQLite::SQLite3)
 
@@ -32,26 +31,11 @@ if(CADENCE_BUILD_APP)
         test_player_controller.cpp
         test_session.cpp
         test_tag_editor.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/app_icon.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/queue_model.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/playlist_model.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/library_model.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/session_state.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/tag_editor.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/engine_errors.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/playback_settings.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/lyrics_controller.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/online_metadata.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/radio_controller.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/podcast_controller.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/scrobbler.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/player_controller.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/player_playlists.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/player_queue.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/player_settings.cpp
-        ${CMAKE_SOURCE_DIR}/src/app/player_transport.cpp)
+        test_scrobbler.cpp
+        test_online_metadata.cpp
+        test_podcast_controller.cpp)
     target_compile_definitions(cadence_tests PRIVATE CADENCE_VERSION="${PROJECT_VERSION}")
-    target_link_libraries(cadence_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Concurrent Qt6::Network)
+    target_link_libraries(cadence_tests PRIVATE cadence_app)
 endif()
 
 include(CTest)

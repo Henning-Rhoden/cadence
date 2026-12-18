@@ -112,7 +112,7 @@ bool PlayerController::exportPlaylist(qint64 id, const QUrl& file) {
 }
 
 void PlayerController::refreshPlaylists() {
-    playlists_.reload(db_ ? &*db_ : nullptr);
+    playlists_.reload(db());
 }
 
 QString PlayerController::playlistName(qint64 id) const {
@@ -347,9 +347,9 @@ void PlayerController::duplicatePlaylist(qint64 id) {
 
 QVariantList PlayerController::smartPlaylists() const {
     QVariantList out;
-    if (!db_)
+    if (!db())
         return out;
-    for (const auto& sp : db_->smartPlaylists()) {
+    for (const auto& sp : db()->smartPlaylists()) {
         QVariantMap m;
         m.insert(QStringLiteral("id"), QVariant::fromValue<qint64>(sp.id));
         m.insert(QStringLiteral("name"), QString::fromStdString(sp.name));
@@ -365,14 +365,14 @@ QVariantList PlayerController::smartPlaylists() const {
 qint64 PlayerController::createSmartPlaylist(const QString& name, const QString& rulesJson, int limit,
                                              const QString& sortField, bool sortDesc) {
     const QString clean = name.trimmed();
-    if (clean.isEmpty() || !db_)
+    if (clean.isEmpty() || !db())
         return -1;
     // An unreadable rule set must not silently become "all tracks": refuse it like update does.
     auto group = smartRulesFromJson(rulesJson.toStdString());
     if (!group)
         return -1;
     const auto id =
-        db_->createSmartPlaylist(clean.toStdString(), *group, limit, sortField.toStdString(), sortDesc);
+        db()->createSmartPlaylist(clean.toStdString(), *group, limit, sortField.toStdString(), sortDesc);
     if (id > 0) {
         emit smartPlaylistsChanged();
         emit notify(tr("Smart Playlist angelegt: %1").arg(clean));
@@ -382,22 +382,22 @@ qint64 PlayerController::createSmartPlaylist(const QString& name, const QString&
 
 bool PlayerController::updateSmartPlaylist(qint64 id, const QString& name, const QString& rulesJson,
                                            int limit, const QString& sortField, bool sortDesc) {
-    if (id <= 0 || !db_)
+    if (id <= 0 || !db())
         return false;
     auto group = smartRulesFromJson(rulesJson.toStdString());
     if (!group)
         return false;
-    const bool ok = db_->updateSmartPlaylist(id, name.trimmed().toStdString(), *group, limit,
-                                             sortField.toStdString(), sortDesc);
+    const bool ok = db()->updateSmartPlaylist(id, name.trimmed().toStdString(), *group, limit,
+                                              sortField.toStdString(), sortDesc);
     if (ok)
         emit smartPlaylistsChanged();
     return ok;
 }
 
 bool PlayerController::deleteSmartPlaylist(qint64 id) {
-    if (id <= 0 || !db_)
+    if (id <= 0 || !db())
         return false;
-    const bool ok = db_->deleteSmartPlaylist(id);
+    const bool ok = db()->deleteSmartPlaylist(id);
     if (ok) {
         emit smartPlaylistsChanged();
         emit notify(tr("Smart Playlist gelöscht"));
@@ -406,9 +406,9 @@ bool PlayerController::deleteSmartPlaylist(qint64 id) {
 }
 
 void PlayerController::playSmartPlaylist(qint64 id) {
-    if (!db_ || id <= 0)
+    if (!db() || id <= 0)
         return;
-    auto tracks = db_->evaluateSmartPlaylist(id);
+    auto tracks = db()->evaluateSmartPlaylist(id);
     if (tracks.empty()) {
         emit notify(tr("Smart Playlist ist leer"));
         return;
@@ -426,9 +426,9 @@ void PlayerController::playSmartPlaylist(qint64 id) {
 }
 
 void PlayerController::enqueueSmartPlaylist(qint64 id) {
-    if (!db_ || id <= 0)
+    if (!db() || id <= 0)
         return;
-    auto tracks = db_->evaluateSmartPlaylist(id);
+    auto tracks = db()->evaluateSmartPlaylist(id);
     if (tracks.empty()) {
         emit notify(tr("Smart Playlist ist leer"));
         return;
@@ -463,9 +463,9 @@ QString PlayerController::smartPlaylistTemplate(const QString& key) const {
 
 QVariantMap PlayerController::smartPlaylistInfo(qint64 id) const {
     QVariantMap m;
-    if (!db_ || id <= 0)
+    if (!db() || id <= 0)
         return m;
-    auto def = db_->smartPlaylist(id);
+    auto def = db()->smartPlaylist(id);
     if (!def)
         return m;
     m.insert(QStringLiteral("id"), QVariant::fromValue<qint64>(def->id));
@@ -474,7 +474,7 @@ QVariantMap PlayerController::smartPlaylistInfo(qint64 id) const {
     m.insert(QStringLiteral("sortField"), QString::fromStdString(def->sortField));
     m.insert(QStringLiteral("sortDesc"), def->sortDesc);
     m.insert(QStringLiteral("rulesJson"), QString::fromStdString(smartRulesToJson(def->root)));
-    m.insert(QStringLiteral("trackCount"), static_cast<int>(db_->countSmartPlaylist(id)));
+    m.insert(QStringLiteral("trackCount"), static_cast<int>(db()->countSmartPlaylist(id)));
     return m;
 }
 } // namespace cadence

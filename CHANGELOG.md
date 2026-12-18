@@ -4,6 +4,37 @@
 
 Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuerst.
 
+## 0.9.0
+- **Stabilität und Daten**: Der Controller teilt sich jetzt die UI-Datenbankverbindung der
+  Bibliothek (`LibraryModel::db()`) statt eine zweite auf derselben Datei zu öffnen; doppelte
+  Schreibvorgänge für Rating und Tags entfallen. Ein wiederhergestellter Pausen-Titel startet
+  nicht mehr versehentlich den nächsten Titel, wenn seine Datei fehlt. Geräte-Hotplug
+  (`DeviceManager`) und Sleep-Timer (`SleepTimer`) sind eigene Klassen mit klaren Signalen.
+- **ListenBrainz**: `duration_ms` steht jetzt in `additional_info`. Der Token liegt im
+  System-Schlüsselbund (QtKeychain, Service „Cadence“); ein alter Klartext-Token aus `QSettings`
+  wird beim Start migriert, ohne Schlüsselbund-Dienst greift der bisherige Fallback.
+- **Musik-Metadaten**: MusicBrainz-Suchen maskieren `\` und `"` in Lucene-Abfragen, damit
+  Titel wie `Say "Hello"` nicht mehr leer ausgehen. Temporäre Cover-Dateien werden beim
+  Herunterladen und beim Beenden aufgeräumt.
+- **Podcasts**: Der RSS/Atom-Parser versteht verschachteltes HTML in Beschreibungen,
+  Benannte und numerische Entities (`&#39;`, `&#x26;`) sowie Atom-Feeds mit `<entry>`,
+  `<link href>` und `<published>/<updated>/<summary>`. Feed-Adressen sind auf `http`/`https`
+  begrenzt.
+- **Ruhigerer UI-Thread**: Der rekursive Ordner-Watcher sammelt Verzeichnisse im Hintergrund
+  und trägt die Pfade in Blöcken auf dem UI-Thread nach. Die Cover-Palette wird asynchron
+  berechnet (`Palette.revision`) und blockiert die Wiedergabeseite nicht mehr.
+- **Kleinere Korrekturen**: Playlist-Export kodiert Pfadsegmente richtig und ersetzt `/` bzw.
+  `\` im Namen. Das Tray-Menü bekommt einen Besitzer und wird beim Beenden freigegeben.
+  Test- und Screenshot-Hooks werden nur mit `CADENCE_ENABLE_TEST_HOOKS=ON` einkompiliert.
+  Die Feature-Liste im About-Dialog kommt aus `PlayerController::features()`.
+- **Tests und CI**: Neue Tests für Scrobbler-Payload, MusicBrainz-Escaping und den
+  Podcast-Parser mit RSS/Atom; die flaky `waitMs`-Stellen im Controller-Test warten jetzt
+  auf Zustände. `tests/qml_smoke.sh` prüft Screenshot-Inhalt und Unterschiede zwischen den
+  Seiten. CI installiert `libsecret-1-dev` und `python3-pil` und baut mit
+  `CADENCE_ENABLE_TEST_HOOKS=ON`.
+- **Doku und Übersetzungen**: README, README.en, ARCHITECTURE und NOTICE beschreiben
+  QtKeychain, die Build-Option und die Hooks; der englische Katalog wurde aktualisiert.
+
 ## 0.8.0
 - **Hörbare Equalizer-Presets**: Einige Kurven lagen nur 1–2 dB neben „Flat“ (Jazz, Classical) und
   klangen, als wäre nichts passiert. Alle Presets sind jetzt deutlich abgestimmt, der Preamp gibt

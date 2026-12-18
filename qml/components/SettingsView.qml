@@ -287,7 +287,7 @@ Item {
                         tone: scrobbler.enabled ? 0 : 1
                         onClicked: scrobbler.enabled = !scrobbler.enabled
                     }
-                    Hint { text: qsTr("API-Token aus den ListenBrainz-Einstellungen eintragen. Ohne Token bleibt alles offline.") }
+                    Hint { text: qsTr("API-Token aus den ListenBrainz-Einstellungen eintragen. Der Token liegt im System-Schlüsselbund (QtKeychain); ohne Token bleibt alles offline.") }
                 }
                 RowLayout {
                     Layout.fillWidth: true

@@ -26,8 +26,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake ninja-build pkg-config \
             libavformat-dev libavcodec-dev libswresample-dev libavutil-dev \
-            libtag1-dev libsqlite3-dev libgl-dev libegl-dev libxkbcommon-dev \
-            clang-format clang-tidy clang-tidy-19 desktop-file-utils shellcheck python3-yaml
+            libtag1-dev libsqlite3-dev libsecret-1-dev libgl-dev libegl-dev libxkbcommon-dev \
+            clang-format clang-tidy clang-tidy-19 desktop-file-utils shellcheck python3-yaml python3-pil
 
       - name: Validate packaging and README links
         run: |
@@ -67,6 +67,7 @@ jobs:
           cmake -S . -B build -G Ninja
           -DCMAKE_BUILD_TYPE=Release
           -DCADENCE_WARNINGS_AS_ERRORS=ON
+          -DCADENCE_ENABLE_TEST_HOOKS=ON
 
       - name: Build
         run: cmake --build build -j"$(nproc)"

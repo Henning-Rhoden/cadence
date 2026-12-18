@@ -1,5 +1,6 @@
 #pragma once
 #include "audio_engine.hpp"
+#include "device_manager.hpp"
 #include "library_model.hpp"
 #include "lyrics_controller.hpp"
 #include "online_metadata.hpp"
@@ -9,6 +10,7 @@
 #include "queue_navigator.hpp"
 #include "radio_controller.hpp"
 #include "scrobbler.hpp"
+#include "sleep_timer.hpp"
 #include "tag_editor.hpp"
 
 #include <QElapsedTimer>
@@ -101,6 +103,7 @@ class PlayerController : public QObject {
                    settingsChanged)
     Q_PROPERTY(bool trayAvailable READ trayAvailable WRITE setTrayAvailable NOTIFY settingsChanged)
     Q_PROPERTY(QString version READ version CONSTANT)
+    Q_PROPERTY(QStringList features READ features CONSTANT)
     Q_PROPERTY(int startPage READ startPage CONSTANT)        // CADENCE_START_PAGE (0–4) for smoke tests
     Q_PROPERTY(bool aboutOnStart READ aboutOnStart CONSTANT) // CADENCE_SHOW_ABOUT for docs screenshots
     Q_PROPERTY(bool shortcutsOnStart READ shortcutsOnStart CONSTANT) // CADENCE_SHOW_SHORTCUTS
@@ -147,9 +150,9 @@ class PlayerController : public QObject {
     void setShuffle(bool s);
     int repeatMode() const { return repeat_; }
     void setRepeatMode(int m);
-    QStringList devices() const { return deviceNames_; }
-    int deviceIndex() const { return deviceIndex_; }
-    void setDeviceIndex(int i);
+    QStringList devices() const { return devices_.devices(); }
+    int deviceIndex() const { return devices_.deviceIndex(); }
+    void setDeviceIndex(int i) { devices_.setDeviceIndex(i); }
     QObject* queueObject() { return &queue_; }
     [[nodiscard]] QVariantList upNext() const;
     QObject* libraryObject() { return &library_; }
@@ -165,12 +168,13 @@ class PlayerController : public QObject {
     /// Opens the folder that contains `path` in the desktop file manager (proper URL encoding).
     Q_INVOKABLE void revealInFolder(const QString& path);
     QString version() const;
+    QStringList features() const;
     int startPage() const { return startPage_; }
     bool aboutOnStart() const { return aboutOnStart_; }
     bool shortcutsOnStart() const { return shortcutsOnStart_; }
-    int sleepMinutes() const { return sleepMinutes_; }
+    int sleepMinutes() const { return sleepTimer_.minutes(); }
     void setSleepMinutes(int minutes);
-    int sleepRemainingSeconds() const;
+    int sleepRemainingSeconds() const { return sleepTimer_.remainingSeconds(); }
     int theme() const { return theme_; }
     void setTheme(int theme);
     int appIcon() const { return appIcon_; }
@@ -201,7 +205,7 @@ class PlayerController : public QObject {
     Q_INVOKABLE void seekMs(qint64 ms);
     Q_INVOKABLE void toggleMute() { setMuted(!muted_); }
     Q_INVOKABLE void cycleRepeat() { setRepeatMode((repeat_ + 1) % 3); }
-    Q_INVOKABLE void refreshDevices();
+    Q_INVOKABLE void refreshDevices() { devices_.refresh(); }
 
     // ---- queue / library ----
     Q_INVOKABLE void playQueueIndex(int row);
@@ -319,13 +323,14 @@ class PlayerController : public QObject {
     void onPathRecordsReady();
     void addPaths(const std::vector<std::filesystem::path>& paths, bool playFirst);
     void startImport(std::vector<std::string> paths, bool playFirst);
-    void syncDevices();
     void refreshPlaylists();
     void saveSettings() const;
     /// Writes the queue, the current row and the playback position to QSettings.
     void saveQueueState() const;
     /// Restores that state on the next start; pauses at the saved position instead of autoplaying.
     void restoreQueueState();
+    LibraryDb* db() { return library_.db(); }
+    const LibraryDb* db() const { return library_.db(); }
     bool withDb(const std::function<void(LibraryDb&)>& fn);
     /// Records a play if the current track has been heard for ≥ 50 % of its duration.
     void maybeRecordPlay();
@@ -333,6 +338,7 @@ class PlayerController : public QObject {
     void onTagsRecordWritten(const TrackRecord& rec);
 
     AudioEngine engine_;
+    DeviceManager devices_;
     QueueModel queue_;
     LibraryModel library_;
     PlaylistModel playlists_;
@@ -346,19 +352,18 @@ class PlayerController : public QObject {
     QueueNavigator navigator_;
     QTimer timer_;
     QTimer seekTimer_;
-    QTimer deviceTimer_;
     QTimer stateSaveTimer_;
-    QTimer sleepTimer_;
+    SleepTimer sleepTimer_;
     QFutureWatcher<std::vector<TrackRecord>> importWatcher_;
     QFutureWatcher<std::vector<std::optional<TrackRecord>>> pathWatcher_;
     /// Requests that arrived while a tag read was running, in order.
     std::vector<std::pair<QStringList, bool>> pendingPathRequests_;
     bool pathRequestPlayNext_ = false;
-    std::optional<LibraryDb> db_;
 
     Snapshot snap_;
     TrackUid currentUid_ = 0;
-    TrackUid expectUid_ = 0; // a load was issued; ignore stale snapshots until the engine confirms it
+    TrackUid expectUid_ = 0;      // a load was issued; ignore stale snapshots until the engine confirms it
+    bool restorePending_ = false; // the pending load is a paused session restore, never autoplay
     QElapsedTimer expectTimer_;
     int nextRow_ = -1;
     qint64 fallbackDuration_ = 0;
@@ -383,15 +388,9 @@ class PlayerController : public QObject {
     int coverVersion_ = 0;
     bool shuffle_ = false;
     int repeat_ = 0;
-    QStringList deviceNames_;
-    std::vector<int> deviceEngineIndices_; // combo index -> engine device index (-1 = system default)
-    int deviceIndex_ = 0;
-
     int startPage_ = 0;
     bool aboutOnStart_ = false;
     bool shortcutsOnStart_ = false;
-    int sleepMinutes_ = 0;
-    qint64 sleepDeadlineMs_ = 0;
     int theme_ = 0;
     int appIcon_ = 0;
     qreal uiScale_ = 1.0;

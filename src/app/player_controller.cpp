@@ -46,14 +46,16 @@ PlayerController* PlayerController::create(QQmlEngine* qml, QJSEngine*) {
 }
 
 PlayerController::PlayerController(QObject* parent)
-    : QObject(parent), queue_(this), library_(dataDbPath(), this), playlists_(this), playlistTracks_(this),
-      tags_(this), lyrics_(this), online_(this), radio_(this), podcasts_(this), scrobbler_(this),
-      timer_(this), seekTimer_(this), deviceTimer_(this), stateSaveTimer_(this), sleepTimer_(this),
+    : QObject(parent), devices_(engine_, this), queue_(this), library_(dataDbPath(), this), playlists_(this),
+      playlistTracks_(this), tags_(this), lyrics_(this), online_(this), radio_(this), podcasts_(this),
+      scrobbler_(this), timer_(this), seekTimer_(this), stateSaveTimer_(this), sleepTimer_(this),
       importWatcher_(this), pathWatcher_(this) {
+#ifdef CADENCE_ENABLE_TEST_HOOKS
     // 0 Playback, 1 Queue, 2 Library, 3 Playlists, 4 Smart Playlists, 5 Radio, 6 Podcasts, 7 Settings.
     startPage_ = std::clamp(qEnvironmentVariableIntValue("CADENCE_START_PAGE"), 0, 7);
     aboutOnStart_ = qEnvironmentVariableIsSet("CADENCE_SHOW_ABOUT");
     shortcutsOnStart_ = qEnvironmentVariableIsSet("CADENCE_SHOW_SHORTCUTS");
+#endif
     loadSettings();
     if (qEnvironmentVariableIsSet("CADENCE_THEME"))
         theme_ = std::clamp(qEnvironmentVariableIntValue("CADENCE_THEME"), 0, 2);
@@ -61,23 +63,22 @@ PlayerController::PlayerController(QObject* parent)
         uiScale_ = std::clamp(qEnvironmentVariable("CADENCE_UI_SCALE").toDouble(), 0.8, 1.4);
     navigator_.setShuffle(shuffle_, 0);
 
-    auto db = LibraryDb::open(dataDbPath());
-    if (db)
-        db_.emplace(std::move(*db));
-    else
-        emit notify(tr("Playlist-Datenbank nicht verfügbar: %1").arg(QString::fromStdString(db.error())));
     refreshPlaylists();
     if (const int pid = qEnvironmentVariableIntValue("CADENCE_OPEN_PLAYLIST"); pid > 0)
         openPlaylist(pid);
     if (const QString scanRoot = qEnvironmentVariable("CADENCE_SCAN_ROOT"); !scanRoot.isEmpty())
         library_.addRoot(QUrl::fromLocalFile(scanRoot));
 
-    // Catch files that were added/removed while the app was closed. Tests and screenshot
-    // runs can opt out with CADENCE_NO_AUTO_SCAN.
-    if (!qEnvironmentVariableIsSet("CADENCE_NO_AUTO_SCAN") && autoScan_ && !library_.roots().isEmpty())
+        // Catch files that were added/removed while the app was closed. Tests and screenshot
+        // runs can opt out with CADENCE_NO_AUTO_SCAN.
+#ifdef CADENCE_ENABLE_TEST_HOOKS
+    const bool skipAutoScan = qEnvironmentVariableIsSet("CADENCE_NO_AUTO_SCAN");
+#else
+    const bool skipAutoScan = false;
+#endif
+    if (!skipAutoScan && autoScan_ && !library_.roots().isEmpty())
         library_.rescan();
 
-    syncDevices();
     restoreQueueState();
 
     connect(&scrobbler_, &Scrobbler::notify, this, &PlayerController::notify);
@@ -112,9 +113,9 @@ PlayerController::PlayerController(QObject* parent)
     seekTimer_.setInterval(25);
     connect(&seekTimer_, &QTimer::timeout, this, &PlayerController::applySeek);
 
-    deviceTimer_.setInterval(500);
-    connect(&deviceTimer_, &QTimer::timeout, this, &PlayerController::syncDevices);
-    deviceTimer_.start();
+    connect(&devices_, &DeviceManager::devicesChanged, this, &PlayerController::devicesChanged);
+    connect(&devices_, &DeviceManager::deviceIndexChanged, this, &PlayerController::deviceIndexChanged);
+    connect(&devices_, &DeviceManager::notify, this, &PlayerController::notify);
 
     stateSaveTimer_.setSingleShot(true);
     stateSaveTimer_.setInterval(1200);
@@ -127,14 +128,9 @@ PlayerController::PlayerController(QObject* parent)
     connect(&queue_, &QueueModel::orderChanged, this, &PlayerController::scheduleStateSave);
     connect(this, &PlayerController::trackChanged, this, &PlayerController::scheduleStateSave);
 
-    sleepTimer_.setInterval(1000);
-    connect(&sleepTimer_, &QTimer::timeout, this, [this] {
-        if (sleepMinutes_ <= 0 || QDateTime::currentMSecsSinceEpoch() < sleepDeadlineMs_)
-            return;
-        sleepMinutes_ = 0;
-        sleepTimer_.stop();
+    connect(&sleepTimer_, &SleepTimer::changed, this, &PlayerController::sleepTimerChanged);
+    connect(&sleepTimer_, &SleepTimer::expired, this, [this] {
         stop();
-        emit sleepTimerChanged();
         emit notify(tr("Sleep-Timer: Wiedergabe gestoppt"));
     });
 
@@ -170,12 +166,45 @@ PlayerController::~PlayerController() {
 QString PlayerController::version() const {
     return QStringLiteral(CADENCE_VERSION);
 }
+QStringList PlayerController::features() const {
+    return {
+        tr("Gapless-Engine ohne Lücken"),
+        tr("FLAC, MP3, WAV, AAC, OGG/Opus, AIFF, WMA, APE, DSD"),
+        tr("Schnelle Volltextsuche (FTS5)"),
+        tr("Album- & Künstler-Drilldown"),
+        tr("Root-Filter und Mehrfachauswahl"),
+        tr("Batch-Tags mit Fortschritt"),
+        tr("Playlists anlegen & per Drag ordnen"),
+        tr("M3U und CUE als Playlist importieren"),
+        tr("Warteschlange per Drag umsortieren"),
+        tr("Cover aus Tags oder cover.jpg"),
+        tr("Online-Metadaten & Cover (MusicBrainz)"),
+        tr("Lyrics lokal oder über LRCLIB"),
+        tr("Internetradio über Radio-Browser"),
+        tr("Podcasts per iTunes-Suche und RSS/Atom"),
+        tr("ListenBrainz-Scrobbling (Token im Schlüsselbund)"),
+        tr("MPRIS & Media-Tasten"),
+        tr("Geräte-Hotplug mit Recovery"),
+        tr("Frei belegbare Tastenkürzel"),
+        tr("Als Nächstes rechts im Blick"),
+        tr("Crossfade mit Equal-Power"),
+        tr("10-Band-Equalizer & ReplayGain"),
+        tr("Smart Playlists mit Regel-Editor"),
+        tr("Queue überlebt den Neustart"),
+        tr("Rekursiver Ordner-Watcher"),
+        tr("Sleep-Timer, Tray & Benachrichtigungen"),
+        tr("Dunkel, Hell und Kontrast"),
+        tr("Große Bibliotheken bleiben flüssig"),
+        tr("Lokal, ohne Konto & Cloud"),
+    };
+}
 bool PlayerController::withDb(const std::function<void(LibraryDb&)>& fn) {
-    if (!db_) {
+    LibraryDb* database = db();
+    if (!database) {
         emit notify(tr("Playlist-Datenbank nicht verfügbar"));
         return false;
     }
-    fn(*db_);
+    fn(*database);
     return true;
 }
 
@@ -188,8 +217,6 @@ void PlayerController::setPathsRating(const QStringList& paths, int rating) {
             continue;
         if (library_.setRating(path, rating))
             ++changed;
-        if (db_)
-            db_->setRating(path.toStdString(), rating);
         queue_.setRatingForPath(path.toStdString(), rating);
         if (path == path_)
             currentRating_ = rating;
@@ -203,9 +230,10 @@ void PlayerController::setPathsRating(const QStringList& paths, int rating) {
 
 QVariantMap PlayerController::trackInfo(const QString& path) const {
     QVariantMap out;
-    if (path.isEmpty() || !db_)
+    const LibraryDb* database = db();
+    if (path.isEmpty() || !database)
         return out;
-    auto rec = db_->trackByPath(path.toStdString());
+    auto rec = database->trackByPath(path.toStdString());
     if (!rec)
         return out;
     out.insert(QStringLiteral("title"), QString::fromStdString(rec->title));
@@ -323,8 +351,6 @@ void PlayerController::setTrackRating(int rating) {
 void PlayerController::setPathRating(const QString& path, int rating) {
     rating = std::clamp(rating, 0, 5);
     library_.setRating(path, rating);
-    if (db_)
-        db_->setRating(path.toStdString(), rating);
     queue_.setRatingForPath(path.toStdString(), rating);
     if (path == path_)
         currentRating_ = rating;
@@ -343,11 +369,8 @@ void PlayerController::onTagsRecordWritten(const TrackRecord& rec) {
     // Every cover URL carries this counter, so rows re-request images after a tag write.
     ++coverVersion_;
     emit coverVersionChanged();
-    // Library model: DB + loaded rows (no full rescan).
+    // Library model owns the UI-thread DB connection: writes the row and refreshes loaded rows.
     library_.updateTags(rec);
-    // Playlist DB connection shares the same file; keep it consistent when present.
-    if (db_)
-        db_->updateTags(rec);
     // Queue and the open playlist cache their own TrackRecord copies.
     queue_.updateTagsForPath(rec);
     playlistTracks_.updateTagsForPath(rec);

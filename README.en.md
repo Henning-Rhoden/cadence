@@ -208,6 +208,7 @@ playback.
 
 - **C++23**, **Qt 6.8** (QML/Quick, QuickControls2, Concurrent, Network, Widgets, DBus)
 - **FFmpeg** for decoding and waveform data, **TagLib** for metadata
+- **QtKeychain** for the ListenBrainz token in the system keychain (falls back to `QSettings`)
 - **SQLite ≥ 3.35** with FTS5, WAL and one connection per thread (the version is checked on open
   because the library uses `INSERT … RETURNING`)
 - **miniaudio** for output, **readerwriterqueue** for UI→engine commands
@@ -222,14 +223,14 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Building
 
 **Requirements:** CMake ≥ 3.28, Ninja, GCC ≥ 13 or Clang ≥ 17, Qt 6.8 (Quick, QuickControls2,
-Concurrent, DBus) plus the development packages for FFmpeg, TagLib and **SQLite ≥ 3.35** (older
-versions are rejected at startup).
+Concurrent, DBus) plus the development packages for FFmpeg, TagLib, libsecret-1 and
+**SQLite ≥ 3.35** (older versions are rejected at startup).
 
 ```bash
 # Debian/Ubuntu – Qt 6.8 e.g. from the Qt Online Installer or aqtinstall
 sudo apt install build-essential cmake ninja-build pkg-config \
   libavformat-dev libavcodec-dev libswresample-dev libavutil-dev \
-  libtag1-dev libsqlite3-dev
+  libtag1-dev libsqlite3-dev libsecret-1-dev
 
 cmake -S . -B build/release -G Ninja \
       -DCMAKE_BUILD_TYPE=Release \
@@ -253,8 +254,8 @@ cmake --build --preset release
 | `tsan` | ThreadSanitizer (requires Clang) |
 | `vcpkg` | vcpkg toolchain (Qt still from the system or `CMAKE_PREFIX_PATH`) |
 
-miniaudio, readerwriterqueue and Catch2 are pinned to fixed commits via `FetchContent`; FFmpeg,
-TagLib and SQLite come from the system.
+miniaudio, readerwriterqueue, Catch2, ECM and QtKeychain are pinned to fixed commits via
+`FetchContent`; FFmpeg, TagLib, libsecret-1 and SQLite come from the system.
 
 ### Build options
 
@@ -269,6 +270,7 @@ TagLib and SQLite come from the system.
 | `CADENCE_ENABLE_LTO` | `OFF` | Link-time optimization when the toolchain supports it |
 | `CADENCE_BUNDLE_QT` | `OFF` | Copy Qt runtime and QML plugins on install |
 | `CADENCE_WARNINGS_AS_ERRORS` | `OFF` | Treat warnings as errors |
+| `CADENCE_ENABLE_TEST_HOOKS` | `OFF` | Build test and screenshot hooks (smoke/CI) |
 
 ## Install and package
 
@@ -342,20 +344,23 @@ tests/qml_smoke.sh build/release/src/app/cadence
 ```
 
 **Smoke and docs hooks:** `CADENCE_START_PAGE` (0–7), `CADENCE_LIBRARY_VIEW` (0–2),
-`CADENCE_OPEN_PLAYLIST`, `CADENCE_SCAN_ROOT`, `CADENCE_SHOW_ABOUT`, `CADENCE_SHOW_SHORTCUTS`,
-`CADENCE_SCREENSHOT`, `CADENCE_SCREENSHOT_DELAY`, `CADENCE_DEBUG`, `CADENCE_THEME` (0–2),
-`CADENCE_UI_SCALE`. `CADENCE_NO_QUEUE_RESTORE=1` starts with an empty queue and
-`CADENCE_NO_AUTO_SCAN=1` skips the startup sync for reproducible runs.
-`CADENCE_AUDIO_BACKEND=null` uses miniaudio's paced null output device for tests without
-sound hardware.
+`CADENCE_SHOW_ABOUT`, `CADENCE_SHOW_SHORTCUTS`, `CADENCE_SCREENSHOT`,
+`CADENCE_SCREENSHOT_DELAY`, `CADENCE_NO_QUEUE_RESTORE=1` and `CADENCE_NO_AUTO_SCAN=1` are only
+compiled in with `-DCADENCE_ENABLE_TEST_HOOKS=ON` (CI enables it, the default build does not).
+`CADENCE_DEBUG`, `CADENCE_THEME` (0–2), `CADENCE_UI_SCALE`, `CADENCE_SCAN_ROOT` and
+`CADENCE_OPEN_PLAYLIST` are always available. `CADENCE_AUDIO_BACKEND=null` uses miniaudio's paced
+null output device for tests without sound hardware.
+`qml_smoke.sh` also checks that every screenshot is a valid PNG with visible content and that
+the eight pages differ from each other.
 
 ## Known limits
 
 - Gapless MP3 depends on encoder delay metadata (LAME/Xing).
-- The file watcher observes all subfolders recursively (10,000-folder limit); deeper trees beyond
-  the limit are picked up by the next manual scan.
+- The file watcher observes all subfolders recursively (10,000-folder limit). The directory walk
+  runs in the background; trees beyond the limit are picked up by the next manual scan.
 - Radio, podcasts, lyrics and online metadata need internet; without a connection the local
-  features remain fully usable. ListenBrainz is only active with your own token.
+  features remain fully usable. ListenBrainz is only active with your own token; the token lives in
+the system keychain (QtKeychain) and only falls back to `QSettings` without a keychain service.
 - CUE is imported as a playlist that references the album files, not split into sample-accurate
   virtual tracks. Formats such as WMA, APE or DSD depend on the installed FFmpeg codecs.
 - Only English is translated so far (`translations/cadence_en.ts`); other languages fall back to

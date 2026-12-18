@@ -15,9 +15,10 @@ All released versions of Cadence and their changes, newest first.
   `LibraryModel` smaller. `PlayerController` is split further by topic (`player_library.cpp`).
 - **CI compatibility**: DSD tags (DSF/DFF) are guarded with `__has_include`; Ubuntu 24.04 ships
   TagLib 1.13 without `dsdifffile.h`, the other formats still build there. Two new tests
-  (watcher, crossfade), now 135. The TSan job uses a narrow GLib suppression
-  (`.github/tsan.supp`); the QML smoke test falls back to `/usr/bin/python3` when the default
-  `python3` lacks Pillow.
+  (watcher, crossfade), now 135. The QML smoke test falls back to `/usr/bin/python3` when the
+  default `python3` lacks Pillow. The TSan job covers the Qt-free core again
+  (`CADENCE_BUILD_APP=OFF`) because Qt's own thread pools and `QNetworkAccessManager` report
+  races inside uninstrumented Qt libraries under TSan; the app layer runs under ASan/UBSan.
 
 ## 0.9.1
 - **Safe tag writing**: `writeTrackTags` copies the file to a temporary sibling in the same folder,
@@ -44,8 +45,9 @@ All released versions of Cadence and their changes, newest first.
   edge.
 - **Tests and CI**: the AIFF tag test uses its own subfolder (a `cover.png` from another test had
   turned it red) and checks that no temporary file is left behind. New tests for `readBounded`,
-  the scrobbler queue and smart-playlist rules (133 test cases). ASan/UBSan and TSan now build
-  with `CADENCE_BUILD_APP=ON` and `CADENCE_ENABLE_TEST_HOOKS=ON`, so the app layer is covered.
+  the scrobbler queue and smart-playlist rules (133 test cases). ASan/UBSan now builds with
+  `CADENCE_BUILD_APP=ON` and `CADENCE_ENABLE_TEST_HOOKS=ON`, so the app layer is covered; TSan
+  stays limited to the Qt-free core.
 - **Docs and About**: README, README.en, ARCHITECTURE and the About dialog describe atomic tag
   writing, offline scrobbles, size limits and the remaining wait limits; the English catalogue
   was updated.

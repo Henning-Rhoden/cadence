@@ -215,8 +215,8 @@ playback.
 - Custom **SPSC ring engine** with segment table, flush protocol and fade-in
 - **Translations** via Qt Linguist: `translations/cadence_en.ts` as the catalogue, `lrelease`
   runs during the build, source strings are German
-- Tests with **Catch2**; CI with `-Werror`, ASan/UBSan **and ThreadSanitizer** (both including
-  the app layer), clang-format and clang-tidy
+- Tests with **Catch2**; CI with `-Werror`, ASan/UBSan (including the app layer) **and
+  ThreadSanitizer** (Qt-free core), clang-format and clang-tidy
 - **Bounded network reads** via `readBounded()`; FFmpeg aborts reads after 15 s without progress,
   local files included; tag writes are atomic
 
@@ -327,7 +327,7 @@ cmake -S . -B build/asan -G Ninja -DCMAKE_BUILD_TYPE=Debug \
       -DCADENCE_BUILD_APP=ON -DCADENCE_ENABLE_TEST_HOOKS=ON -DCADENCE_ENABLE_SANITIZERS=ON
 cmake --build build/asan && ctest --test-dir build/asan
 
-# ThreadSanitizer (covers EQ bank handshake, engine queues and app/controller threads)
+# ThreadSanitizer (covers the Qt-free core: engine queues, balance, decoder, EQ)
 cmake --preset tsan && cmake --build --preset tsan && ctest --test-dir build/tsan
 ```
 

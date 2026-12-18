@@ -456,9 +456,12 @@ veraltete Tag-Editor-Antworten und fehlende Bibliothekspfade. Zeitbasierte Warte
 Timeouts nicht pro Test anders ausfallen; der Controller-Test wartet auf Zustände statt auf feste
 Schlafzeiten.
 
-CI baut mit `-Werror` und prüft clang-format/clang-tidy. Die ASan/UBSan- und TSan-Jobs bauen mit
-`CADENCE_BUILD_APP=ON` und `CADENCE_ENABLE_TEST_HOOKS=ON`, decken also neben dem Kern auch
-Scanner-Thread, Cover-Palette und Controller-Modelle ab.
+CI baut mit `-Werror` und prüft clang-format/clang-tidy. Der ASan/UBSan-Job baut mit
+`CADENCE_BUILD_APP=ON` und `CADENCE_ENABLE_TEST_HOOKS=ON`, deckt also neben dem Kern auch
+Scanner-Thread, Cover-Palette und Controller-Modelle ab. Der TSan-Job baut mit
+`CADENCE_BUILD_APP=OFF` und prüft den Qt-freien Kern: Qt-eigene Thread-Pools und
+`QNetworkAccessManager` melden unter TSan Races in uninstrumentierten Qt-Bibliotheken, die
+nicht aus Cadence stammen.
 
 Für die Oberfläche gibt es `tests/qml_smoke.sh`: Es startet die App achtmal (eine Seite pro Lauf)
 offscreen, lässt sie über `CADENCE_SCREENSHOT` genau ein Bild rendern, prüft mit Pillow, dass

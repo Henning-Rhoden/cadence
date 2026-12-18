@@ -220,8 +220,8 @@ Online-Funktionen sind optional und blockieren die lokale Wiedergabe nie.
 - Eigene **SPSC-Ring-Engine** mit Segment-Tabelle, Flush-Protokoll und Fade-in
 - **Übersetzungen** über Qt Linguist: `translations/cadence_en.ts` als Katalog, `lrelease` läuft
   im Build, die Quelltexte sind deutsch
-- Tests mit **Catch2**; CI mit `-Werror`, ASan/UBSan **und ThreadSanitizer** (jeweils inklusive
-  App-Schicht), clang-format und clang-tidy
+- Tests mit **Catch2**; CI mit `-Werror`, ASan/UBSan (inklusive App-Schicht) **und
+  ThreadSanitizer** (Qt-freier Kern), clang-format und clang-tidy
 - **Begrenzte Netzantworten** über `readBounded()`; FFmpeg bricht Lesevorgänge nach 15 s ohne
   Fortschritt ab, auch bei lokalen Dateien; Tag-Schreiben arbeitet atomar
 
@@ -332,7 +332,7 @@ cmake -S . -B build/asan -G Ninja -DCMAKE_BUILD_TYPE=Debug \
       -DCADENCE_BUILD_APP=ON -DCADENCE_ENABLE_TEST_HOOKS=ON -DCADENCE_ENABLE_SANITIZERS=ON
 cmake --build build/asan && ctest --test-dir build/asan
 
-# ThreadSanitizer (deckt EQ-Bankwechsel, Engine-Queues und die App-/Controller-Threads ab)
+# ThreadSanitizer (deckt den Qt-freien Kern ab: Engine-Queues, Gleichgewicht, Decoder, EQ)
 cmake --preset tsan && cmake --build --preset tsan && ctest --test-dir build/tsan
 ```
 

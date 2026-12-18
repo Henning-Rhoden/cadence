@@ -1,7 +1,0 @@
-# ThreadSanitizer suppressions for system-library internals.
-#
-# GLib/GIO (pulled in through QtNetwork's proxy lookup / keychain support on the CI runner)
-# lazily initialises process-wide state. TSan reports a race between the QNetworkAccessManager
-# thread and the main thread inside libglib; the code is not part of Cadence and cannot be
-# fixed here. Keep this suppression narrow so races in Cadence code still fail the job.
-race:libglib-2.0.so.0

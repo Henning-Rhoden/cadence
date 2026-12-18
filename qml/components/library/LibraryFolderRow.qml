@@ -16,7 +16,7 @@ Rectangle {
     signal contextRequested(string path, real x, real y)
 
     property var ownerList: ListView.view
-    readonly property bool keyboardCurrent: ownerList !== null && ownerList.currentIndex === index
+    readonly property bool keyboardCurrent: !!ownerList && ownerList.currentIndex === index
                                                && ownerList.activeFocus
 
     width: ownerList ? ownerList.width : 0
@@ -35,7 +35,7 @@ Rectangle {
         anchors.rightMargin: 8
         height: 1
         color: Theme.stroke
-        visible: ownerList !== null && index < ownerList.count - 1
+        visible: !!ownerList && index < ownerList.count - 1
     }
 
     RowLayout {
@@ -110,7 +110,7 @@ Rectangle {
     TapHandler {
         exclusiveSignals: TapHandler.SingleTap | TapHandler.DoubleTap
         onSingleTapped: {
-            if (row.ownerList !== null) {
+            if (row.ownerList) {
                 row.ownerList.forceActiveFocus()
                 row.ownerList.currentIndex = row.index
             }
@@ -121,7 +121,7 @@ Rectangle {
     TapHandler {
         acceptedButtons: Qt.RightButton
         onSingleTapped: (point) => {
-            if (row.ownerList !== null) {
+            if (row.ownerList) {
                 row.ownerList.forceActiveFocus()
                 row.ownerList.currentIndex = row.index
             }

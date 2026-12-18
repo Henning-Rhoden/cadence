@@ -65,7 +65,10 @@ Rectangle {
         y: sortButton.height + 6
         width: 224
         padding: 6
+        modal: true
+        focus: true
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        Overlay.modal: Rectangle { anchors.fill: parent; color: "transparent" }
         background: Rectangle {
             radius: Theme.radiusM + 2
             color: Theme.bg2
@@ -124,9 +127,12 @@ Rectangle {
                         sortButton.sortKeyPicked(sortItem.index)
                         sortPopup.close()
                     }
-                    HoverHandler { id: sortItemHover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler {
-                        onTapped: {
+                    MouseArea {
+                        id: sortItemHover
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
                             sortButton.sortKeyPicked(sortItem.index)
                             sortPopup.close()
                         }
@@ -159,8 +165,13 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
-                HoverHandler { id: directionHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: sortButton.descendingToggled() }
+                MouseArea {
+                    id: directionHover
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: sortButton.descendingToggled()
+                }
             }
         }
     }

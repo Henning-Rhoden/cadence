@@ -58,7 +58,7 @@ ApplicationWindow {
                 y = appSettings.winY
             }
         }
-        page = Player.startPage > 0 ? Player.startPage : appSettings.page
+        page = Player.hasStartPage ? Player.startPage : appSettings.page
         if (Player.aboutOnStart)
             aboutDialog.openDialog()
         if (Player.shortcutsOnStart)

@@ -10,8 +10,10 @@ Popup {
 
     width: 320
     padding: 6
-    modal: false
+    modal: true
+    focus: true
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+    Overlay.modal: Rectangle { anchors.fill: parent; color: "transparent" }
     x: parent ? parent.width - width : 0
     y: parent ? -height - 8 : 0
 
@@ -89,16 +91,13 @@ Popup {
                 }
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Zu Playlist hinzufügen: %1").arg(row.name)
-                Accessible.onPressAction: {
-                    root.picked(row.playlistId)
-                    root.close()
-                }
-                HoverHandler { id: hh; cursorShape: Qt.PointingHandCursor }
-                TapHandler {
-                    onTapped: {
-                        root.picked(row.playlistId)
-                        root.close()
-                    }
+                Accessible.onPressAction: root.choose(row.playlistId)
+                MouseArea {
+                    id: hh
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.choose(row.playlistId)
                 }
             }
         }
@@ -140,6 +139,13 @@ Popup {
                 onClicked: root.createPlaylist()
             }
         }
+    }
+
+    function choose(playlistId) {
+        // Close before emitting: adding to a playlist refreshes Player.playlists, which can
+        // destroy this delegate while the handler is still running.
+        close()
+        picked(playlistId)
     }
 
     function createPlaylist() {

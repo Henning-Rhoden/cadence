@@ -16,7 +16,7 @@ Item {
 
     // GridView.view is assigned after construction; guard and let the binding re-evaluate.
     readonly property var ownerGrid: GridView.view
-    readonly property bool keyboardCurrent: GridView.isCurrentItem && ownerGrid !== null
+    readonly property bool keyboardCurrent: GridView.isCurrentItem && !!ownerGrid
                                              && ownerGrid.activeFocus
 
     width: ownerGrid ? ownerGrid.cellWidth : 0
@@ -135,7 +135,7 @@ Item {
     HoverHandler { id: cardHover; cursorShape: Qt.PointingHandCursor }
     TapHandler {
         onTapped: {
-            if (card.ownerGrid !== null) {
+            if (card.ownerGrid) {
                 card.ownerGrid.forceActiveFocus()
                 card.ownerGrid.currentIndex = card.index
             }
@@ -145,7 +145,7 @@ Item {
     TapHandler {
         acceptedButtons: Qt.RightButton
         onSingleTapped: (point) => {
-            if (card.ownerGrid !== null) {
+            if (card.ownerGrid) {
                 card.ownerGrid.forceActiveFocus()
                 card.ownerGrid.currentIndex = card.index
             }

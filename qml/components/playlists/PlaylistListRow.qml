@@ -15,7 +15,7 @@ Rectangle {
 
     readonly property var ownerList: ListView.view
     readonly property bool selected: Player.currentPlaylistId === pRow.playlistId
-    readonly property bool keyboardCurrent: ListView.isCurrentItem && ownerList !== null
+    readonly property bool keyboardCurrent: ListView.isCurrentItem && !!ownerList
                                              && ownerList.activeFocus
 
     width: ownerList ? ownerList.width : 0

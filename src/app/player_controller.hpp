@@ -105,7 +105,8 @@ class PlayerController : public QObject {
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(bool mprisAvailable READ mprisAvailable CONSTANT)
     Q_PROPERTY(QStringList features READ features CONSTANT)
-    Q_PROPERTY(int startPage READ startPage CONSTANT)        // CADENCE_START_PAGE (0–4) for smoke tests
+    Q_PROPERTY(int startPage READ startPage CONSTANT)        // CADENCE_START_PAGE (0–7) for smoke tests
+    Q_PROPERTY(bool hasStartPage READ hasStartPage CONSTANT) // CADENCE_START_PAGE was set (even to 0)
     Q_PROPERTY(bool aboutOnStart READ aboutOnStart CONSTANT) // CADENCE_SHOW_ABOUT for docs screenshots
     Q_PROPERTY(bool shortcutsOnStart READ shortcutsOnStart CONSTANT) // CADENCE_SHOW_SHORTCUTS
 
@@ -176,6 +177,7 @@ class PlayerController : public QObject {
     bool mprisAvailable() const;
     QStringList features() const;
     int startPage() const { return startPage_; }
+    bool hasStartPage() const { return startPageSet_; }
     bool aboutOnStart() const { return aboutOnStart_; }
     bool shortcutsOnStart() const { return shortcutsOnStart_; }
     int sleepMinutes() const { return sleepTimer_.minutes(); }
@@ -412,6 +414,7 @@ class PlayerController : public QObject {
     bool shuffle_ = false;
     int repeat_ = 0;
     int startPage_ = 0;
+    bool startPageSet_ = false;
     bool aboutOnStart_ = false;
     bool shortcutsOnStart_ = false;
     int theme_ = 0;

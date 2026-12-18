@@ -607,6 +607,7 @@ Item {
                 id: folderList
                 anchors.fill: parent
                 visible: root.lib.view === 3
+                property bool selectMode: root.selectMode
                 activeFocusOnTab: true
                 onActiveFocusChanged: {
                     if (activeFocus) {

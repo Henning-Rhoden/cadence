@@ -5,8 +5,10 @@ Popup {
     id: root
     padding: 8
     width: 320
-    modal: false
+    modal: true
+    focus: true
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+    Overlay.modal: Rectangle { anchors.fill: parent; color: "transparent" }
 
     enter: Transition {
         NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.durBase }
@@ -55,8 +57,13 @@ Popup {
                 Accessible.name: row.modelData
                 Accessible.selected: row.current
                 Accessible.onPressAction: { Player.deviceIndex = row.index; root.close() }
-                HoverHandler { id: hh; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: { Player.deviceIndex = row.index; root.close() } }
+                MouseArea {
+                    id: hh
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { Player.deviceIndex = row.index; root.close() }
+                }
             }
         }
 
@@ -101,8 +108,13 @@ Popup {
                         font.family: Theme.fontFamily
                         font.bold: modeBtn.current
                     }
-                    HoverHandler { id: modeHh; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: Player.replayGainMode = modeBtn.modelData.mode }
+                    MouseArea {
+                        id: modeHh
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Player.replayGainMode = modeBtn.modelData.mode
+                    }
                     Accessible.role: Accessible.CheckBox
                     Accessible.name: modeBtn.modelData.label
                     Accessible.checked: modeBtn.current
@@ -177,8 +189,12 @@ Popup {
                 Accessible.name: qsTr("Crossfade")
                 Accessible.checked: Player.crossfadeEnabled
                 Accessible.onPressAction: Player.crossfadeEnabled = !Player.crossfadeEnabled
-                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: Player.crossfadeEnabled = !Player.crossfadeEnabled }
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Player.crossfadeEnabled = !Player.crossfadeEnabled
+                }
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter

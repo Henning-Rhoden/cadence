@@ -23,7 +23,7 @@ Rectangle {
     // explicitly when the row is wrapped inside another delegate.
     property var ownerList: ListView.view
     readonly property bool currentSong: !isGroup && Player.path === path
-    readonly property bool keyboardCurrent: ownerList !== null && ownerList.currentIndex === index
+    readonly property bool keyboardCurrent: !!ownerList && ownerList.currentIndex === index
                                                && ownerList.activeFocus
 
     width: ownerList ? ownerList.width : 0
@@ -52,7 +52,7 @@ Rectangle {
         anchors.rightMargin: 8
         height: 1
         color: Theme.stroke
-        visible: !row.currentSong && ownerList !== null && index < ownerList.count - 1
+        visible: !row.currentSong && !!ownerList && index < ownerList.count - 1
     }
 
     RowLayout {
@@ -62,7 +62,7 @@ Rectangle {
         spacing: 13
 
         Rectangle {
-            visible: !row.isGroup && row.ownerList !== null && row.ownerList.selectMode
+            visible: !row.isGroup && !!row.ownerList && row.ownerList.selectMode === true
             Layout.preferredWidth: visible ? 18 : 0
             Layout.preferredHeight: 18
             radius: 4
@@ -191,7 +191,7 @@ Rectangle {
     TapHandler {
         exclusiveSignals: TapHandler.SingleTap | TapHandler.DoubleTap
         onSingleTapped: (point) => {
-            if (row.ownerList === null)
+            if (!row.ownerList)
                 return
             if (row.isGroup === false && ratingStars.visible) {
                 const p = ratingStars.mapFromItem(row, point.position)
@@ -202,13 +202,13 @@ Rectangle {
             row.ownerList.currentIndex = row.index
             if (row.isGroup)
                 return
-            if (row.ownerList.selectMode)
+            if (row.ownerList.selectMode === true)
                 row.selectionToggled(row.index, row.path)
             else
                 Player.playLibraryRow(row.index)
         }
         onDoubleTapped: {
-            if (!row.isGroup && row.ownerList !== null && row.ownerList.selectMode)
+            if (!row.isGroup && !!row.ownerList && row.ownerList.selectMode === true)
                 return
             row.isGroup ? row.groupRequested(row.title, row.subtitle)
                         : Player.playLibraryRow(row.index)
@@ -218,7 +218,7 @@ Rectangle {
         // Right click selects the row first, then asks the view for its context menu.
         acceptedButtons: Qt.RightButton
         onSingleTapped: (point) => {
-            if (row.ownerList !== null) {
+            if (row.ownerList) {
                 row.ownerList.forceActiveFocus()
                 row.ownerList.currentIndex = row.index
             }

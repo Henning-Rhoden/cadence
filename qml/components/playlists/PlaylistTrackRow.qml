@@ -16,10 +16,10 @@ Rectangle {
     // ListView.view is null during delegate construction; every access is guarded.
     readonly property var ownerList: ListView.view
     readonly property bool currentSong: Player.path === tRow.path
-    property bool dropActive: ownerList !== null && ownerList.dropIndex === index
+    property bool dropActive: !!ownerList && ownerList.dropIndex === index
                               && ownerList.dragActiveIndex !== index
-    readonly property bool dragging: ownerList !== null && ownerList.dragActiveIndex === index
-    readonly property bool keyboardCurrent: ListView.isCurrentItem && ownerList !== null
+    readonly property bool dragging: !!ownerList && ownerList.dragActiveIndex === index
+    readonly property bool keyboardCurrent: ListView.isCurrentItem && !!ownerList
                                              && ownerList.activeFocus
 
     width: ownerList ? ownerList.width : 0
@@ -48,7 +48,7 @@ Rectangle {
         anchors.rightMargin: 8
         height: 1
         color: Theme.stroke
-        visible: !tRow.currentSong && tRow.ownerList !== null && index < tRow.ownerList.count - 1
+        visible: !tRow.currentSong && !!tRow.ownerList && index < tRow.ownerList.count - 1
     }
 
     RowLayout {
@@ -182,7 +182,7 @@ Rectangle {
             iconSize: 12
             buttonSize: 26
             opacity: tHover.hovered || tRow.keyboardCurrent ? 1 : 0
-            enabled: tRow.ownerList !== null && tRow.index < tRow.ownerList.count - 1
+            enabled: !!tRow.ownerList && tRow.index < tRow.ownerList.count - 1
             tooltip: qsTr("Nach unten")
             onClicked: Player.movePlaylistItem(Player.currentPlaylistId, tRow.index, tRow.index + 1)
         }
@@ -208,7 +208,7 @@ Rectangle {
     TapHandler {
         acceptedButtons: Qt.RightButton
         onSingleTapped: (point) => {
-            if (tRow.ownerList !== null) {
+            if (tRow.ownerList) {
                 tRow.ownerList.forceActiveFocus()
                 tRow.ownerList.currentIndex = tRow.index
             }
@@ -219,7 +219,7 @@ Rectangle {
     TapHandler {
         exclusiveSignals: TapHandler.SingleTap | TapHandler.DoubleTap
         onSingleTapped: {
-            if (tRow.ownerList === null)
+            if (!tRow.ownerList)
                 return
             tRow.ownerList.forceActiveFocus()
             tRow.ownerList.currentIndex = tRow.index

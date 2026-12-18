@@ -13,11 +13,13 @@ Popup {
     property int currentIndex: -1
 
     parent: Overlay.overlay
-    modal: false
+    modal: true
     focus: true
     padding: 6
     width: 236
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+    onClosed: UiState.modalCount = Math.max(0, UiState.modalCount - 1)
+    Overlay.modal: Rectangle { anchors.fill: parent; color: "transparent" }
 
     /// Opens the menu at a window coordinate, clamped to stay inside the window.
     function openAt(x, y) {
@@ -54,6 +56,7 @@ Popup {
     }
 
     onOpened: {
+        UiState.modalCount += 1
         // Height is only known after opening; pull the menu up if it would leave the window.
         const h = root.parent ? root.parent.height : 0
         if (root.y + root.height > h - 8)
@@ -90,6 +93,7 @@ Popup {
             model: root.items
             delegate: Item {
                 id: entry
+                required property int index
                 required property var modelData
                 width: root.width - 12
 
@@ -102,7 +106,7 @@ Popup {
                 Rectangle {
                     anchors.fill: parent
                     radius: Theme.radiusS
-                    color: (entryHover.hovered || root.currentIndex === index) && !entry.isSep && entry.enabledItem ? Theme.bg3
+                    color: (entryMouse.hovered || root.currentIndex === index) && !entry.isSep && entry.enabledItem ? Theme.bg3
                                                                                    : "transparent"
                     Behavior on color { ColorAnimation { duration: Theme.durFast } }
                 }
@@ -162,14 +166,17 @@ Popup {
                     if (!entry.isSep && !entry.isRating && entry.enabledItem)
                         root.runAction(entry.modelData)
                 }
-                HoverHandler {
-                    id: entryHover
-                    enabled: !entry.isSep
-                    cursorShape: entry.enabledItem ? Qt.PointingHandCursor : Qt.ArrowCursor
-                }
-                TapHandler {
-                    enabled: !entry.isSep && !entry.isRating && entry.enabledItem
-                    onTapped: root.runAction(entry.modelData)
+                MouseArea {
+                    id: entryMouse
+                    anchors.fill: parent
+                    enabled: !entry.isRating
+                    hoverEnabled: !entry.isSep
+                    acceptedButtons: Qt.LeftButton
+                    cursorShape: entry.enabledItem && !entry.isSep ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: {
+                        if (!entry.isSep && entry.enabledItem)
+                            root.runAction(entry.modelData)
+                    }
                 }
             }
         }

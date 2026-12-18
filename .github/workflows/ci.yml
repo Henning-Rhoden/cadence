@@ -179,7 +179,8 @@ jobs:
       - name: Tests
         env:
           # Qt/FFmpeg allocate and join threads outside our control; only our own races matter.
-          TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
+          # The suppression file covers only GLib-internal lazy initialisation.
+          TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1:suppressions=${{ github.workspace }}/.github/tsan.supp
           CADENCE_AUDIO_BACKEND: "null"
         run: ctest --test-dir build --output-on-failure
 

@@ -60,9 +60,16 @@ for page in 0 1 2 3 4 5 6 7; do
 done
 
 if [ "$failed" -eq 0 ]; then
+    # CI installs python3-pil for the system interpreter; another python3 earlier in PATH
+    # (for example from a tool cache) may not have Pillow. Fall back to /usr/bin/python3.
+    PYTHON_BIN=python3
+    if ! "$PYTHON_BIN" -c 'import PIL' >/dev/null 2>&1 && [ -x /usr/bin/python3 ] &&
+        /usr/bin/python3 -c 'import PIL' >/dev/null 2>&1; then
+        PYTHON_BIN=/usr/bin/python3
+    fi
     # A screenshot that exists is not enough: it must be a real PNG with visible content and
     # the pages must look different from each other.
-    python3 - "$tmp" <<'PY' || failed=1
+    "$PYTHON_BIN" - "$tmp" <<'PY' || failed=1
 import hashlib, pathlib, sys
 from PIL import Image
 

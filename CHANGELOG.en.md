@@ -15,7 +15,9 @@ All released versions of Cadence and their changes, newest first.
   `LibraryModel` smaller. `PlayerController` is split further by topic (`player_library.cpp`).
 - **CI compatibility**: DSD tags (DSF/DFF) are guarded with `__has_include`; Ubuntu 24.04 ships
   TagLib 1.13 without `dsdifffile.h`, the other formats still build there. Two new tests
-  (watcher, crossfade), now 135.
+  (watcher, crossfade), now 135. The TSan job uses a narrow GLib suppression
+  (`.github/tsan.supp`); the QML smoke test falls back to `/usr/bin/python3` when the default
+  `python3` lacks Pillow.
 
 ## 0.9.1
 - **Safe tag writing**: `writeTrackTags` copies the file to a temporary sibling in the same folder,

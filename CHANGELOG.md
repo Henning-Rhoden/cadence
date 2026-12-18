@@ -17,7 +17,9 @@ Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuer
   Übersetzungseinheiten geteilt (`player_library.cpp`).
 - **CI-Kompatibilität**: DSD-Tags (DSF/DFF) sind mit `__has_include` abgesichert; Ubuntu 24.04
   liefert TagLib 1.13 ohne `dsdifffile.h`, die übrigen Formate bauen dort weiter. Zwei neue Tests
-  (Watcher, Crossfade), jetzt 135.
+  (Watcher, Crossfade), jetzt 135. Der TSan-Job nutzt eine enge GLib-Suppression
+  (`.github/tsan.supp`); der QML-Smoke-Test fällt auf `/usr/bin/python3` zurück, wenn das
+  Standard-`python3` kein Pillow hat.
 
 ## 0.9.1
 - **Sicheres Tag-Schreiben**: `writeTrackTags` kopiert die Datei zuerst in eine temporäre Datei

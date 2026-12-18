@@ -36,6 +36,9 @@ class LibraryModel : public QAbstractListModel {
     Q_PROPERTY(QString drilldownSubtitle READ drilldownSubtitle NOTIFY drilldownChanged)
     Q_PROPERTY(qint64 drilldownDurationMs READ drilldownDurationMs NOTIFY drilldownChanged)
     Q_PROPERTY(QString rootFilter READ rootFilter WRITE setRootFilter NOTIFY rootFilterChanged)
+    // Folder view: empty path = top level (library roots), otherwise the open directory.
+    Q_PROPERTY(QString folderPath READ folderPath NOTIFY folderChanged)
+    Q_PROPERTY(QString folderTitle READ folderTitle NOTIFY folderChanged)
 
   public:
     enum Roles : std::uint16_t {
@@ -46,9 +49,10 @@ class LibraryModel : public QAbstractListModel {
         PathRole,
         CountRole,
         GroupRole,
-        RatingRole
+        RatingRole,
+        CoverRole
     };
-    enum View : std::uint8_t { Songs = 0, Albums = 1, Artists = 2 };
+    enum View : std::uint8_t { Songs = 0, Albums = 1, Artists = 2, Folders = 3 };
     Q_ENUM(View)
 
     explicit LibraryModel(const std::filesystem::path& dbFile, QObject* parent = nullptr);
@@ -80,6 +84,8 @@ class LibraryModel : public QAbstractListModel {
     qint64 drilldownDurationMs() const;
     QString rootFilter() const { return rootFilter_; }
     void setRootFilter(const QString& root);
+    QString folderPath() const { return folderPath_; }
+    QString folderTitle() const;
 
     Q_INVOKABLE void addRoot(const QUrl& folder);
     Q_INVOKABLE void removeRoot(const QUrl& folder);
@@ -88,6 +94,14 @@ class LibraryModel : public QAbstractListModel {
     Q_INVOKABLE void openAlbum(const QString& album, const QString& albumArtist);
     Q_INVOKABLE void openArtist(const QString& artist);
     Q_INVOKABLE void closeDrilldown();
+    /// Opens a folder in the folder view; an empty path returns to the roots.
+    Q_INVOKABLE void enterFolder(const QString& path);
+    /// Moves one level up (to the parent folder or back to the roots).
+    Q_INVOKABLE void leaveFolder();
+    /// Enters the folder in `row` (folder view). False when the row is a track.
+    Q_INVOKABLE bool openFolderRow(int row);
+    /// Removes library rows for the given paths. The files on disk stay untouched.
+    Q_INVOKABLE int removePaths(const QStringList& paths);
     Q_INVOKABLE void refresh();
     Q_INVOKABLE bool setRating(const QString& path, int rating);
     /// Writes tag fields into the library DB and refreshes any loaded row for this path.
@@ -114,6 +128,7 @@ class LibraryModel : public QAbstractListModel {
     void rootsChanged();
     void drilldownChanged();
     void rootFilterChanged();
+    void folderChanged();
     void scanFinished(int added, int removed);
     void errorOccurred(const QString& message);
 
@@ -122,6 +137,8 @@ class LibraryModel : public QAbstractListModel {
         TrackRecord rec;
         AlbumInfo album;
         ArtistInfo artist;
+        FolderInfo folder;
+        bool isFolderRow = false;
     };
     static constexpr int kPageSize = 300;
     enum DrilldownKind : std::uint8_t { NoDrilldown = 0, AlbumDrilldown, ArtistDrilldown };
@@ -141,6 +158,7 @@ class LibraryModel : public QAbstractListModel {
     std::vector<Row> rows_;
     QString query_;
     QString rootFilter_;
+    QString folderPath_;
     DrilldownKind drilldown_ = NoDrilldown;
     QString drilldownTitle_;
     QString drilldownSubtitle_;
@@ -154,8 +172,8 @@ class LibraryModel : public QAbstractListModel {
     std::jthread scanner_;
     std::deque<std::string> scanQueue_;
     std::string scanningRoot_;
-    /// Root whose removal waits for the running scan to stop.
-    std::string pendingRootRemoval_;
+    /// Roots whose removal waits for the running scan to stop.
+    std::deque<std::string> pendingRootRemovals_;
     QStringList roots_;
     LibraryWatcher watcher_{this};
 };

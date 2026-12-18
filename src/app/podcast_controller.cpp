@@ -3,6 +3,7 @@
 #include "net_util.hpp"
 #include "types.hpp"
 
+#include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -13,6 +14,8 @@
 #include <QUrl>
 #include <QUrlQuery>
 #include <QXmlStreamReader>
+
+#include <algorithm>
 
 namespace cadence {
 
@@ -61,7 +64,7 @@ QString plain(const QString& html) {
         bool ok = false;
         const uint code = digits.startsWith(u'x', Qt::CaseInsensitive) ? digits.mid(1).toUInt(&ok, 16)
                                                                        : digits.toUInt(&ok, 10);
-        if (ok && code > 0 && code <= 0x10FFFF) {
+        if (ok && code > 0 && code <= 0x10FFFF && !(code >= 0xD800 && code <= 0xDFFF)) {
             const auto cp = static_cast<char32_t>(code);
             decoded += QString::fromUcs4(&cp, 1);
         } else {
@@ -79,10 +82,35 @@ QString plain(const QString& html) {
     out.replace(QStringLiteral("&amp;"), QStringLiteral("&"));
     return out.simplified();
 }
+
+/// Parses "HH:MM:SS", "MM:SS" or plain seconds (RSS feeds use all three) into milliseconds.
+qint64 parseDurationMs(const QString& text) {
+    const QString trimmed = text.trimmed();
+    if (trimmed.isEmpty())
+        return 0;
+    const auto parts = trimmed.split(u':');
+    if (parts.size() == 1) {
+        bool ok = false;
+        const double seconds = trimmed.toDouble(&ok);
+        return ok && seconds >= 0.0 ? qRound64(seconds * 1000.0) : 0;
+    }
+    if (parts.size() > 3)
+        return 0;
+    qint64 total = 0;
+    for (const auto& part : parts) {
+        bool ok = false;
+        const qint64 value = part.trimmed().toLongLong(&ok);
+        if (!ok || value < 0)
+            return 0;
+        total = total * 60 + value;
+    }
+    return total * 1000;
+}
 } // namespace
 
 PodcastController::PodcastController(QObject* parent) : QObject(parent) {
     loadSubscriptions();
+    loadProgress();
 }
 
 void PodcastController::setLoading(bool on) {
@@ -225,7 +253,9 @@ void PodcastController::openFeedUrl(const QString& feedUrl, const QString& title
     const QUrl url(feedUrl);
     if (!url.isValid() || (url.scheme() != QLatin1String("http") && url.scheme() != QLatin1String("https"))) {
         setLoading(false);
-        emit failed(tr("Ungültige Feed-Adresse"));
+        error_ = tr("Ungültige Feed-Adresse");
+        emit resultsChanged();
+        emit failed(error_);
         return;
     }
     setLoading(true);
@@ -245,21 +275,210 @@ void PodcastController::openFeedUrl(const QString& feedUrl, const QString& title
         requestReply->deleteLater();
         setLoading(false);
         if (requestReply->error() != QNetworkReply::NoError) {
-            emit failed(tr("Podcast-Feed konnte nicht geladen werden"));
+            error_ = tr("Podcast-Feed konnte nicht geladen werden");
+            emit resultsChanged();
+            emit failed(error_);
             return;
         }
         if (!declaredSizeWithin(requestReply, kMaxFeedBytes)) {
-            emit failed(tr("Podcast-Feed ist zu groß"));
+            error_ = tr("Podcast-Feed ist zu groß");
+            emit resultsChanged();
+            emit failed(error_);
             return;
         }
         const auto body = readBounded(requestReply, kMaxFeedBytes);
         if (!body) {
-            emit failed(tr("Podcast-Feed ist zu groß"));
+            error_ = tr("Podcast-Feed ist zu groß");
+            emit resultsChanged();
+            emit failed(error_);
             return;
         }
         parseFeed(*body);
         emit episodesChanged();
     });
+}
+
+void PodcastController::loadProgress() {
+    progress_.clear();
+    QSettings s;
+    const auto obj =
+        QJsonDocument::fromJson(s.value(QStringLiteral("podcasts/progress")).toByteArray()).object();
+    for (auto it = obj.begin(); it != obj.end(); ++it) {
+        if (it.key().isEmpty())
+            continue;
+        const auto o = it.value().toObject();
+        Progress p;
+        p.positionMs =
+            std::max<qint64>(0, static_cast<qint64>(o.value(QStringLiteral("positionMs")).toDouble()));
+        p.durationMs =
+            std::max<qint64>(0, static_cast<qint64>(o.value(QStringLiteral("durationMs")).toDouble()));
+        p.done = o.value(QStringLiteral("done")).toBool();
+        p.updatedAtMs = static_cast<qint64>(o.value(QStringLiteral("updatedAtMs")).toDouble());
+        progress_.insert(it.key(), p);
+    }
+}
+
+void PodcastController::saveProgress() const {
+    QJsonObject obj;
+    for (auto it = progress_.cbegin(); it != progress_.cend(); ++it) {
+        QJsonObject o;
+        o.insert(QStringLiteral("positionMs"), static_cast<double>(it.value().positionMs));
+        o.insert(QStringLiteral("durationMs"), static_cast<double>(it.value().durationMs));
+        o.insert(QStringLiteral("done"), it.value().done);
+        o.insert(QStringLiteral("updatedAtMs"), static_cast<double>(it.value().updatedAtMs));
+        obj.insert(it.key(), o);
+    }
+    QSettings().setValue(QStringLiteral("podcasts/progress"),
+                         QJsonDocument(obj).toJson(QJsonDocument::Compact));
+}
+
+void PodcastController::pruneProgress() {
+    constexpr qsizetype kMaxEntries = 500;
+    if (progress_.size() <= kMaxEntries)
+        return;
+    QStringList keys = progress_.keys();
+    std::sort(keys.begin(), keys.end(), [this](const QString& a, const QString& b) {
+        return progress_.value(a).updatedAtMs < progress_.value(b).updatedAtMs;
+    });
+    for (qsizetype i = 0; i < keys.size() - kMaxEntries; ++i)
+        progress_.remove(keys.at(i));
+}
+
+qint64 PodcastController::resumePositionFor(const QString& url) const {
+    const auto it = progress_.constFind(url);
+    if (it == progress_.constEnd() || it->done || it->positionMs <= 0)
+        return 0;
+    if (it->durationMs > 0 && it->positionMs >= it->durationMs - 5000)
+        return 0; // practically finished: restart from the top
+    return it->positionMs;
+}
+
+bool PodcastController::isEpisodeDone(const QString& url) const {
+    const auto it = progress_.constFind(url);
+    return it != progress_.constEnd() && it->done;
+}
+
+void PodcastController::updateEpisodeInList(const QString& url) {
+    bool touched = false;
+    for (auto& value : episodes_) {
+        auto m = value.toMap();
+        if (m.value(QStringLiteral("url")).toString() != url)
+            continue;
+        const auto it = progress_.constFind(url);
+        const bool done = it != progress_.constEnd() && it->done;
+        const qint64 pos = it != progress_.constEnd() ? it->positionMs : 0;
+        const qint64 dur = it != progress_.constEnd() && it->durationMs > 0
+                               ? it->durationMs
+                               : m.value(QStringLiteral("durationMs")).toLongLong();
+        m.insert(QStringLiteral("done"), done);
+        m.insert(QStringLiteral("progressMs"), pos);
+        m.insert(QStringLiteral("progressFraction"),
+                 !done && dur > 0 && pos > 0
+                     ? std::min(1.0, static_cast<double>(pos) / static_cast<double>(dur))
+                     : 0.0);
+        value = m;
+        touched = true;
+    }
+    if (touched)
+        emit episodesChanged();
+}
+
+void PodcastController::enrichEpisodes() {
+    for (auto& value : episodes_) {
+        auto m = value.toMap();
+        if (m.value(QStringLiteral("durationMs")).toLongLong() <= 0)
+            m.insert(QStringLiteral("durationMs"),
+                     parseDurationMs(m.value(QStringLiteral("duration")).toString()));
+        const QString url = m.value(QStringLiteral("url")).toString();
+        const auto it = progress_.constFind(url);
+        const bool done = it != progress_.constEnd() && it->done;
+        const qint64 pos = it != progress_.constEnd() ? it->positionMs : 0;
+        const qint64 dur = it != progress_.constEnd() && it->durationMs > 0
+                               ? it->durationMs
+                               : m.value(QStringLiteral("durationMs")).toLongLong();
+        m.insert(QStringLiteral("done"), done);
+        m.insert(QStringLiteral("progressMs"), pos);
+        m.insert(QStringLiteral("progressFraction"),
+                 !done && dur > 0 && pos > 0
+                     ? std::min(1.0, static_cast<double>(pos) / static_cast<double>(dur))
+                     : 0.0);
+        value = m;
+    }
+}
+
+void PodcastController::recordProgress(const QString& url, qint64 positionMs, qint64 durationMs) {
+    if (url.isEmpty() || !(url.startsWith(QStringLiteral("http://"), Qt::CaseInsensitive) ||
+                           url.startsWith(QStringLiteral("https://"), Qt::CaseInsensitive)))
+        return;
+    positionMs = std::max<qint64>(0, positionMs);
+    durationMs = std::max<qint64>(0, durationMs);
+    auto& p = progress_[url];
+    bool changed = false;
+    if (durationMs > 0 && p.durationMs != durationMs) {
+        // Keep a known, longer duration when a stream reports 0 or a rounded value first.
+        if (p.durationMs <= 0 || qAbs(p.durationMs - durationMs) > 1000) {
+            p.durationMs = durationMs;
+            changed = true;
+        }
+    }
+    const qint64 effectiveDuration = durationMs > 0 ? durationMs : p.durationMs;
+    const bool done = effectiveDuration > 0 && positionMs >= effectiveDuration * 95 / 100;
+    if (done) {
+        if (!p.done) {
+            p.done = true;
+            changed = true;
+        }
+        if (p.positionMs != 0) {
+            p.positionMs = 0;
+            changed = true;
+        }
+    } else {
+        if (p.done) {
+            p.done = false;
+            changed = true;
+        }
+        if (p.positionMs != positionMs && (p.positionMs == 0 || qAbs(p.positionMs - positionMs) >= 1000)) {
+            p.positionMs = positionMs;
+            changed = true;
+        }
+    }
+    if (!changed)
+        return;
+    p.updatedAtMs = QDateTime::currentMSecsSinceEpoch();
+    pruneProgress();
+    saveProgress();
+    updateEpisodeInList(url);
+}
+
+void PodcastController::setEpisodeDone(const QString& url, bool done) {
+    if (url.isEmpty())
+        return;
+    bool known = progress_.contains(url);
+    if (!known) {
+        for (const auto& episode : episodes_) {
+            if (episode.toMap().value(QStringLiteral("url")).toString() == url) {
+                known = true;
+                break;
+            }
+        }
+    }
+    if (!known)
+        return;
+    auto& p = progress_[url];
+    p.done = done;
+    if (done)
+        p.positionMs = 0;
+    p.updatedAtMs = QDateTime::currentMSecsSinceEpoch();
+    pruneProgress();
+    saveProgress();
+    updateEpisodeInList(url);
+}
+
+void PodcastController::clearEpisodeProgress(const QString& url) {
+    if (url.isEmpty() || progress_.remove(url) == 0)
+        return;
+    saveProgress();
+    updateEpisodeInList(url);
 }
 
 void PodcastController::parseFeed(const QByteArray& data) {
@@ -363,6 +582,8 @@ void PodcastController::parseFeed(const QByteArray& data) {
         m.insert(QStringLiteral("description"), plain(m.value(QStringLiteral("description")).toString()));
         episode = m;
     }
+    enrichEpisodes();
+    emit episodesChanged();
 }
 
 } // namespace cadence

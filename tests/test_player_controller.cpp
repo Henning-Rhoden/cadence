@@ -7,6 +7,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QEventLoop>
+#include <QSettings>
 #include <QTimer>
 #include <QUrl>
 
@@ -93,6 +94,48 @@ TEST_CASE("PlayerController applyEqPreset refreshes every EQ slider value") {
     for (int band = 0; band < 10; ++band)
         REQUIRE(p.eqBand(band) == Catch::Approx(0.0));
     REQUIRE(p.eqPreamp() == Catch::Approx(0.0));
+}
+
+TEST_CASE("PlayerController saves, applies and deletes custom EQ presets") {
+    ensureApp();
+    PlayerController p;
+    // Isolated config dir from ensureApp(); start from a clean preset list.
+    QSettings().remove(QStringLiteral("eq/customPresets"));
+    p.deleteEqPreset(QStringLiteral("Studio"));
+
+    p.setEqPreamp(-2.0);
+    p.setEqBand(0, 4.0);
+    p.setEqBand(9, -3.0);
+    // A built-in name and an empty name are rejected.
+    REQUIRE_FALSE(p.saveEqPreset(QStringLiteral("Rock")));
+    REQUIRE_FALSE(p.saveEqPreset(QStringLiteral("  ")));
+    REQUIRE(p.saveEqPreset(QStringLiteral("Studio")));
+    REQUIRE(p.eqPresets().contains(QStringLiteral("Studio")));
+    REQUIRE(p.isCustomEqPreset(QStringLiteral("Studio")));
+    REQUIRE_FALSE(p.isCustomEqPreset(QStringLiteral("Rock")));
+    REQUIRE(p.eqPreset() == QStringLiteral("Studio"));
+
+    p.applyEqPreset(QStringLiteral("Flat"));
+    REQUIRE(p.eqBand(0) == Catch::Approx(0.0));
+    p.applyEqPreset(QStringLiteral("Studio"));
+    REQUIRE(p.eqEnabled());
+    REQUIRE(p.eqPreamp() == Catch::Approx(-2.0));
+    REQUIRE(p.eqBand(0) == Catch::Approx(4.0));
+    REQUIRE(p.eqBand(9) == Catch::Approx(-3.0));
+    REQUIRE(p.eqPreset() == QStringLiteral("Studio"));
+
+    // A second controller reads the persisted curve from QSettings.
+    {
+        PlayerController reloaded;
+        REQUIRE(reloaded.eqPresets().contains(QStringLiteral("Studio")));
+    }
+
+    p.deleteEqPreset(QStringLiteral("Studio"));
+    REQUIRE_FALSE(p.eqPresets().contains(QStringLiteral("Studio")));
+    REQUIRE(p.eqPreset().isEmpty());
+    // Built-in presets cannot be deleted.
+    p.deleteEqPreset(QStringLiteral("Flat"));
+    REQUIRE(p.eqPresets().contains(QStringLiteral("Flat")));
 }
 
 TEST_CASE("PlayerController keeps playing while EQ presets are switched") {

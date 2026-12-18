@@ -9,6 +9,8 @@ import QtQuick.Layouts
 Popup {
     id: root
     modal: true
+    onOpened: UiState.modalCount += 1
+    onClosed: UiState.modalCount = Math.max(0, UiState.modalCount - 1)
     width: Math.min(880, Overlay.overlay ? Overlay.overlay.width - 60 : 880)
     height: Math.min(680, Overlay.overlay ? Overlay.overlay.height - 60 : 680)
     padding: 20
@@ -136,7 +138,7 @@ Popup {
 
     function addGroup(path) {
         const group = nodeAt(path)
-        if (!group || !isGroupNode(group))
+        if (!group || !isGroupNode(group) || path.length >= 3)
             return
         group.children.push({ matchAll: true, children: [] })
         rebuild()
@@ -194,8 +196,10 @@ Popup {
 
     function setValue(path, key, text) {
         const cond = nodeAt(path)
-        if (cond)
+        if (cond) {
             cond[key] = text
+            rebuild()
+        }
     }
 
     function formatDurationInput(raw) {
@@ -216,15 +220,24 @@ Popup {
             return ""
         if (t.indexOf(":") >= 0) {
             const parts = t.split(":")
-            const m = parseInt(parts[0], 10)
-            const s = parseInt(parts[1], 10)
-            const minutes = (isNaN(m) ? 0 : m)
-            const seconds = (isNaN(s) ? 0 : s)
-            return String(Math.max(0, minutes * 60 + seconds) * 1000)
+            if (parts.length < 2 || parts.length > 3 || parts.some(p => !/^\d+$/.test(p.trim())))
+                return undefined
+            let h = 0, m = 0, s = 0
+            if (parts.length === 2) {
+                m = parseInt(parts[0], 10)
+                s = parseInt(parts[1], 10)
+            } else {
+                h = parseInt(parts[0], 10)
+                m = parseInt(parts[1], 10)
+                s = parseInt(parts[2], 10)
+            }
+            return String(Math.max(0, (h * 3600 + m * 60 + s) * 1000))
         }
+        if (!/^\d+(?:\.\d+)?$/.test(t))
+            return undefined
         const minutes = parseFloat(t)
         if (!isFinite(minutes))
-            return text
+            return undefined
         return String(Math.max(0, Math.round(minutes * 60000)))
     }
 
@@ -235,7 +248,7 @@ Popup {
             const info = Player.smartPlaylistInfo(id)
             playlistName = info.name || ""
             limitCount = info.limit || 0
-            sortField = info.sortField || "title"
+            sortField = sortKeys.indexOf(info.sortField) >= 0 ? info.sortField : "title"
             sortDesc = !!info.sortDesc
             try {
                 rules = JSON.parse(info.rulesJson || "{}")

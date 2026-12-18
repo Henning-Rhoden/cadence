@@ -19,10 +19,11 @@ Rectangle {
     signal selectionToggled(int row, string path)
 
     // ListView.view is not assigned yet when the delegate is first constructed, so every use
-    // needs a guard (and the binding re-evaluates once the view is attached).
-    readonly property var ownerList: ListView.view
+    // needs a guard (and the binding re-evaluates once the view is attached). Can also be set
+    // explicitly when the row is wrapped inside another delegate.
+    property var ownerList: ListView.view
     readonly property bool currentSong: !isGroup && Player.path === path
-    readonly property bool keyboardCurrent: ListView.isCurrentItem && ownerList !== null
+    readonly property bool keyboardCurrent: ownerList !== null && ownerList.currentIndex === index
                                                && ownerList.activeFocus
 
     width: ownerList ? ownerList.width : 0
@@ -143,6 +144,7 @@ Rectangle {
             font.family: Theme.fontFamily
         }
         RatingStars {
+            id: ratingStars
             visible: !row.isGroup
             rating: row.rating || 0
             size: 12
@@ -167,7 +169,7 @@ Rectangle {
             icon: "plus"
             iconSize: 14
             buttonSize: 28
-            opacity: hh.hovered ? 1 : 0
+            opacity: hh.hovered || row.keyboardCurrent ? 1 : 0
             tooltip: qsTr("Zur Warteschlange")
             onClicked: Player.enqueueLibraryRow(row.index)
         }
@@ -176,7 +178,7 @@ Rectangle {
             icon: "playlist"
             iconSize: 13
             buttonSize: 28
-            opacity: hh.hovered ? 1 : 0
+            opacity: hh.hovered || row.keyboardCurrent ? 1 : 0
             tooltip: qsTr("Zu Playlist hinzufügen")
             onClicked: picker.open()
         }
@@ -188,9 +190,14 @@ Rectangle {
     HoverHandler { id: hh; cursorShape: Qt.PointingHandCursor }
     TapHandler {
         exclusiveSignals: TapHandler.SingleTap | TapHandler.DoubleTap
-        onSingleTapped: {
+        onSingleTapped: (point) => {
             if (row.ownerList === null)
                 return
+            if (row.isGroup === false && ratingStars.visible) {
+                const p = ratingStars.mapFromItem(row, point.position)
+                if (p.x >= 0 && p.y >= 0 && p.x <= ratingStars.width && p.y <= ratingStars.height)
+                    return
+            }
             row.ownerList.forceActiveFocus()
             row.ownerList.currentIndex = row.index
             if (row.isGroup)

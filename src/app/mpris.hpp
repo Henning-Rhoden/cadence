@@ -10,6 +10,7 @@ class MprisService : public QObject {
     Q_OBJECT
   public:
     explicit MprisService(PlayerController* player, QObject* parent = nullptr);
+    ~MprisService() override;
     bool registered() const { return registered_; }
     void notifyProperties(const QStringList& names);
 

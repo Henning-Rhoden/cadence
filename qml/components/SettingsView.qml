@@ -309,7 +309,15 @@ Item {
                             border.width: 1
                             border.color: tokenField.activeFocus ? Theme.accent : Theme.stroke
                         }
+                        onTextEdited: scrobbler.token = text
                         onEditingFinished: scrobbler.token = text
+                    }
+                    Connections {
+                        target: scrobbler
+                        function onTokenChanged() {
+                            if (!tokenField.activeFocus && tokenField.text !== scrobbler.token)
+                                tokenField.text = scrobbler.token
+                        }
                     }
                     AppButton {
                         text: qsTr("Prüfen")

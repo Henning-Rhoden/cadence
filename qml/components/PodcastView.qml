@@ -54,7 +54,7 @@ Item {
                 Rectangle {
                     required property var modelData
                     height: 30
-                    width: subLabel.implicitWidth + 26
+                    width: Math.min(subLabel.implicitWidth, 190) + 26
                     radius: 15
                     color: subHover.hovered ? Theme.bg3 : Theme.bgGlass
                     border.width: 1
@@ -144,11 +144,14 @@ Item {
                             }
                             Item { Layout.fillWidth: true }
                             IconButton {
-                                icon: podcasts.isSubscribed(modelData) ? "check" : "plus"
+                                readonly property bool subscribed: {
+                                    const revision = podcasts.subscriptions.length
+                                    return podcasts.isSubscribed(modelData)
+                                }
+                                icon: subscribed ? "check" : "plus"
                                 iconSize: 13
                                 buttonSize: 28
-                                tooltip: podcasts.isSubscribed(modelData)
-                                         ? qsTr("Abo entfernen") : qsTr("Abonnieren")
+                                tooltip: subscribed ? qsTr("Abo entfernen") : qsTr("Abonnieren")
                                 onClicked: podcasts.toggleSubscription(modelData)
                             }
                         }
@@ -214,9 +217,22 @@ Item {
                         required property var modelData
                         required property int index
                         width: ListView.view.width
-                        height: 62
+                        height: 70
                         radius: Theme.radiusS
                         color: epHover.hovered ? Theme.bgGlass : "transparent"
+                        readonly property bool done: episode.modelData.done === true
+                        readonly property real progressFraction: episode.modelData.progressFraction || 0
+                        Rectangle {
+                            visible: episode.progressFraction > 0 && !episode.done
+                            anchors.left: parent.left
+                            anchors.bottom: parent.bottom
+                            anchors.leftMargin: 50
+                            anchors.rightMargin: 8
+                            width: Math.max(0, (parent.width - 58) * episode.progressFraction)
+                            height: 2
+                            radius: 1
+                            color: Theme.accent
+                        }
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 8
@@ -238,7 +254,7 @@ Item {
                                     Layout.fillWidth: true
                                     text: episode.modelData.title || qsTr("Ohne Titel")
                                     elide: Text.ElideRight
-                                    color: Theme.textPrimary
+                                    color: episode.done ? Theme.textTertiary : Theme.textPrimary
                                     font.pixelSize: Theme.fontM - 1
                                     font.family: Theme.fontFamily
                                 }
@@ -251,6 +267,24 @@ Item {
                                     font.pixelSize: Theme.fontXS
                                     font.family: Theme.fontFamily
                                 }
+                                Text {
+                                    Layout.fillWidth: true
+                                    visible: !episode.done && (episode.modelData.progressMs || 0) > 0
+                                    text: qsTr("Weiter bei %1").arg(Player.formatTime(episode.modelData.progressMs || 0))
+                                    elide: Text.ElideRight
+                                    color: Theme.accent
+                                    font.pixelSize: Theme.fontXS
+                                    font.family: Theme.fontFamily
+                                }
+                            }
+                            IconButton {
+                                icon: "check"
+                                iconSize: 15
+                                buttonSize: 32
+                                active: episode.done
+                                tooltip: episode.done ? qsTr("Als ungehört markieren")
+                                                       : qsTr("Als gehört markieren")
+                                onClicked: podcasts.setEpisodeDone(episode.modelData.url, !episode.done)
                             }
                             IconButton {
                                 icon: "queue"

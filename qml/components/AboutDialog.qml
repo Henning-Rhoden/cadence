@@ -4,9 +4,11 @@ import QtQuick.Layouts
 
 Popup {
     id: root
-    width: 820
+    width: Math.min(820, Overlay.overlay ? Overlay.overlay.width - 48 : 820)
     padding: 0
     modal: true
+    onOpened: UiState.modalCount += 1
+    onClosed: UiState.modalCount = Math.max(0, UiState.modalCount - 1)
     focus: true
     anchors.centerIn: Overlay.overlay
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside

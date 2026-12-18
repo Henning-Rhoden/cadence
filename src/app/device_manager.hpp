@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QString>
 #include <QStringList>
 #include <QTimer>
 
@@ -37,6 +38,8 @@ class DeviceManager : public QObject {
     QTimer timer_;
     QStringList deviceNames_;
     std::vector<int> deviceEngineIndices_; // combo index -> engine device index (-1 = system default)
+    QString preferredDevice_;
+    bool missingNotified_ = false;
     int deviceIndex_ = 0;
 };
 

@@ -1,6 +1,6 @@
 {
   "name": "cadence",
-  "version": "0.9.0",
+  "version": "0.9.3",
   "description": "Cadence audio player (non-Qt dependencies; install Qt 6.8 separately)",
   "dependencies": [
     "ffmpeg",

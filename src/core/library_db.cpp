@@ -8,6 +8,7 @@
 #include <cctype>
 #include <cmath>
 #include <ctime>
+#include <map>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -141,6 +142,79 @@ std::string likeEscapedTrimmed(const std::string& query) {
         return {};
     const auto last = query.find_last_not_of(" \t\r\n");
     return likePattern(query.substr(first, last - first + 1));
+}
+
+std::string orderByClause(TrackSort sort, bool descending) {
+    std::vector<std::string> keys;
+    switch (sort) {
+    case TrackSort::Artist:
+        keys = {"t.artist COLLATE NOCASE", "t.album COLLATE NOCASE", "t.title COLLATE NOCASE"};
+        break;
+    case TrackSort::Album:
+        keys = {"t.album COLLATE NOCASE", "t.artist COLLATE NOCASE", "t.title COLLATE NOCASE"};
+        break;
+    case TrackSort::Duration:
+        keys = {"t.duration_ms", "t.title COLLATE NOCASE"};
+        break;
+    case TrackSort::Added:
+        keys = {"t.added_ms", "t.id"};
+        break;
+    case TrackSort::Rating:
+        keys = {"t.rating", "t.title COLLATE NOCASE"};
+        break;
+    case TrackSort::PlayCount:
+        keys = {"t.play_count", "t.title COLLATE NOCASE"};
+        break;
+    case TrackSort::Year:
+        keys = {"t.year", "t.album COLLATE NOCASE", "t.title COLLATE NOCASE"};
+        break;
+    default:
+        keys = {"t.title COLLATE NOCASE", "t.artist COLLATE NOCASE"};
+        break;
+    }
+    std::string order;
+    for (std::size_t i = 0; i < keys.size(); ++i) {
+        if (i > 0)
+            order += ", ";
+        order += keys[i];
+        order += descending ? " DESC" : " ASC";
+    }
+    order += ", t.id ASC";
+    return order;
+}
+
+std::string normalizedDir(const std::string& dir) {
+    std::string out = dir;
+    while (out.size() > 1 && out.back() == '/')
+        out.pop_back();
+    return out;
+}
+
+std::string dirPrefix(const std::string& dir) {
+    return dir == "/" ? std::string("/") : normalizedDir(dir) + "/";
+}
+
+std::string lowerTrimmed(const std::string& text) {
+    const auto first = text.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos)
+        return {};
+    const auto last = text.find_last_not_of(" \t\r\n");
+    std::string out = text.substr(first, last - first + 1);
+    for (char& c : out)
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return out;
+}
+
+/// SQL fragment for the free-text search across the same columns as `search()`.
+std::string searchLikeClause(const std::string& param) {
+    const std::string p = "'%'||" + param + "||'%'";
+    return "(t.title LIKE " + p + " ESCAPE '\\' OR t.artist LIKE " + p +
+           " ESCAPE '\\' "
+           "OR t.album LIKE " +
+           p + " ESCAPE '\\' OR t.genre LIKE " + p +
+           " ESCAPE '\\' "
+           "OR t.album_artist LIKE " +
+           p + " ESCAPE '\\' OR t.comment LIKE " + p + " ESCAPE '\\')";
 }
 
 float columnRg(const Stmt& st, int col) {
@@ -554,42 +628,7 @@ std::optional<std::int64_t> LibraryDb::mtimeOf(const std::string& path) const {
 std::vector<TrackRecord> LibraryDb::search(const std::string& query, int limit, int offset, TrackSort sort,
                                            bool descending, const std::string& root) const {
     std::vector<TrackRecord> out;
-
-    std::vector<std::string> keys;
-    switch (sort) {
-    case TrackSort::Artist:
-        keys = {"t.artist COLLATE NOCASE", "t.album COLLATE NOCASE", "t.title COLLATE NOCASE"};
-        break;
-    case TrackSort::Album:
-        keys = {"t.album COLLATE NOCASE", "t.artist COLLATE NOCASE", "t.title COLLATE NOCASE"};
-        break;
-    case TrackSort::Duration:
-        keys = {"t.duration_ms", "t.title COLLATE NOCASE"};
-        break;
-    case TrackSort::Added:
-        keys = {"t.added_ms", "t.id"};
-        break;
-    case TrackSort::Rating:
-        keys = {"t.rating", "t.title COLLATE NOCASE"};
-        break;
-    case TrackSort::PlayCount:
-        keys = {"t.play_count", "t.title COLLATE NOCASE"};
-        break;
-    case TrackSort::Year:
-        keys = {"t.year", "t.album COLLATE NOCASE", "t.title COLLATE NOCASE"};
-        break;
-    default:
-        keys = {"t.title COLLATE NOCASE", "t.artist COLLATE NOCASE"};
-        break;
-    }
-    std::string order;
-    for (std::size_t i = 0; i < keys.size(); ++i) {
-        if (i > 0)
-            order += ", ";
-        order += keys[i];
-        order += descending ? " DESC" : " ASC";
-    }
-    order += ", t.id ASC";
+    const std::string order = orderByClause(sort, descending);
 
     const std::string select = std::string("SELECT ") + trackSelect() + " FROM tracks t ";
     const bool rootFilter = !root.empty();
@@ -726,6 +765,160 @@ std::vector<TrackRecord> LibraryDb::artistTracks(const std::string& artist, cons
     return out;
 }
 
+std::vector<FolderInfo> LibraryDb::subfolders(const std::string& parent) const {
+    std::vector<FolderInfo> out;
+    const std::string dir = normalizedDir(parent);
+    if (dir.empty())
+        return out;
+    const std::string prefix = dirPrefix(dir);
+    Stmt st(db_, "SELECT path FROM tracks WHERE path LIKE ?1 ESCAPE '\\' ORDER BY path");
+    if (!st.valid())
+        return out;
+    st.text(1, likePattern(prefix) + "%");
+    std::map<std::string, FolderInfo> byPath;
+    while (st.row()) {
+        const std::string path = st.columnText(0);
+        // LIKE ignores ASCII case; keep only paths that really live below this folder.
+        if (!path.starts_with(prefix))
+            continue;
+        const std::string rest = path.substr(prefix.size());
+        const auto slash = rest.find('/');
+        if (slash == std::string::npos)
+            continue; // a track directly in `dir`, not a subfolder
+        const std::string child = prefix + rest.substr(0, slash);
+        auto& info = byPath[child];
+        info.path = child;
+        ++info.trackCount;
+        if (info.coverPath.empty())
+            info.coverPath = path;
+    }
+    out.reserve(byPath.size());
+    for (auto& [path, info] : byPath)
+        out.push_back(std::move(info));
+    std::ranges::sort(out, [](const FolderInfo& a, const FolderInfo& b) {
+        return lowerTrimmed(a.path) < lowerTrimmed(b.path);
+    });
+    return out;
+}
+
+FolderInfo LibraryDb::folderInfo(const std::string& dir) const {
+    FolderInfo info;
+    const std::string normalized = normalizedDir(dir);
+    info.path = normalized;
+    if (normalized.empty())
+        return info;
+    const std::string prefix = dirPrefix(normalized);
+    Stmt st(db_, "SELECT path FROM tracks WHERE path LIKE ?1 ESCAPE '\\' ORDER BY path COLLATE NOCASE, id");
+    if (!st.valid())
+        return info;
+    st.text(1, likePattern(prefix) + "%");
+    while (st.row()) {
+        const std::string path = st.columnText(0);
+        if (!path.starts_with(prefix))
+            continue;
+        if (info.coverPath.empty())
+            info.coverPath = path;
+        ++info.trackCount;
+    }
+    return info;
+}
+
+std::vector<TrackRecord> LibraryDb::folderTracks(const std::string& dir, const std::string& query,
+                                                 TrackSort sort, bool descending, bool recursive,
+                                                 const std::string& root) const {
+    std::vector<TrackRecord> out;
+    const std::string normalized = normalizedDir(dir);
+    if (normalized.empty())
+        return out;
+    const std::string prefix = dirPrefix(normalized);
+    std::string sql =
+        std::string("SELECT ") + trackSelect() + " FROM tracks t WHERE t.path LIKE ?1 ESCAPE '\\'";
+    int bind = 2;
+    if (!recursive)
+        sql += " AND t.path NOT LIKE ?" + std::to_string(bind++) + " ESCAPE '\\'";
+    const std::string needle = likeEscapedTrimmed(query);
+    if (!needle.empty())
+        sql += " AND " + searchLikeClause("?" + std::to_string(bind++));
+    if (!root.empty())
+        sql += " AND t.root=?" + std::to_string(bind++);
+    const int exactBind = bind++;
+    sql += " AND substr(t.path,1,length(?" + std::to_string(exactBind) + "))=?" + std::to_string(exactBind);
+    sql += " ORDER BY " + orderByClause(sort, descending);
+    Stmt st(db_, sql.c_str());
+    if (!st.valid())
+        return out;
+    int next = 1;
+    st.text(next++, likePattern(prefix) + "%");
+    if (!recursive)
+        st.text(next++, likePattern(prefix) + "%/%");
+    if (!needle.empty())
+        st.text(next++, needle);
+    if (!root.empty())
+        st.text(next++, root);
+    st.text(exactBind, prefix);
+    while (st.row()) {
+        auto rec = trackFromRow(st);
+        if (!rec.path.starts_with(prefix))
+            continue;
+        out.push_back(std::move(rec));
+    }
+    return out;
+}
+
+std::int64_t LibraryDb::countFolderTracks(const std::string& dir, const std::string& query, bool recursive,
+                                          const std::string& root) const {
+    const std::string normalized = normalizedDir(dir);
+    if (normalized.empty())
+        return 0;
+    const std::string prefix = dirPrefix(normalized);
+    std::string sql = "SELECT COUNT(*) FROM tracks t WHERE t.path LIKE ?1 ESCAPE '\\'";
+    int bind = 2;
+    if (!recursive)
+        sql += " AND t.path NOT LIKE ?" + std::to_string(bind++) + " ESCAPE '\\'";
+    const std::string needle = likeEscapedTrimmed(query);
+    if (!needle.empty())
+        sql += " AND " + searchLikeClause("?" + std::to_string(bind++));
+    if (!root.empty())
+        sql += " AND t.root=?" + std::to_string(bind++);
+    const int exactBind = bind++;
+    sql += " AND substr(t.path,1,length(?" + std::to_string(exactBind) + "))=?" + std::to_string(exactBind);
+    Stmt st(db_, sql.c_str());
+    if (!st.valid())
+        return 0;
+    int next = 1;
+    st.text(next++, likePattern(prefix) + "%");
+    if (!recursive)
+        st.text(next++, likePattern(prefix) + "%/%");
+    if (!needle.empty())
+        st.text(next++, needle);
+    if (!root.empty())
+        st.text(next++, root);
+    st.text(exactBind, prefix);
+    return st.row() ? st.column64(0) : 0;
+}
+
+std::vector<std::vector<TrackRecord>> LibraryDb::duplicateTracks() const {
+    std::vector<std::vector<TrackRecord>> groups;
+    Stmt st(db_, (std::string("SELECT ") + trackSelect() +
+                  " FROM tracks t WHERE trim(t.title) <> '' ORDER BY t.path COLLATE NOCASE, t.id")
+                     .c_str());
+    if (!st.valid())
+        return groups;
+    std::map<std::pair<std::string, std::string>, std::vector<TrackRecord>> byKey;
+    while (st.row()) {
+        auto rec = trackFromRow(st);
+        const auto key = std::make_pair(lowerTrimmed(rec.title), lowerTrimmed(rec.artist));
+        if (key.first.empty())
+            continue;
+        byKey[key].push_back(std::move(rec));
+    }
+    for (auto& [key, records] : byKey) {
+        if (records.size() > 1)
+            groups.push_back(std::move(records));
+    }
+    return groups;
+}
+
 std::int64_t LibraryDb::count() const {
     Stmt st(db_, "SELECT COUNT(*) FROM tracks");
     return st.row() ? st.column64(0) : 0;
@@ -734,7 +927,7 @@ std::int64_t LibraryDb::count() const {
 bool LibraryDb::removeByPath(const std::string& path) {
     Stmt st(db_, "DELETE FROM tracks WHERE path=?1");
     st.text(1, path);
-    return st.done();
+    return st.done() && sqlite3_changes(db_) > 0;
 }
 
 bool LibraryDb::setRating(const std::string& path, int rating) {
@@ -770,7 +963,7 @@ bool LibraryDb::updateTags(const TrackRecord& rec) {
     st.i32(8, rec.disc);
     st.text(9, rec.comment);
     st.text(10, rec.path);
-    return st.done();
+    return st.done() && sqlite3_changes(db_) > 0;
 }
 
 std::optional<TrackRecord> LibraryDb::trackByPath(const std::string& path) const {
@@ -818,17 +1011,20 @@ int LibraryDb::removeMissing(const std::string& root, const std::vector<std::str
     if (!exec(db_, "CREATE TEMP TABLE IF NOT EXISTS _keep(path TEXT PRIMARY KEY)")) {
         exec(db_, "ROLLBACK TO rm_missing");
         exec(db_, "RELEASE rm_missing");
+        exec(db_, "DROP TABLE IF EXISTS temp._keep");
         return -1;
     }
     if (!exec(db_, "DELETE FROM _keep")) {
         exec(db_, "ROLLBACK TO rm_missing");
         exec(db_, "RELEASE rm_missing");
+        exec(db_, "DROP TABLE IF EXISTS temp._keep");
         return -1;
     }
     Stmt ins(db_, "INSERT OR IGNORE INTO _keep(path) VALUES(?1)");
     if (!ins.valid()) {
         exec(db_, "ROLLBACK TO rm_missing");
         exec(db_, "RELEASE rm_missing");
+        exec(db_, "DROP TABLE IF EXISTS temp._keep");
         return -1;
     }
     // A dropped insert would make a still-existing file look missing and delete its row.
@@ -837,6 +1033,7 @@ int LibraryDb::removeMissing(const std::string& root, const std::vector<std::str
             log(LogLevel::Error, "removeMissing: could not fill keep list, aborting");
             exec(db_, "ROLLBACK TO rm_missing");
             exec(db_, "RELEASE rm_missing");
+            exec(db_, "DROP TABLE IF EXISTS temp._keep");
             return -1;
         }
         sqlite3_reset(ins.s);
@@ -849,6 +1046,7 @@ int LibraryDb::removeMissing(const std::string& root, const std::vector<std::str
     if (!ok)
         exec(db_, "ROLLBACK TO rm_missing");
     exec(db_, "RELEASE rm_missing");
+    exec(db_, "DROP TABLE IF EXISTS temp._keep");
     return n;
 }
 
@@ -988,13 +1186,13 @@ bool LibraryDb::renamePlaylist(std::int64_t id, const std::string& name) {
     Stmt st(db_, "UPDATE playlists SET name=?1 WHERE id=?2");
     st.text(1, name);
     st.i64(2, id);
-    return st.done();
+    return st.done() && sqlite3_changes(db_) > 0;
 }
 
 bool LibraryDb::deletePlaylist(std::int64_t id) {
     Stmt st(db_, "DELETE FROM playlists WHERE id=?1");
     st.i64(1, id);
-    return st.done();
+    return st.done() && sqlite3_changes(db_) > 0;
 }
 
 std::vector<PlaylistInfo> LibraryDb::playlists() const {
@@ -1058,8 +1256,10 @@ bool LibraryDb::addToPlaylist(std::int64_t id, const std::vector<TrackRecord>& t
         }
         sqlite3_reset(ins.s);
     }
-    if (!ok && !exec(db_, "ROLLBACK TO pl_add"))
+    if (!ok && !exec(db_, "ROLLBACK TO pl_add")) {
+        exec(db_, "RELEASE pl_add");
         return false;
+    }
     if (!exec(db_, "RELEASE pl_add"))
         return false;
     return ok;
@@ -1073,8 +1273,10 @@ bool LibraryDb::removePlaylistItem(std::int64_t id, int row) {
     if (!exec(db_, "SAVEPOINT pl_del"))
         return false;
     const bool ok = writePlaylistItems(db_, id, items);
-    if (!ok && !exec(db_, "ROLLBACK TO pl_del"))
+    if (!ok && !exec(db_, "ROLLBACK TO pl_del")) {
+        exec(db_, "RELEASE pl_del");
         return false;
+    }
     if (!exec(db_, "RELEASE pl_del"))
         return false;
     return ok;
@@ -1093,8 +1295,10 @@ bool LibraryDb::movePlaylistItem(std::int64_t id, int from, int to) {
     if (!exec(db_, "SAVEPOINT pl_move"))
         return false;
     const bool ok = writePlaylistItems(db_, id, items);
-    if (!ok && !exec(db_, "ROLLBACK TO pl_move"))
+    if (!ok && !exec(db_, "ROLLBACK TO pl_move")) {
+        exec(db_, "RELEASE pl_move");
         return false;
+    }
     if (!exec(db_, "RELEASE pl_move"))
         return false;
     return ok;
@@ -1145,13 +1349,13 @@ bool LibraryDb::updateSmartPlaylist(std::int64_t id, const std::string& name, co
     st.i32(6, sortDesc ? 1 : 0);
     st.i64(7, now);
     st.i64(8, id);
-    return st.done();
+    return st.done() && sqlite3_changes(db_) > 0;
 }
 
 bool LibraryDb::deleteSmartPlaylist(std::int64_t id) {
     Stmt st(db_, "DELETE FROM smart_playlists WHERE id=?1");
     st.i64(1, id);
-    return st.done();
+    return st.done() && sqlite3_changes(db_) > 0;
 }
 
 std::vector<SmartPlaylistDef> LibraryDb::smartPlaylists() const {

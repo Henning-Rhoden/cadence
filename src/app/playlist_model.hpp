@@ -75,6 +75,7 @@ class PlaylistTracksModel : public QAbstractListModel {
     QString filter() const { return filter_; }
     void setFilter(const QString& filter);
     [[nodiscard]] const TrackRecord* record(int row) const;
+    Q_INVOKABLE int sourceRow(int row) const;
     void setRows(std::int64_t playlistId, std::vector<TrackRecord> rows);
     void updateTagsForPath(const TrackRecord& rec);
     void clear();

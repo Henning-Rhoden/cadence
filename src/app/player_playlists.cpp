@@ -24,7 +24,7 @@ namespace cadence {
 
 void PlayerController::importPlaylist(const QUrl& file) {
     QFile f(file.toLocalFile());
-    if (!f.open(QIODevice::ReadOnly)) {
+    if (!f.open(QIODevice::ReadOnly) || f.size() > 8 * 1024 * 1024) {
         emit notify(tr("Playlist konnte nicht gelesen werden"));
         return;
     }
@@ -126,16 +126,17 @@ QString PlayerController::playlistName(qint64 id) const {
     return {};
 }
 
-void PlayerController::createPlaylist(const QString& name) {
+qint64 PlayerController::createPlaylist(const QString& name) {
     QString clean = name.trimmed();
     if (clean.isEmpty())
         clean = tr("Neue Playlist");
     std::int64_t id = -1;
     withDb([&](LibraryDb& db) { id = db.createPlaylist(clean.toStdString()); });
     if (id < 0)
-        return;
+        return -1;
     refreshPlaylists();
     openPlaylist(id);
+    return id;
 }
 
 void PlayerController::renamePlaylist(qint64 id, const QString& name) {
@@ -180,6 +181,7 @@ void PlayerController::playPlaylist(qint64 id) {
     playlistId_ = id;
     playlistTracks_.setRows(id, tracks);
     emit currentPlaylistChanged();
+    finalizeCurrent();
     queue_.clear();
     currentUid_ = 0;
     navigator_.reset();
@@ -198,6 +200,7 @@ void PlayerController::playPlaylistRow(qint64 id, int row) {
     playlistId_ = id;
     playlistTracks_.setRows(id, tracks);
     emit currentPlaylistChanged();
+    finalizeCurrent();
     queue_.clear();
     currentUid_ = 0;
     navigator_.reset();
@@ -372,6 +375,7 @@ void PlayerController::duplicatePlaylist(qint64 id) {
         emit notify(tr("Playlist konnte nicht angelegt werden"));
         return;
     }
+    openPlaylist(newId);
     emit notify(tr("Playlist dupliziert: %1").arg(name));
 }
 
@@ -414,11 +418,14 @@ bool PlayerController::updateSmartPlaylist(qint64 id, const QString& name, const
                                            int limit, const QString& sortField, bool sortDesc) {
     if (id <= 0 || !db())
         return false;
+    const QString clean = name.trimmed();
+    if (clean.isEmpty())
+        return false;
     auto group = smartRulesFromJson(rulesJson.toStdString());
     if (!group)
         return false;
-    const bool ok = db()->updateSmartPlaylist(id, name.trimmed().toStdString(), *group, limit,
-                                              sortField.toStdString(), sortDesc);
+    const bool ok =
+        db()->updateSmartPlaylist(id, clean.toStdString(), *group, limit, sortField.toStdString(), sortDesc);
     if (ok)
         emit smartPlaylistsChanged();
     return ok;
@@ -443,6 +450,7 @@ void PlayerController::playSmartPlaylist(qint64 id) {
         emit notify(tr("Smart Playlist ist leer"));
         return;
     }
+    finalizeCurrent();
     bulkLoading_ = true;
     queue_.clear();
     queue_.appendBatch(tracks);

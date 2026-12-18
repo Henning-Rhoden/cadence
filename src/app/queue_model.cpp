@@ -69,10 +69,12 @@ void QueueModel::insertBatch(int row, const std::vector<TrackRecord>& records) {
         return;
     row = std::clamp(row, 0, count());
     beginInsertRows({}, row, row + static_cast<int>(records.size()) - 1);
-    items_.reserve(items_.size() + records.size());
-    auto it = items_.begin() + row;
+    std::vector<Entry> added;
+    added.reserve(records.size());
     for (const auto& rec : records)
-        it = items_.insert(it, {nextUid_++, rec}) + 1;
+        added.push_back({nextUid_++, rec});
+    items_.insert(items_.begin() + row, std::make_move_iterator(added.begin()),
+                  std::make_move_iterator(added.end()));
     endInsertRows();
     if (currentUid_ != 0)
         setCurrent(indexOfUid(currentUid_));
@@ -93,7 +95,10 @@ void QueueModel::removeAt(int row) {
     beginRemoveRows({}, row, row);
     items_.erase(items_.begin() + row);
     endRemoveRows();
-    setCurrent(indexOfUid(currentUid_));
+    if (currentUid_ != 0 && indexOfUid(currentUid_) < 0)
+        setCurrentUid(0);
+    else
+        setCurrent(indexOfUid(currentUid_));
     emit countChanged();
 }
 
@@ -116,7 +121,7 @@ void QueueModel::clear() {
     beginResetModel();
     items_.clear();
     endResetModel();
-    setCurrent(-1);
+    setCurrentUid(0);
     emit countChanged();
 }
 
@@ -172,6 +177,7 @@ void QueueModel::updateTagsForPath(const TrackRecord& rec) {
         const int playCount = e.rec.playCount;
         const auto lastPlayed = e.rec.lastPlayedMs;
         const auto added = e.rec.addedMs;
+        const bool durationChanged = e.rec.durationMs != rec.durationMs;
         e.rec = rec;
         e.rec.rating = rating;
         e.rec.playCount = playCount;
@@ -179,6 +185,8 @@ void QueueModel::updateTagsForPath(const TrackRecord& rec) {
         e.rec.addedMs = added;
         const auto idx = index(i);
         emit dataChanged(idx, idx, {TitleRole, ArtistRole, AlbumRole, DurationRole, PathRole, RatingRole});
+        if (durationChanged)
+            emit countChanged();
     }
 }
 

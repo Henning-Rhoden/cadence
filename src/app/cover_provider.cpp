@@ -50,14 +50,16 @@ QImage CoverProvider::placeholder(const QString& seed, int px) {
 QImage CoverProvider::requestImage(const QString& id, QSize* size, const QSize& requestedSize) {
     // Optional "?t=…" suffix is only for QML cache-busting; strip it before filesystem access.
     // A '?' inside a real file name must survive, so only a numeric timestamp suffix is removed.
-    QString path = QUrl::fromPercentEncoding(id.toUtf8());
-    if (const qsizetype q = path.lastIndexOf(QStringLiteral("?t=")); q >= 0) {
-        const QString stamp = path.mid(q + 3);
+    // Strip the cache-buster before decoding: a real '?' in a filename is encoded as %3F.
+    QString raw = id;
+    if (const qsizetype q = raw.lastIndexOf(QStringLiteral("?t=")); q >= 0) {
+        const QString stamp = raw.mid(q + 3);
         const bool numeric =
             !stamp.isEmpty() && std::ranges::all_of(stamp, [](QChar c) { return c.isDigit(); });
         if (numeric)
-            path = path.left(q);
+            raw = raw.left(q);
     }
+    const QString path = QUrl::fromPercentEncoding(raw.toUtf8());
     const int px = requestedSize.width() > 0
                        ? static_cast<int>(std::min<qsizetype>(requestedSize.width(), kCachePx))
                        : 512;
@@ -80,17 +82,18 @@ QImage CoverProvider::requestImage(const QString& id, QSize* size, const QSize& 
             QImageReader reader(&buffer);
             reader.setAutoTransform(true);
             const QSize dim = reader.size();
-            if (dim.isValid() && qint64(dim.width()) * dim.height() > kMaxSourcePixels) {
+            if (!dim.isValid()) {
+                logf(LogLevel::Warning, "cover of '{}' has no valid dimensions, using placeholder",
+                     path.toStdString());
+            } else if (qint64(dim.width()) * dim.height() > kMaxSourcePixels) {
                 logf(LogLevel::Warning, "cover of '{}' is too large ({}x{}), using placeholder",
                      path.toStdString(), dim.width(), dim.height());
             } else {
                 // Decode only as large as the cache needs. A 40 MP cover would otherwise cost a
                 // 160 MB intermediate image before the downscale.
-                if (dim.isValid()) {
-                    const QSize scaled = dim.scaled(kCachePx, kCachePx, Qt::KeepAspectRatio);
-                    if (scaled.isValid() && scaled != dim)
-                        reader.setScaledSize(scaled);
-                }
+                const QSize scaled = dim.scaled(kCachePx, kCachePx, Qt::KeepAspectRatio);
+                if (scaled.isValid() && scaled != dim)
+                    reader.setScaledSize(scaled);
                 full = reader.read();
             }
         }

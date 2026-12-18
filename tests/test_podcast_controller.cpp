@@ -1,19 +1,35 @@
 #include "podcast_controller.hpp"
 
 #include <QCoreApplication>
+#include <QSettings>
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 using namespace cadence;
 
 namespace {
 QCoreApplication* ensureApp() {
-    if (QCoreApplication::instance())
+    // Keep podcast settings out of the real user configuration.
+    qputenv("XDG_CONFIG_HOME", "/tmp/cadence-test-config-podcast");
+    if (QCoreApplication::instance()) {
+        QCoreApplication::setOrganizationName(QStringLiteral("CadenceTest"));
+        QCoreApplication::setApplicationName(QStringLiteral("CadenceTests"));
         return QCoreApplication::instance();
+    }
     static int argc = 1;
     static char arg0[] = "cadence_tests";
     static char* argv[] = {arg0, nullptr};
+    QCoreApplication::setOrganizationName(QStringLiteral("CadenceTest"));
+    QCoreApplication::setApplicationName(QStringLiteral("CadenceTests"));
     return new QCoreApplication(argc, argv);
+}
+
+void clearPodcastSettings() {
+    QSettings s;
+    s.remove(QStringLiteral("podcasts/progress"));
+    s.remove(QStringLiteral("podcasts/subscriptions"));
+    s.sync();
 }
 } // namespace
 
@@ -58,6 +74,86 @@ TEST_CASE("PodcastController parses Atom entries with link href and summary") {
     REQUIRE(ep.value(QStringLiteral("url")).toString() == QStringLiteral("https://example.com/atom.mp3"));
     REQUIRE(ep.value(QStringLiteral("date")).toString() == QStringLiteral("2024-02-03T12:00:00Z"));
     REQUIRE(ep.value(QStringLiteral("description")).toString() == QStringLiteral("Summary & text"));
+}
+
+TEST_CASE("PodcastController parses episode durations into milliseconds") {
+    ensureApp();
+    clearPodcastSettings();
+    PodcastController pc;
+    const QByteArray rss = R"(<?xml version="1.0"?>
+<rss version="2.0"><channel><title>Show</title>
+<item><title>Long</title><duration>01:02:03</duration>
+  <enclosure url="https://example.com/long.mp3" type="audio/mpeg"/></item>
+<item><title>Short</title><duration>05:30</duration>
+  <enclosure url="https://example.com/short.mp3" type="audio/mpeg"/></item>
+<item><title>Seconds</title><duration>90</duration>
+  <enclosure url="https://example.com/sec.mp3" type="audio/mpeg"/></item>
+<item><title>Day</title><duration>1:02:03:00</duration>
+  <enclosure url="https://example.com/day.mp3" type="audio/mpeg"/></item>
+</channel></rss>)";
+    pc.parseFeed(rss);
+    REQUIRE(pc.episodes().size() == 4);
+    REQUIRE(pc.episodes().at(0).toMap().value(QStringLiteral("durationMs")).toLongLong() == 3723000);
+    REQUIRE(pc.episodes().at(1).toMap().value(QStringLiteral("durationMs")).toLongLong() == 330000);
+    REQUIRE(pc.episodes().at(2).toMap().value(QStringLiteral("durationMs")).toLongLong() == 90000);
+    REQUIRE(pc.episodes().at(3).toMap().value(QStringLiteral("durationMs")).toLongLong() == 0);
+}
+
+TEST_CASE("PodcastController stores episode progress and marks episodes done") {
+    ensureApp();
+    clearPodcastSettings();
+    PodcastController pc;
+    const QByteArray rss = R"(<?xml version="1.0"?>
+<rss version="2.0"><channel><title>Show</title>
+<item><title>Episode</title><duration>10:00</duration>
+  <enclosure url="https://example.com/ep.mp3" type="audio/mpeg"/></item>
+</channel></rss>)";
+    pc.parseFeed(rss);
+    const QString url = QStringLiteral("https://example.com/ep.mp3");
+    REQUIRE(pc.resumePositionFor(url) == 0);
+
+    // A position in the middle is remembered and exposed to the episode list.
+    pc.recordProgress(url, 300000, 600000);
+    REQUIRE(pc.resumePositionFor(url) == 300000);
+    REQUIRE_FALSE(pc.isEpisodeDone(url));
+    auto ep = pc.episodes().at(0).toMap();
+    REQUIRE(ep.value(QStringLiteral("done")).toBool() == false);
+    REQUIRE(ep.value(QStringLiteral("progressMs")).toLongLong() == 300000);
+    REQUIRE(ep.value(QStringLiteral("progressFraction")).toDouble() == Catch::Approx(0.5));
+
+    // Small jitter does not rewrite the stored position, larger steps do.
+    pc.recordProgress(url, 300500, 600000);
+    REQUIRE(pc.resumePositionFor(url) == 300000);
+    pc.recordProgress(url, 420000, 600000);
+    REQUIRE(pc.resumePositionFor(url) == 420000);
+
+    // Hearing 95 % marks the episode as done and clears the resume position.
+    pc.recordProgress(url, 580000, 600000);
+    REQUIRE(pc.isEpisodeDone(url));
+    REQUIRE(pc.resumePositionFor(url) == 0);
+    ep = pc.episodes().at(0).toMap();
+    REQUIRE(ep.value(QStringLiteral("done")).toBool());
+    REQUIRE(ep.value(QStringLiteral("progressFraction")).toDouble() == Catch::Approx(0.0));
+
+    // A new controller (restart) reads the same state back from QSettings.
+    {
+        PodcastController reloaded;
+        REQUIRE(reloaded.isEpisodeDone(url));
+        reloaded.setEpisodeDone(url, false);
+        REQUIRE_FALSE(reloaded.isEpisodeDone(url));
+        reloaded.parseFeed(rss);
+        REQUIRE_FALSE(reloaded.episodes().at(0).toMap().value(QStringLiteral("done")).toBool());
+        reloaded.recordProgress(url, 120000, 600000);
+    }
+    {
+        PodcastController reloaded;
+        reloaded.parseFeed(rss);
+        REQUIRE(reloaded.resumePositionFor(url) == 120000);
+        reloaded.clearEpisodeProgress(url);
+        REQUIRE(reloaded.resumePositionFor(url) == 0);
+        REQUIRE(reloaded.episodes().at(0).toMap().value(QStringLiteral("progressMs")).toLongLong() == 0);
+    }
+    clearPodcastSettings();
 }
 
 TEST_CASE("PodcastController rejects non-http feed URLs") {

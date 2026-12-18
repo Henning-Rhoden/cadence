@@ -44,7 +44,10 @@ TrayController::TrayController(PlayerController* player, QQmlApplicationEngine* 
 }
 
 TrayController::~TrayController() {
+    if (tray_)
+        tray_->setContextMenu(nullptr);
     delete menu_;
+    menu_ = nullptr;
 }
 
 bool TrayController::available() const {

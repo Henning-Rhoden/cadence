@@ -45,6 +45,7 @@ class TagEditor : public QObject {
   private:
     struct SaveResult {
         int failed = 0;
+        int written = 0;
         QString lastError;
         std::vector<TrackRecord> records;
     };

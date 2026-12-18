@@ -9,6 +9,8 @@ import QtQuick.Layouts
 Popup {
     id: root
     modal: true
+    onOpened: UiState.modalCount += 1
+    onClosed: UiState.modalCount = Math.max(0, UiState.modalCount - 1)
     anchors.centerIn: Overlay.overlay
     width: Math.min(560, Overlay.overlay ? Overlay.overlay.width - 48 : 560)
     height: Math.min(640, Overlay.overlay ? Overlay.overlay.height - 48 : 640)
@@ -23,6 +25,7 @@ Popup {
     property bool saving: false
     property bool loadFailed: false
     property string statusText: ""
+    property bool statusError: false
     property bool coverRemove: false
     property string coverPath: ""
     property int loadSerial: 0
@@ -48,6 +51,19 @@ Popup {
         root.fTrack = data.track
         root.fDisc = data.disc
         root.fComment = data.comment
+        root.syncFields()
+    }
+
+    function syncFields() {
+        titleField.text = root.fieldDisplay(root.fTitle)
+        artistField.text = root.fieldDisplay(root.fArtist)
+        albumField.text = root.fieldDisplay(root.fAlbum)
+        albumArtistField.text = root.fieldDisplay(root.fAlbumArtist)
+        genreField.text = root.fieldDisplay(root.fGenre)
+        commentField.text = root.fieldDisplay(root.fComment)
+        yearField.text = root.fieldDisplay(root.fYear)
+        trackField.text = root.fieldDisplay(root.fTrack)
+        discField.text = root.fieldDisplay(root.fDisc)
     }
 
     function applyOnline(release, coverFile) {
@@ -63,12 +79,14 @@ Popup {
             root.coverPath = coverFile
             root.coverRemove = false
         }
+        root.syncFields()
     }
 
     function openFor(pathList) {
         root.paths = pathList || []
         root.trackCount = root.paths.length
         root.statusText = ""
+        root.statusError = false
         root.loadFailed = false
         root.coverRemove = false
         root.coverPath = ""
@@ -76,6 +94,7 @@ Popup {
         root.fTitle = root.fArtist = root.fAlbum = root.fAlbumArtist = root.fGenre = undefined
         root.fYear = root.fTrack = root.fDisc = undefined
         root.fComment = undefined
+        root.syncFields()
         root.loadSerial += 1
         root.open()
         Player.tags.loadFields(root.paths, root.loadSerial)
@@ -129,6 +148,7 @@ Popup {
         putNum("disc", discField.text, root.fDisc === null || root.fDisc === undefined)
 
         root.saving = true
+        root.statusError = false
         root.statusText = qsTr("Speichere …")
         Player.tags.saveFields(root.paths, fields, root.coverPath, root.coverRemove)
     }
@@ -142,6 +162,7 @@ Popup {
             if (data.count === undefined || data.count < 1) {
                 // Another tag job is still running (or the file could not be read).
                 root.loadFailed = true
+                root.statusError = true
                 root.statusText = qsTr("Eine Tag-Aktion läuft bereits – bitte kurz warten.")
                 return
             }
@@ -160,6 +181,7 @@ Popup {
                 root.close()
                 return
             }
+            root.statusError = true
             root.statusText = error.length > 0 ? error : qsTr("Speichern fehlgeschlagen.")
         }
     }
@@ -236,33 +258,33 @@ Popup {
 
                 TagField {
                     id: titleField
+                    onTextEdited: root.fTitle = text
                     label: qsTr("Titel")
-                    text: root.fieldDisplay(root.fTitle)
-                    placeholder: root.fieldPlaceholder(root.fTitle)
+                                        placeholder: root.fieldPlaceholder(root.fTitle)
                 }
                 TagField {
                     id: artistField
+                    onTextEdited: root.fArtist = text
                     label: qsTr("Interpret")
-                    text: root.fieldDisplay(root.fArtist)
-                    placeholder: root.fieldPlaceholder(root.fArtist)
+                                        placeholder: root.fieldPlaceholder(root.fArtist)
                 }
                 TagField {
                     id: albumField
+                    onTextEdited: root.fAlbum = text
                     label: qsTr("Album")
-                    text: root.fieldDisplay(root.fAlbum)
-                    placeholder: root.fieldPlaceholder(root.fAlbum)
+                                        placeholder: root.fieldPlaceholder(root.fAlbum)
                 }
                 TagField {
                     id: albumArtistField
+                    onTextEdited: root.fAlbumArtist = text
                     label: qsTr("Albuminterpret")
-                    text: root.fieldDisplay(root.fAlbumArtist)
-                    placeholder: root.fieldPlaceholder(root.fAlbumArtist)
+                                        placeholder: root.fieldPlaceholder(root.fAlbumArtist)
                 }
                 TagField {
                     id: genreField
+                    onTextEdited: root.fGenre = text
                     label: qsTr("Genre")
-                    text: root.fieldDisplay(root.fGenre)
-                    placeholder: root.fieldPlaceholder(root.fGenre)
+                                        placeholder: root.fieldPlaceholder(root.fGenre)
                 }
 
                 RowLayout {
@@ -270,32 +292,32 @@ Popup {
                     spacing: Theme.spacingS
                     TagField {
                         id: yearField
+                        onTextEdited: root.fYear = text
                         Layout.fillWidth: true
                         label: qsTr("Jahr")
-                        text: root.fieldDisplay(root.fYear)
-                        placeholder: root.fieldPlaceholder(root.fYear)
+                                                placeholder: root.fieldPlaceholder(root.fYear)
                     }
                     TagField {
                         id: trackField
+                        onTextEdited: root.fTrack = text
                         Layout.fillWidth: true
                         label: qsTr("Titel-Nr.")
-                        text: root.fieldDisplay(root.fTrack)
-                        placeholder: root.fieldPlaceholder(root.fTrack)
+                                                placeholder: root.fieldPlaceholder(root.fTrack)
                     }
                     TagField {
                         id: discField
+                        onTextEdited: root.fDisc = text
                         Layout.fillWidth: true
                         label: qsTr("Disc")
-                        text: root.fieldDisplay(root.fDisc)
-                        placeholder: root.fieldPlaceholder(root.fDisc)
+                                                placeholder: root.fieldPlaceholder(root.fDisc)
                     }
                 }
 
                 TagField {
                     id: commentField
+                    onTextEdited: root.fComment = text
                     label: qsTr("Kommentar")
-                    text: root.fieldDisplay(root.fComment)
-                    placeholder: root.fieldPlaceholder(root.fComment)
+                                        placeholder: root.fieldPlaceholder(root.fComment)
                 }
 
                 // Cover
@@ -382,7 +404,7 @@ Popup {
         Text {
             visible: root.statusText.length > 0
             text: root.statusText
-            color: Theme.danger
+            color: root.statusError ? Theme.danger : Theme.textSecondary
             font.pixelSize: Theme.fontS
             font.family: Theme.fontFamily
             Layout.fillWidth: true
@@ -426,6 +448,8 @@ Popup {
 
     // Reusable labelled text field (inline component, declared in the root object scope).
     component TagField: ColumnLayout {
+        id: tagField
+        signal textEdited(string text)
         property alias label: lab.text
         property alias text: input.text
         property alias placeholder: input.placeholderText
@@ -440,6 +464,7 @@ Popup {
         TextField {
             id: input
             Layout.fillWidth: true
+            onTextEdited: tagField.textEdited(input.text)
             color: Theme.textPrimary
             font.pixelSize: Theme.fontM
             font.family: Theme.fontFamily

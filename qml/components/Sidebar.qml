@@ -168,8 +168,9 @@ Rectangle {
                     }
                     Item { Layout.fillWidth: root.compact; visible: root.compact }
                 }
-                Keys.onReturnPressed: root.pageSelected(navItem.index)
-                Keys.onEnterPressed: root.pageSelected(navItem.index)
+                Keys.onReturnPressed: (e) => { root.pageSelected(navItem.index); e.accepted = true }
+                Keys.onEnterPressed: (e) => { root.pageSelected(navItem.index); e.accepted = true }
+                Keys.onSpacePressed: (e) => { root.pageSelected(navItem.index); e.accepted = true }
                 Accessible.role: Accessible.PageTab
                 Accessible.name: navItem.modelData.label
                 Accessible.selected: navItem.selected

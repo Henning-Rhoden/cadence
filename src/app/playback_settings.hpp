@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QSettings>
+#include <QString>
 
 #include <array>
 
@@ -19,6 +20,7 @@ struct PlaybackSettings {
     bool eqEnabled = false;
     qreal eqPreamp = 0.0;
     std::array<qreal, 10> eqBands{};
+    QString eqPreset;
     bool crossfadeEnabled = false;
     qreal crossfadeSeconds = 3.0;
     // queue

@@ -64,9 +64,9 @@ QVariantList CoverPalette::compute(const QString& path) {
     reader.setAutoTransform(true);
     const QSize sourceSize = reader.size();
     const bool reasonable =
-        !sourceSize.isValid() || qint64(sourceSize.width()) * sourceSize.height() <= kMaxSourcePixels;
+        sourceSize.isValid() && qint64(sourceSize.width()) * sourceSize.height() <= kMaxSourcePixels;
     if (reasonable)
-        reader.setScaledSize(QSize(kSamplePx, kSamplePx));
+        reader.setScaledSize(sourceSize.scaled(kSamplePx, kSamplePx, Qt::KeepAspectRatio));
     const QImage img = reasonable ? reader.read() : QImage();
     if (!img.isNull()) {
         std::array<Bucket, kBuckets> buckets{};
@@ -157,8 +157,13 @@ QVariantList CoverPalette::forPath(const QString& path) {
     }
 
     QPointer<CoverPalette> self(this);
-    (void)QtConcurrent::run([self, path, key] {
-        QVariantList out = compute(path);
+    futures_.addFuture(QtConcurrent::run([self, path, key] {
+        QVariantList out;
+        try {
+            out = compute(path);
+        } catch (...) {
+            out.clear();
+        }
         if (!self)
             return;
         QMetaObject::invokeMethod(
@@ -175,7 +180,7 @@ QVariantList CoverPalette::forPath(const QString& path) {
                 emit self->changed();
             },
             Qt::QueuedConnection);
-    });
+    }));
     return {};
 }
 

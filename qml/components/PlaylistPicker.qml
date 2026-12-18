@@ -146,10 +146,13 @@ Popup {
         const name = newName.text.trim()
         if (name.length === 0)
             return
-        if (paths.length > 0)
+        if (paths.length > 0) {
             Player.createPlaylistAndAdd(name, paths)
-        else
-            Player.createPlaylist(name)
+        } else {
+            const id = Player.createPlaylist(name)
+            if (id > 0)
+                picked(id)
+        }
         newName.text = ""
         close()
     }

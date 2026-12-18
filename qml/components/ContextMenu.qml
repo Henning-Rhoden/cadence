@@ -10,6 +10,7 @@ import QtQuick.Controls
 Popup {
     id: root
     property var items: []
+    property int currentIndex: -1
 
     parent: Overlay.overlay
     modal: false
@@ -24,7 +25,26 @@ Popup {
         const h = root.parent ? root.parent.height : 0
         root.x = Math.max(8, Math.min(x, w - root.width - 8))
         root.y = Math.max(8, y)
+        root.currentIndex = -1
         root.open()
+    }
+    function actionable(index) {
+        if (index < 0 || index >= root.items.length)
+            return false
+        const entry = root.items[index]
+        return entry && entry.type !== "sep" && entry.type !== "rating" && entry.enabled !== false
+    }
+    function moveCursor(delta) {
+        if (root.items.length === 0)
+            return
+        let next = root.currentIndex
+        for (let step = 0; step < root.items.length; ++step) {
+            next = (next + delta + root.items.length) % root.items.length
+            if (actionable(next)) {
+                root.currentIndex = next
+                return
+            }
+        }
     }
 
     function runAction(entry) {
@@ -47,7 +67,23 @@ Popup {
         border.color: Theme.strokeStrong
     }
 
-    contentItem: Column {
+    contentItem: FocusScope {
+        id: menuScope
+        focus: true
+        Keys.onUpPressed: (e) => { root.moveCursor(-1); e.accepted = true }
+        Keys.onDownPressed: (e) => { root.moveCursor(1); e.accepted = true }
+        Keys.onReturnPressed: (e) => {
+            if (root.actionable(root.currentIndex))
+                root.runAction(root.items[root.currentIndex])
+            e.accepted = true
+        }
+        Keys.onEnterPressed: (e) => {
+            if (root.actionable(root.currentIndex))
+                root.runAction(root.items[root.currentIndex])
+            e.accepted = true
+        }
+
+        Column {
         spacing: 2
 
         Repeater {
@@ -66,7 +102,7 @@ Popup {
                 Rectangle {
                     anchors.fill: parent
                     radius: Theme.radiusS
-                    color: entryHover.hovered && !entry.isSep && entry.enabledItem ? Theme.bg3
+                    color: (entryHover.hovered || root.currentIndex === index) && !entry.isSep && entry.enabledItem ? Theme.bg3
                                                                                    : "transparent"
                     Behavior on color { ColorAnimation { duration: Theme.durFast } }
                 }
@@ -137,5 +173,6 @@ Popup {
                 }
             }
         }
+    }
     }
 }

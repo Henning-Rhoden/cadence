@@ -23,7 +23,7 @@ ApplicationWindow {
                                   && (activeFocusItem instanceof TextInput
                                       || activeFocusItem instanceof TextEdit
                                       || activeFocusItem.hasOwnProperty("cursorPosition"))
-    readonly property bool shortcutsEnabled: !typing && !UiState.capturingKeys
+    readonly property bool shortcutsEnabled: !typing && !UiState.capturingKeys && UiState.modalCount === 0
 
     Settings {
         id: appSettings
@@ -38,9 +38,25 @@ ApplicationWindow {
     Component.onCompleted: {
         width = Math.max(minimumWidth, appSettings.winWidth)
         height = Math.max(minimumHeight, appSettings.winHeight)
-        if (appSettings.winX >= 0 && appSettings.winY >= 0) {
-            x = appSettings.winX
-            y = appSettings.winY
+        if (appSettings.winX !== -1 && appSettings.winY !== -1) {
+            // Negative coordinates are valid on a monitor left of the primary screen; only
+            // restore a position when enough of the window is visible on some screen.
+            const screens = Qt.application.screens
+            let visible = false
+            for (let i = 0; i < screens.length; ++i) {
+                const s = screens[i]
+                if (appSettings.winX + width > s.virtualX + 40
+                        && appSettings.winX < s.virtualX + s.width - 40
+                        && appSettings.winY >= s.virtualY - 20
+                        && appSettings.winY + 60 < s.virtualY + s.height) {
+                    visible = true
+                    break
+                }
+            }
+            if (visible) {
+                x = appSettings.winX
+                y = appSettings.winY
+            }
         }
         page = Player.startPage > 0 ? Player.startPage : appSettings.page
         if (Player.aboutOnStart)
@@ -58,6 +74,10 @@ ApplicationWindow {
         if (Player.closeToTray && Player.trayAvailable) {
             close.accepted = false
             win.hide()
+        } else {
+            // The tray icon's status-notifier registration holds a QEventLoopLocker, so Qt's
+            // automatic quit-on-last-window-closed is ignored. Quit explicitly instead.
+            Qt.quit()
         }
     }
 

@@ -2,12 +2,15 @@
 
 #include "audio_engine.hpp"
 
+#include <QSettings>
+
 #include <algorithm>
 #include <utility>
 
 namespace cadence {
 
 DeviceManager::DeviceManager(AudioEngine& engine, QObject* parent) : QObject(parent), engine_(engine) {
+    preferredDevice_ = QSettings().value(QStringLiteral("audio/deviceName")).toString();
     timer_.setInterval(1000);
     connect(&timer_, &QTimer::timeout, this, &DeviceManager::sync);
     timer_.start();
@@ -29,7 +32,6 @@ void DeviceManager::sync() {
     if (names == deviceNames_ && indices == deviceEngineIndices_)
         return;
 
-    const QString selected = deviceIndex_ > 0 ? deviceNames_.value(deviceIndex_) : QString();
     const int previousMapped =
         (deviceIndex_ >= 0 && deviceIndex_ < static_cast<int>(deviceEngineIndices_.size()))
             ? deviceEngineIndices_[static_cast<std::size_t>(deviceIndex_)]
@@ -37,10 +39,16 @@ void DeviceManager::sync() {
     deviceNames_ = names;
     deviceEngineIndices_ = std::move(indices);
     int idx = 0;
-    if (!selected.isEmpty()) {
-        const auto found = deviceNames_.indexOf(selected);
-        if (found > 0)
+    if (!preferredDevice_.isEmpty()) {
+        const auto found = deviceNames_.indexOf(preferredDevice_);
+        if (found > 0) {
             idx = static_cast<int>(found);
+            missingNotified_ = false;
+        } else if (deviceNames_.size() > 1 && !missingNotified_) {
+            missingNotified_ = true;
+            emit notify(
+                tr("Ausgabegerät „%1“ nicht gefunden – Systemstandard wird verwendet").arg(preferredDevice_));
+        }
     }
     const int mapped = (idx >= 0 && idx < static_cast<int>(deviceEngineIndices_.size()))
                            ? deviceEngineIndices_[static_cast<std::size_t>(idx)]
@@ -65,6 +73,13 @@ void DeviceManager::setDeviceIndex(int index) {
     if (index == deviceIndex_ || index < 0 || index >= deviceNames_.size())
         return;
     deviceIndex_ = index;
+    preferredDevice_ = index > 0 ? deviceNames_.value(index) : QString();
+    missingNotified_ = false;
+    QSettings settings;
+    if (preferredDevice_.isEmpty())
+        settings.remove(QStringLiteral("audio/deviceName"));
+    else
+        settings.setValue(QStringLiteral("audio/deviceName"), preferredDevice_);
     engine_.setDevice(index < static_cast<int>(deviceEngineIndices_.size())
                           ? deviceEngineIndices_[static_cast<std::size_t>(index)]
                           : -1);

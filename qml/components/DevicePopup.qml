@@ -103,9 +103,10 @@ Popup {
                     }
                     HoverHandler { id: modeHh; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: Player.replayGainMode = modeBtn.modelData.mode }
-                    Accessible.role: Accessible.Button
+                    Accessible.role: Accessible.CheckBox
                     Accessible.name: modeBtn.modelData.label
                     Accessible.checked: modeBtn.current
+                    Accessible.onPressAction: Player.replayGainMode = modeBtn.modelData.mode
                 }
             }
         }
@@ -172,6 +173,10 @@ Popup {
                     font.family: Theme.fontFamily
                     font.bold: Player.crossfadeEnabled
                 }
+                Accessible.role: Accessible.CheckBox
+                Accessible.name: qsTr("Crossfade")
+                Accessible.checked: Player.crossfadeEnabled
+                Accessible.onPressAction: Player.crossfadeEnabled = !Player.crossfadeEnabled
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: Player.crossfadeEnabled = !Player.crossfadeEnabled }
             }

@@ -13,6 +13,20 @@ Item {
     Accessible.role: Accessible.Button
     Accessible.name: root.playing ? qsTr("Pause") : qsTr("Wiedergabe")
     Accessible.onPressAction: root.clicked()
+    activeFocusOnTab: true
+    Keys.onSpacePressed: (e) => { root.clicked(); e.accepted = true }
+    Keys.onReturnPressed: (e) => { root.clicked(); e.accepted = true }
+    Keys.onEnterPressed: (e) => { root.clicked(); e.accepted = true }
+
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -3
+        radius: width / 2
+        color: "transparent"
+        border.width: 1
+        border.color: Theme.accent
+        visible: root.activeFocus
+    }
 
     Rectangle {
         anchors.centerIn: parent

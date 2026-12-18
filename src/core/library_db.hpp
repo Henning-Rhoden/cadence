@@ -39,6 +39,13 @@ struct ArtistInfo {
     std::int64_t durationMs = 0;
 };
 
+/// One directory in the folder view. `trackCount` includes all tracks below it.
+struct FolderInfo {
+    std::string path;
+    int trackCount = 0;
+    std::string coverPath; // first track below the folder, used for folder art
+};
+
 /// Thin RAII wrapper around SQLite. One instance per thread (separate connections, WAL mode).
 class LibraryDb {
   public:
@@ -101,6 +108,23 @@ class LibraryDb {
                                                   int offset = 0, const std::string& root = {}) const;
     [[nodiscard]] std::int64_t countArtists(const std::string& query = {},
                                             const std::string& root = {}) const;
+
+    // ---- folders ----
+    /// Direct subfolders of `parent` that contain at least one track (recursive track counts).
+    [[nodiscard]] std::vector<FolderInfo> subfolders(const std::string& parent) const;
+    /// Track count and cover track of a folder and everything below it.
+    [[nodiscard]] FolderInfo folderInfo(const std::string& dir) const;
+    /// Tracks directly in `dir`, or in its whole subtree when `recursive` is true.
+    [[nodiscard]] std::vector<TrackRecord> folderTracks(const std::string& dir, const std::string& query = {},
+                                                        TrackSort sort = TrackSort::Title,
+                                                        bool descending = false, bool recursive = false,
+                                                        const std::string& root = {}) const;
+    [[nodiscard]] std::int64_t countFolderTracks(const std::string& dir, const std::string& query = {},
+                                                 bool recursive = false, const std::string& root = {}) const;
+
+    // ---- duplicates ----
+    /// Groups of two or more tracks that share title and artist (case-insensitive, trimmed).
+    [[nodiscard]] std::vector<std::vector<TrackRecord>> duplicateTracks() const;
 
     // ---- playlists ----
     std::int64_t createPlaylist(const std::string& name);

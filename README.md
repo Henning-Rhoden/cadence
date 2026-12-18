@@ -153,17 +153,17 @@
 
 | Bereich | Umfang |
 |---|---|
-| Wiedergabe | Play, Pause, Stop, sample-genauer Seek, perzeptuelle Lautstärke, Mute, ReplayGain, 10-Band-EQ (Umschalten ohne Aussetzer), Crossfade (Equal-Power, bis 6 s), Sleep-Timer |
+| Wiedergabe | Play, Pause, Stop, sample-genauer Seek, perzeptuelle Lautstärke, Mute, ReplayGain, 10-Band-EQ mit eigenen Presets (Umschalten ohne Aussetzer), Crossfade (Equal-Power, bis 6 s), Sleep-Timer |
 | Formate | MP3, FLAC, WAV, AAC, OGG/Opus, M4A, WavPack, AIFF, WMA, APE, Musepack, DSF/DFF (FFmpeg); HTTP(S)-Streams |
 | Gapless | Look-ahead im Ringpuffer, Übergang ohne Lücke |
 | Ausgabe | Gerätewahl, Hotplug, Wiederherstellung nach Geräteverlust, Pegelanzeige |
 | Warteschlange | Shuffle ohne Wiederholung, Repeat aus/alle/eins, Verlauf, Drag-Umsortieren, Leeren mit Rückfrage, Wiederherstellung nach Neustart |
-| Bibliothek | FTS5-Suche (inkl. Genre, Albuminterpret und Kommentar), Alben/Künstler mit Drilldown, Root-Filter, Mehrfachauswahl, Batch-Tags/-Rating, Eigenschaften, Sortiermenü (Titel, Künstler, Album, Dauer, Hinzugefügt, Bewertung, Wiedergaben, Jahr), Watcher, Scan-Fortschritt/-Abbruch, Cleanup, Pagination in SQL |
+| Bibliothek | FTS5-Suche (inkl. Genre, Albuminterpret und Kommentar), Alben/Künstler mit Drilldown, Ordneransicht (Unterordner mit Covern, ganzen Ordner abspielen), Dubletten-Suche, Root-Filter, Mehrfachauswahl, Batch-Tags/-Rating, Eigenschaften, Sortiermenü (Titel, Künstler, Album, Dauer, Hinzugefügt, Bewertung, Wiedergaben, Jahr), Watcher, Scan-Fortschritt/-Abbruch, Cleanup, Pagination in SQL |
 | Playlists | Anlegen, Umbenennen, Duplizieren, Löschen, Drag-Umsortieren, Tracks hinzufügen/entfernen, Suche, M3U/M3U8- und CUE-Import, M3U8-Export |
 | Smart Playlists | Regel-Engine (verschachtelte AND/OR-Gruppen), Vorlagen, vollständiger Regel-Editor, Limit und Sortierung, Live-Auswertung |
 | Up next | Spalte mit den nächsten drei Titeln, direkter Sprung in die Queue |
 | Visualisierung | Live-Spektrum aus dem Audio-Callback: 32 logarithmische Bänder, Krone aus Balken um das Cover, Ambient-Farben aus der Cover-Palette |
-| Online | MusicBrainz-Suche + Cover Art Archive, Lyrics lokal und via LRCLIB, Radio-Browser mit Favoriten, iTunes-Podcastsuche + RSS-Abos, optionales ListenBrainz-Scrobbling (fehlgeschlagene Scrobbles werden offline gespeichert, max. 100, und automatisch nachgesendet) |
+| Online | MusicBrainz-Suche + Cover Art Archive, Lyrics lokal und via LRCLIB, Radio-Browser mit Favoriten, iTunes-Podcastsuche + RSS-Abos mit Fortschritt und Gehört-Markierung, optionales ListenBrainz-Scrobbling (fehlgeschlagene Scrobbles werden offline gespeichert, max. 100, und automatisch nachgesendet) |
 | Import/Export | M3U/M3U8- und CUE-Import, Playlist- und Queue-Export als M3U8 |
 | Integration | MPRIS, Media-Tasten, Sperrbildschirm, `playerctl`, Tray mit Benachrichtigungen, Single-Instance-Dateiübergabe |
 | Metadaten | TagLib lesen **und schreiben** (im Hintergrund-Thread mit Fortschritt, die UI bleibt bedienbar; atomar über eine temporäre Kopie und Umbenennen); Genre, Jahr, Track/Disc, Kommentar, Albuminterpret; ReplayGain-Tags; Cover ersetzen/entfernen; Cover aus ID3v2, FLAC, MP4, OGG/Opus, WAV und Ordnerdateien; Online-Vorschläge |
@@ -336,7 +336,7 @@ cmake --build build/asan && ctest --test-dir build/asan
 cmake --preset tsan && cmake --build --preset tsan && ctest --test-dir build/tsan
 ```
 
-Aktuell sind es 135 Catch2-Testfälle; sie decken Kern, App-Schicht und QML-nahe Controller ab.
+Aktuell sind es 144 Catch2-Testfälle; sie decken Kern, App-Schicht und QML-nahe Controller ab.
 
 Die Oberfläche lässt sich ohne Display laden:
 
@@ -352,7 +352,7 @@ Alle acht Seiten inklusive QML-Fehlerprüfung:
 tests/qml_smoke.sh build/release/src/app/cadence
 ```
 
-**Smoke- und Doku-Hooks:** `CADENCE_START_PAGE` (0–7), `CADENCE_LIBRARY_VIEW` (0–2),
+**Smoke- und Doku-Hooks:** `CADENCE_START_PAGE` (0–7), `CADENCE_LIBRARY_VIEW` (0–3),
 `CADENCE_SHOW_ABOUT`, `CADENCE_SHOW_SHORTCUTS`, `CADENCE_SCREENSHOT`,
 `CADENCE_SCREENSHOT_DELAY`, `CADENCE_NO_QUEUE_RESTORE=1` und `CADENCE_NO_AUTO_SCAN=1` werden nur
 mit `-DCADENCE_ENABLE_TEST_HOOKS=ON` einkompiliert (die CI setzt das, der Standard-Build nicht).
@@ -383,6 +383,8 @@ liegt im System-Schlüsselbund (QtKeychain) und fällt nur ohne Schlüsselbund-D
   Netzlaufwerken.
 - Fehlgeschlagene ListenBrainz-Listens werden lokal gespeichert (max. 100, älteste fliegen zuerst)
   und nachgesendet, sobald Verbindung und Token da sind; „playing now“ wird nicht gespeichert.
+- Wellenform-Peaks liegen zusätzlich im Nutzer-Cache (`waveforms/*.wfp`); die Dateien lassen sich
+  jederzeit löschen. Podcast-Fortschritt und eigene EQ-Presets stehen in `QSettings`.
 - Crossfade mischt die letzten Frames anhand des tatsächlichen Decoder-Endes (Lookahead), nicht
   anhand der Container-Dauer. Sehr kurze Folgetitel begrenzen die Überblendung auf 40 % ihrer
   Länge. `PlayerController` bleibt eine breite QML-Fassade (in `player_*.cpp` geteilt); die

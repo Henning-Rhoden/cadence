@@ -43,7 +43,7 @@ class LibraryWatcher : public QObject {
     QTimer debounce_;
     QFutureWatcher<QStringList> future_;
     std::deque<std::string> pendingRoots_;
-    QString pendingRootPath_;
+    QStringList pendingRootPaths_;
     QStringList roots_;
 };
 

@@ -30,20 +30,23 @@ std::string localPath(const QUrl& u) {
 void PlayerController::setPathsRating(const QStringList& paths, int rating) {
     rating = std::clamp(rating, 0, 5);
     int changed = 0;
+    bool touched = false;
     for (const auto& path : paths) {
         if (path.isEmpty())
             continue;
+        touched = true;
         if (library_.setRating(path, rating))
             ++changed;
         queue_.setRatingForPath(path.toStdString(), rating);
         if (path == path_)
             currentRating_ = rating;
     }
-    if (changed == 0)
+    if (!touched)
         return;
     emit trackChanged();
-    emit notify(rating > 0 ? tr("Bewertung für %1 Titel: %2 ★").arg(changed).arg(rating)
-                           : tr("Bewertung für %1 Titel entfernt").arg(changed));
+    if (changed > 0)
+        emit notify(rating > 0 ? tr("Bewertung für %1 Titel: %2 ★").arg(changed).arg(rating)
+                               : tr("Bewertung für %1 Titel entfernt").arg(changed));
 }
 
 QVariantMap PlayerController::trackInfo(const QString& path) const {
@@ -74,6 +77,48 @@ QVariantMap PlayerController::trackInfo(const QString& path) const {
     out.insert(QStringLiteral("path"), QString::fromStdString(rec->path));
     return out;
 }
+QVariantList PlayerController::findDuplicates() const {
+    QVariantList out;
+    const LibraryDb* database = db();
+    if (!database)
+        return out;
+    for (const auto& group : database->duplicateTracks()) {
+        if (group.size() < 2)
+            continue;
+        QVariantMap g;
+        g.insert(QStringLiteral("title"), QString::fromStdString(group.front().title));
+        g.insert(QStringLiteral("artist"), QString::fromStdString(group.front().artist));
+        g.insert(QStringLiteral("count"), static_cast<int>(group.size()));
+        QVariantList tracks;
+        for (const auto& rec : group) {
+            QVariantMap t;
+            t.insert(QStringLiteral("path"), QString::fromStdString(rec.path));
+            t.insert(QStringLiteral("title"), QString::fromStdString(rec.title));
+            t.insert(QStringLiteral("artist"), QString::fromStdString(rec.artist));
+            t.insert(QStringLiteral("album"), QString::fromStdString(rec.album));
+            t.insert(QStringLiteral("durationMs"), QVariant::fromValue<qint64>(rec.durationMs));
+            t.insert(QStringLiteral("bitrate"), rec.bitrate);
+            t.insert(QStringLiteral("format"), QString::fromStdString(rec.format));
+            std::error_code ec;
+            const auto size = fs::file_size(rec.path, ec);
+            t.insert(QStringLiteral("sizeBytes"),
+                     QVariant::fromValue<qint64>(ec ? 0 : static_cast<qint64>(size)));
+            tracks.append(t);
+        }
+        g.insert(QStringLiteral("tracks"), tracks);
+        out.append(g);
+    }
+    return out;
+}
+
+int PlayerController::removeLibraryPaths(const QStringList& paths) {
+    const int removed = library_.removePaths(paths);
+    if (removed > 0)
+        emit notify(removed == 1 ? tr("1 Titel aus der Bibliothek entfernt")
+                                 : tr("%1 Titel aus der Bibliothek entfernt").arg(removed));
+    return removed;
+}
+
 void PlayerController::enqueueStream(const QString& title, const QString& subtitle, const QString& url) {
     const QUrl u(url);
     if (!u.isValid() || (u.scheme() != QLatin1String("http") && u.scheme() != QLatin1String("https")))
@@ -98,7 +143,7 @@ void PlayerController::removeLibraryRoot(const QString& folder) {
         return;
     // QML passes a native path string. Going through QUrl(QString) would treat
     // %, # and ? as URL syntax and fail to match the stored root.
-    const QUrl url = folder.startsWith(QLatin1String("file:"), Qt::CaseInsensitive)
+    const QUrl url = folder.startsWith(QLatin1String("file://"), Qt::CaseInsensitive)
                          ? QUrl(folder)
                          : QUrl::fromLocalFile(folder);
     library_.removeRoot(url);
@@ -198,6 +243,7 @@ void PlayerController::onTagsRecordWritten(const TrackRecord& rec) {
     title_ = QString::fromStdString(rec.title);
     artist_ = QString::fromStdString(rec.artist);
     album_ = QString::fromStdString(rec.album);
+    currentRating_ = rec.rating;
     // "?t=" is stripped by CoverProvider; it only forces QML to re-request the image.
     coverSource_ = QStringLiteral("image://cover/") + QString::fromUtf8(QUrl::toPercentEncoding(path_)) +
                    QStringLiteral("?t=%1").arg(QDateTime::currentMSecsSinceEpoch());

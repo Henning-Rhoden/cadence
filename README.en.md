@@ -151,17 +151,17 @@
 
 | Area | Scope |
 |---|---|
-| Playback | Play, pause, stop, sample-accurate seek, perceptual volume, mute, ReplayGain, 10-band EQ (switching without dropouts), crossfade (equal-power, up to 6 s), sleep timer |
+| Playback | Play, pause, stop, sample-accurate seek, perceptual volume, mute, ReplayGain, 10-band EQ with custom presets (switching without dropouts), crossfade (equal-power, up to 6 s), sleep timer |
 | Formats | MP3, FLAC, WAV, AAC, OGG/Opus, M4A, WavPack, AIFF, WMA, APE, Musepack, DSF/DFF (FFmpeg); HTTP(S) streams |
 | Gapless | Ring-buffer look-ahead, seamless track transitions |
 | Output | Device picker, hotplug, recovery after device loss, level meter |
 | Queue | Shuffle without repeats, repeat off/all/one, history, drag reordering, clear with confirmation, restored across restarts |
-| Library | FTS5 search (incl. genre, album artist and comment), albums/artists with drill-down, root filters, multi-select, batch tags/rating, properties, sort menu (title, artist, album, duration, date added, rating, play count, year), watcher, scan progress/cancel, cleanup, SQL-side pagination |
+| Library | FTS5 search (incl. genre, album artist and comment), albums/artists with drill-down, folder view (subfolders with covers, play a whole folder), duplicate finder, root filters, multi-select, batch tags/rating, properties, sort menu (title, artist, album, duration, date added, rating, play count, year), watcher, scan progress/cancel, cleanup, SQL-side pagination |
 | Playlists | Create, rename, duplicate, delete, drag reordering, add/remove tracks, search, M3U/M3U8 and CUE import, M3U8 export |
 | Smart Playlists | Rule engine (nested AND/OR groups), templates, full rule editor, limit and sorting, live evaluation |
 | Up next | Column with the next three tracks, jump straight to the queue |
 | Visualization | Live spectrum from the audio callback: 32 logarithmic bands as a crown of bars around the cover, ambient colours taken from the cover palette |
-| Online | MusicBrainz search + Cover Art Archive, local and LRCLIB lyrics, Radio-Browser with favourites, iTunes podcast search + RSS subscriptions, optional ListenBrainz scrobbling (failed scrobbles are saved offline, max. 100, and resent automatically) |
+| Online | MusicBrainz search + Cover Art Archive, local and LRCLIB lyrics, Radio-Browser with favourites, iTunes podcast search + RSS subscriptions with progress and heard state, optional ListenBrainz scrobbling (failed scrobbles are saved offline, max. 100, and resent automatically) |
 | Import/export | M3U/M3U8 and CUE import, playlist and queue export as M3U8 |
 | Integration | MPRIS, media keys, lock screen, `playerctl`, tray with notifications, single-instance file hand-off |
 | Metadata | TagLib read **and write** (in a worker thread with progress, the UI stays responsive; atomic via a temporary copy and rename); genre, year, track/disc, comment, album artist; ReplayGain tags; replace/remove cover; artwork from ID3v2, FLAC, MP4, OGG/Opus, WAV and folder files; online suggestions |
@@ -331,7 +331,7 @@ cmake --build build/asan && ctest --test-dir build/asan
 cmake --preset tsan && cmake --build --preset tsan && ctest --test-dir build/tsan
 ```
 
-There are currently 135 Catch2 test cases; they cover the core, the app layer and QML-facing
+There are currently 144 Catch2 test cases; they cover the core, the app layer and QML-facing
 controllers.
 
 The UI can load without a display:
@@ -348,7 +348,7 @@ All eight pages plus a QML error check:
 tests/qml_smoke.sh build/release/src/app/cadence
 ```
 
-**Smoke and docs hooks:** `CADENCE_START_PAGE` (0–7), `CADENCE_LIBRARY_VIEW` (0–2),
+**Smoke and docs hooks:** `CADENCE_START_PAGE` (0–7), `CADENCE_LIBRARY_VIEW` (0–3),
 `CADENCE_SHOW_ABOUT`, `CADENCE_SHOW_SHORTCUTS`, `CADENCE_SCREENSHOT`,
 `CADENCE_SCREENSHOT_DELAY`, `CADENCE_NO_QUEUE_RESTORE=1` and `CADENCE_NO_AUTO_SCAN=1` are only
 compiled in with `-DCADENCE_ENABLE_TEST_HOOKS=ON` (CI enables it, the default build does not).

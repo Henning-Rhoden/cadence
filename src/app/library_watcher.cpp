@@ -27,36 +27,52 @@ LibraryWatcher::LibraryWatcher(QObject* parent) : QObject(parent), debounce_(thi
     debounce_.setSingleShot(true);
     debounce_.setInterval(1500);
     connect(&debounce_, &QTimer::timeout, this, [this] {
-        if (pendingRootPath_.isEmpty())
-            return;
-        const QString root = std::exchange(pendingRootPath_, {});
-        emit rootChanged(root);
+        const QStringList roots = std::exchange(pendingRootPaths_, {});
+        for (const QString& root : roots)
+            emit rootChanged(root);
     });
     connect(&watcher_, &QFileSystemWatcher::directoryChanged, this, [this](const QString& path) {
         // Register the changed directory and any newly created direct children.
         // Full recursive walks only happen in watchRootAsync() when a root is first added.
-        if (!watcher_.directories().contains(path))
+        if (watcher_.directories().size() < static_cast<qsizetype>(kMaxWatchDirs) &&
+            !watcher_.directories().contains(path))
             watcher_.addPath(path);
+        // Register newly created subdirectories recursively, bounded by kMaxWatchDirs.
+        QStringList newDirs;
+        QStringList queue{path};
         std::error_code ec;
-        for (const auto& entry :
-             fs::directory_iterator(path.toStdString(), fs::directory_options::skip_permission_denied, ec)) {
-            std::error_code sec;
-            if (!entry.is_directory(sec))
-                continue;
-            const QString child = QString::fromStdString(entry.path().string());
-            if (!watcher_.directories().contains(child))
-                watcher_.addPath(child);
+        while (!queue.isEmpty() && newDirs.size() < static_cast<qsizetype>(kMaxWatchDirs)) {
+            const QString dir = queue.takeFirst();
+            for (const auto& entry : fs::directory_iterator(
+                     dir.toStdString(), fs::directory_options::skip_permission_denied, ec)) {
+                std::error_code sec;
+                if (!entry.is_directory(sec))
+                    continue;
+                const QString child = QString::fromStdString(entry.path().string());
+                if (!watcher_.directories().contains(child) && !newDirs.contains(child)) {
+                    newDirs << child;
+                    queue << child;
+                }
+            }
         }
+        addWatches(newDirs);
         // Rescan from the nearest library root that contains this path.
-        QString root = QString::fromStdString(normalizedDir(path.toStdString()));
+        const QString changed = QString::fromStdString(normalizedDir(path.toStdString()));
+        QString root;
         for (const auto& r : roots_) {
             const auto rootStd = r.toStdString();
-            if (root.toStdString() == rootStd || root.toStdString().starts_with(rootStd + "/")) {
+            const bool matches = changed.toStdString() == rootStd ||
+                                 (rootStd == "/" ? changed.startsWith(u'/')
+                                                 : changed.toStdString().starts_with(rootStd + "/"));
+            if (matches) {
                 root = r;
                 break;
             }
         }
-        pendingRootPath_ = root;
+        if (root.isEmpty())
+            root = changed;
+        if (!pendingRootPaths_.contains(root))
+            pendingRootPaths_ << root;
         debounce_.start();
     });
     connect(&future_, &QFutureWatcher<QStringList>::finished, this, [this] {

@@ -19,7 +19,6 @@ Rectangle {
     radius: Theme.radiusS + 2
     color: sortHover.hovered || sortPopup.visible ? Theme.bg3 : Theme.bgGlass
     border.width: 1
-    border.color: sortPopup.visible ? Theme.strokeStrong : Theme.stroke
     Behavior on color { ColorAnimation { duration: Theme.durFast } }
 
     Row {
@@ -51,6 +50,11 @@ Rectangle {
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Sortierung: %1").arg(sortButton.labels[sortButton.sortKey])
     Accessible.onPressAction: sortPopup.opened ? sortPopup.close() : sortPopup.open()
+    activeFocusOnTab: true
+    Keys.onSpacePressed: (e) => { if (sortPopup.opened) sortPopup.close(); else sortPopup.open(); e.accepted = true }
+    Keys.onReturnPressed: (e) => { if (sortPopup.opened) sortPopup.close(); else sortPopup.open(); e.accepted = true }
+    Keys.onEnterPressed: (e) => { if (sortPopup.opened) sortPopup.close(); else sortPopup.open(); e.accepted = true }
+    border.color: sortButton.activeFocus ? Theme.accent : (sortPopup.visible ? Theme.strokeStrong : Theme.stroke)
     HoverHandler { id: sortHover; cursorShape: Qt.PointingHandCursor }
     TapHandler { onTapped: sortPopup.opened ? sortPopup.close() : sortPopup.open() }
 
@@ -112,6 +116,13 @@ Rectangle {
                             font.family: Theme.fontFamily
                             anchors.verticalCenter: parent.verticalCenter
                         }
+                    }
+                    Accessible.role: Accessible.MenuItem
+                    Accessible.name: sortItem.modelData
+                    Accessible.selected: sortButton.sortKey === index
+                    Accessible.onPressAction: {
+                        sortButton.sortKeyPicked(sortItem.index)
+                        sortPopup.close()
                     }
                     HoverHandler { id: sortItemHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler {

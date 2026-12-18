@@ -44,12 +44,13 @@ set(QML_SRC Main.qml Theme.qml UiState.qml Keymap.qml components/Icon.qml compon
     components/ShortcutsDialog.qml components/TrackInfoDialog.qml
     components/library/LibrarySortMenu.qml components/library/LibraryRootChips.qml
     components/library/LibraryEmptyState.qml components/library/LibrarySongRow.qml
-    components/library/LibraryGroupCard.qml
+    components/library/LibraryGroupCard.qml components/library/LibraryFolderRow.qml
+    components/DuplicateDialog.qml
     components/playlists/PlaylistListRow.qml components/playlists/PlaylistTrackRow.qml
     components/smart/SmartRuleRow.qml)
 set(ICON_NAMES play pause prev next shuffle repeat repeat-one volume volume-low mute search queue library
     cover speaker folder close plus playlist edit back info check disc sort grip radio podcast settings cadence
-    cadence-2 cadence-3 cadence-4 cadence-5)
+    cadence-2 cadence-3 cadence-4 cadence-5 duplicates)
 set(QML_FILES_ABS)
 foreach(f IN LISTS QML_SRC)
     set_source_files_properties(${CADENCE_QML_DIR}/${f} PROPERTIES QT_RESOURCE_ALIAS ${f})

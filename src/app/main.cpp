@@ -3,6 +3,7 @@
 #include "logging.hpp"
 #include "player_controller.hpp"
 #include "tray_controller.hpp"
+#include "waveform.hpp"
 #ifdef CADENCE_HAS_MPRIS
 #include "mpris.hpp"
 #endif
@@ -15,16 +16,33 @@
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QLocale>
+#include <QLockFile>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QRegularExpression>
 #include <QStandardPaths>
+#include <QThread>
 #include <QTimer>
 #include <QTranslator>
 #include <QWindow>
 
 #include <cstdlib>
 #include <memory>
+
+namespace {
+QUrl urlFromArg(const QString& arg) {
+    if (arg.isEmpty())
+        return {};
+    // Existing paths win, even when their name happens to contain "://".
+    if (QFileInfo::exists(arg))
+        return QUrl::fromLocalFile(arg);
+    static const QRegularExpression scheme(QStringLiteral("^[A-Za-z][A-Za-z0-9+.-]*://"));
+    if (scheme.match(arg).hasMatch())
+        return QUrl(arg);
+    return QUrl::fromLocalFile(arg);
+}
+} // namespace
 
 int main(int argc, char* argv[]) {
     if (qEnvironmentVariableIsSet("CADENCE_DEBUG"))
@@ -35,6 +53,10 @@ int main(int argc, char* argv[]) {
     QGuiApplication::setOrganizationName(QStringLiteral("Cadence"));
     QGuiApplication::setDesktopFileName(QStringLiteral("cadence"));
     QGuiApplication::setApplicationVersion(QStringLiteral(CADENCE_VERSION));
+    // Waveform peaks survive restarts in the user cache directory; the core stays Qt-free.
+    cadence::setWaveformCacheDir(
+        (QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/waveforms"))
+            .toStdString());
 
     const QString runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
     const QString serverName =
@@ -48,17 +70,35 @@ int main(int argc, char* argv[]) {
 #else
     const bool headlessCapture = false;
 #endif
+    QScopedPointer<QLockFile> instanceLock;
     if (!headlessCapture) {
-        QLocalSocket probe;
-        probe.connectToServer(serverName);
-        if (probe.waitForConnected(200)) {
-            QByteArray payload;
-            for (int i = 1; i < argc; ++i)
-                payload += QByteArray(argv[i]) + '\n';
-            probe.write(payload);
-            probe.waitForBytesWritten(300);
-            probe.disconnectFromServer();
-            return 0;
+        // The lock elects one primary before either process probes or listens. Without it two
+        // simultaneous launches could both fail the probe and one could unlink the live socket.
+        const QString lockPath = QDir(runtime).filePath(serverName + QStringLiteral(".lock"));
+        instanceLock.reset(new QLockFile(lockPath));
+        instanceLock->setStaleLockTime(30000);
+        if (!instanceLock->tryLock(100)) {
+            // Another live Cadence owns the lock. Wait until its IPC server is listening.
+            QLocalSocket probe;
+            for (int attempt = 0; attempt < 30; ++attempt) {
+                probe.connectToServer(serverName);
+                if (probe.waitForConnected(100) && probe.state() == QLocalSocket::ConnectedState)
+                    break;
+                QThread::msleep(100);
+            }
+            if (probe.state() == QLocalSocket::ConnectedState) {
+                QByteArray payload;
+                for (int i = 1; i < argc; ++i)
+                    payload += QByteArray(argv[i]).toBase64() + '\n';
+                probe.write(payload);
+                probe.waitForBytesWritten(1000);
+                probe.disconnectFromServer();
+                return 0;
+            }
+            // The lock looks live but no server answered; retry only after removing a stale lock.
+            instanceLock->removeStaleLockFile();
+            if (!instanceLock->tryLock(100))
+                return 0;
         }
     }
 
@@ -96,11 +136,14 @@ int main(int argc, char* argv[]) {
                             buffer->append(socket->readAll());
                             QList<QUrl> urls;
                             for (const auto& line : buffer->split('\n')) {
-                                const QString arg = QString::fromUtf8(line).trimmed();
+                                if (line.isEmpty())
+                                    continue;
+                                const QString arg = QString::fromUtf8(QByteArray::fromBase64(line));
                                 if (arg.isEmpty())
                                     continue;
-                                urls << (arg.contains(QStringLiteral("://")) ? QUrl(arg)
-                                                                             : QUrl::fromLocalFile(arg));
+                                const QUrl url = urlFromArg(arg);
+                                if (url.isValid() && !url.isEmpty())
+                                    urls << url;
                             }
                             if (!urls.isEmpty()) {
                                 if (player)
@@ -180,8 +223,9 @@ int main(int argc, char* argv[]) {
     if (args.size() > 1) {
         QList<QUrl> urls;
         for (int i = 1; i < args.size(); ++i) {
-            const QString& arg = args.at(i);
-            urls << (arg.contains(QStringLiteral("://")) ? QUrl(arg) : QUrl::fromLocalFile(arg));
+            const QUrl url = urlFromArg(args.at(i));
+            if (url.isValid() && !url.isEmpty())
+                urls << url;
         }
         player->openFiles(urls);
     }

@@ -5,9 +5,11 @@ import QtQuick.Layouts
 Popup {
     id: root
     modal: true
+    onOpened: UiState.modalCount += 1
+    onClosed: UiState.modalCount = Math.max(0, UiState.modalCount - 1)
     anchors.centerIn: Overlay.overlay
     width: Math.min(820, Overlay.overlay ? Overlay.overlay.width - 48 : 820)
-    height: 420
+    height: Math.min(420, Overlay.overlay ? Overlay.overlay.height - 48 : 420)
     padding: 20
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
@@ -15,13 +17,28 @@ Popup {
     // eqBand() is invokable rather than a property; this counter makes every band binding
     // re-evaluate when the engine EQ changes (preset, reset or another slider).
     property int eqRevision: 0
+    property bool saveHint: false
 
     Connections {
         target: Player
         function onEqChanged() { root.eqRevision++ }
     }
 
-    function openDialog() { root.open() }
+    function openDialog() {
+        root.saveHint = false
+        root.open()
+    }
+    function savePreset() {
+        const name = presetName.text.trim()
+        if (name.length === 0)
+            return
+        if (Player.saveEqPreset(name)) {
+            presetName.text = ""
+            root.saveHint = false
+        } else {
+            root.saveHint = true
+        }
+    }
 
     enter: Transition {
         NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.durBase }
@@ -104,6 +121,9 @@ Popup {
                             font.pixelSize: Theme.fontXS
                             font.family: Theme.fontFamily
                         }
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("EQ-Preset %1").arg(presetChip.modelData)
+                        Accessible.onPressAction: Player.applyEqPreset(presetChip.modelData)
                         HoverHandler { id: chipHh; cursorShape: Qt.PointingHandCursor }
                         TapHandler {
                             onTapped: {
@@ -204,7 +224,51 @@ Popup {
 
         RowLayout {
             Layout.fillWidth: true
+            spacing: 8
+            TextField {
+                id: presetName
+                Layout.preferredWidth: 170
+                height: 32
+                placeholderText: qsTr("Name für eigene Kurve")
+                color: Theme.textPrimary
+                placeholderTextColor: Theme.textTertiary
+                font.pixelSize: Theme.fontS
+                font.family: Theme.fontFamily
+                selectByMouse: true
+                background: Rectangle {
+                    radius: Theme.radiusM
+                    color: Theme.bg3
+                    border.width: 1
+                    border.color: presetName.activeFocus ? Theme.accent : Theme.stroke
+                }
+                onTextEdited: root.saveHint = false
+                onAccepted: root.savePreset()
+            }
+            AppButton {
+                text: qsTr("Sichern")
+                icon: "plus"
+                tone: 1
+                buttonHeight: 32
+                horizontalPadding: 10
+                enabled: presetName.text.trim().length > 0
+                onClicked: root.savePreset()
+            }
             Item { Layout.fillWidth: true }
+            Text {
+                visible: root.saveHint
+                text: qsTr("Name vergeben oder Liste voll")
+                color: Theme.danger
+                font.pixelSize: Theme.fontXS
+                font.family: Theme.fontFamily
+            }
+            AppButton {
+                text: qsTr("Löschen")
+                tone: 2
+                buttonHeight: 32
+                horizontalPadding: 10
+                visible: Player.isCustomEqPreset(Player.eqPreset)
+                onClicked: Player.deleteEqPreset(Player.eqPreset)
+            }
             Button {
                 id: resetButton
                 text: qsTr("Zurücksetzen")

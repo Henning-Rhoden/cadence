@@ -8,17 +8,19 @@ Item {
     property string accessibleName: qsTr("Lautstärke")
     Accessible.role: Accessible.Slider
     Accessible.name: accessibleName
-    Accessible.onIncreaseAction: root.nudge(0.05)
-    Accessible.onDecreaseAction: root.nudge(-0.05)
+    Accessible.onIncreaseAction: if (root.enabled && root.interactive) root.nudge(0.05)
+    Accessible.onDecreaseAction: if (root.enabled && root.interactive) root.nudge(-0.05)
     property int trackHeight: 4
     signal moved(real value)              // while dragging
     signal committed(real value)          // on release / click
 
-    activeFocusOnTab: true
+    activeFocusOnTab: enabled && interactive
     implicitHeight: 20
     implicitWidth: 120
 
     function nudge(delta) {
+        if (!enabled || !interactive)
+            return
         root.committed(Math.max(0, Math.min(1, root.value + delta)))
     }
     Keys.onLeftPressed: (e) => { root.nudge(-0.05); e.accepted = true }
@@ -73,7 +75,7 @@ Item {
     MouseArea {
         id: mouse
         anchors.fill: parent
-        enabled: root.interactive
+        enabled: root.interactive && root.enabled
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         function frac(x) { return Math.max(0, Math.min(1, x / width)) }

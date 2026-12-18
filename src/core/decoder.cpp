@@ -88,12 +88,22 @@ struct Decoder::Impl {
         const std::size_t old = out.size();
         out.resize(old + static_cast<std::size_t>(maxOut) * kChannels);
         auto* dst = reinterpret_cast<std::uint8_t*>(out.data() + old);
-        const std::uint8_t* inPtrs[AV_NUM_DATA_POINTERS]{};
+        const std::uint8_t* packedPtr{nullptr};
+        std::vector<const std::uint8_t*> planarPtrs;
+        const std::uint8_t** inPtrs = nullptr;
         if (f) {
-            for (int i = 0; i < AV_NUM_DATA_POINTERS && f->extended_data; ++i)
-                inPtrs[i] = f->extended_data[i];
+            if (av_sample_fmt_is_planar(static_cast<AVSampleFormat>(f->format))) {
+                const int channels = std::max(1, f->ch_layout.nb_channels);
+                planarPtrs.resize(static_cast<std::size_t>(channels), nullptr);
+                for (int i = 0; i < channels && f->extended_data; ++i)
+                    planarPtrs[static_cast<std::size_t>(i)] = f->extended_data[i];
+                inPtrs = planarPtrs.data();
+            } else {
+                packedPtr = f->data[0];
+                inPtrs = &packedPtr;
+            }
         }
-        const int n = swr_convert(swr, &dst, maxOut, f ? inPtrs : nullptr, f ? f->nb_samples : 0);
+        const int n = swr_convert(swr, &dst, maxOut, inPtrs, f ? f->nb_samples : 0);
         if (n < 0) {
             logf(LogLevel::Warning, "swresample failed: {}", avError(n));
             out.resize(old);
@@ -109,8 +119,9 @@ struct Decoder::Impl {
                 return;
             if (needSkipCalc) {
                 needSkipCalc = false;
-                if (frame->pts != AV_NOPTS_VALUE) {
-                    const auto startFrame = av_rescale_q(frame->pts, timeBase, AVRational{1, kSampleRate});
+                const auto pts = frame->pts != AV_NOPTS_VALUE ? frame->pts : frame->best_effort_timestamp;
+                if (pts != AV_NOPTS_VALUE) {
+                    const auto startFrame = av_rescale_q(pts, timeBase, AVRational{1, kSampleRate});
                     skipRemaining = std::max<std::int64_t>(0, seekTarget - startFrame);
                 } else {
                     skipRemaining = 0;
@@ -221,7 +232,10 @@ bool Decoder::seek(std::int64_t frame) {
     d_->touch();
     avcodec_flush_buffers(d_->ctx);
     swr_close(d_->swr);
-    swr_init(d_->swr);
+    if (swr_init(d_->swr) < 0) {
+        logf(LogLevel::Error, "could not reinitialise resampler after seek");
+        return false;
+    }
     d_->eof = false;
     d_->needSkipCalc = frame > 0;
     d_->seekTarget = frame;

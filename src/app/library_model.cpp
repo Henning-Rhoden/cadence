@@ -23,7 +23,7 @@ LibraryModel::LibraryModel(const fs::path& dbFile, QObject* parent)
             [this](const QString& root) { startScan(root.toStdString()); });
 
 #ifdef CADENCE_ENABLE_TEST_HOOKS
-    view_ = std::clamp(qEnvironmentVariableIntValue("CADENCE_LIBRARY_VIEW"), 0, 2);
+    view_ = std::clamp(qEnvironmentVariableIntValue("CADENCE_LIBRARY_VIEW"), 0, 3);
 #endif
     {
         QSettings settings;
@@ -56,6 +56,31 @@ QVariant LibraryModel::data(const QModelIndex& idx, int role) const {
     if (!idx.isValid() || idx.row() < 0 || idx.row() >= count())
         return {};
     const auto& row = rows_[static_cast<std::size_t>(idx.row())];
+    if (view_ == Folders && row.isFolderRow) {
+        switch (role) {
+        case TitleRole: {
+            const QString p = QString::fromStdString(row.folder.path);
+            const QString name = QString::fromStdString(fs::path(row.folder.path).filename().string());
+            return name.isEmpty() ? p : name;
+        }
+        case SubtitleRole:
+            return QString::fromStdString(row.folder.path);
+        case DurationRole:
+            return QVariant::fromValue<qint64>(0);
+        case PathRole:
+            return QString::fromStdString(row.folder.path);
+        case IdRole:
+            return QVariant::fromValue<qint64>(-1);
+        case CountRole:
+            return row.folder.trackCount;
+        case GroupRole:
+            return true;
+        case CoverRole:
+            return QString::fromStdString(row.folder.coverPath);
+        default:
+            return {};
+        }
+    }
     switch (view_) {
     case Albums:
         switch (role) {
@@ -73,6 +98,8 @@ QVariant LibraryModel::data(const QModelIndex& idx, int role) const {
             return row.album.trackCount;
         case GroupRole:
             return true;
+        case CoverRole:
+            return QString::fromStdString(row.album.coverPath);
         default:
             return {};
         }
@@ -101,6 +128,8 @@ QVariant LibraryModel::data(const QModelIndex& idx, int role) const {
             return row.artist.trackCount;
         case GroupRole:
             return true;
+        case CoverRole:
+            return QString::fromStdString(row.artist.coverPath);
         default:
             return {};
         }
@@ -123,6 +152,8 @@ QVariant LibraryModel::data(const QModelIndex& idx, int role) const {
             return false;
         case RatingRole:
             return row.rec.rating;
+        case CoverRole:
+            return QString::fromStdString(row.rec.path);
         default:
             return {};
         }
@@ -130,9 +161,9 @@ QVariant LibraryModel::data(const QModelIndex& idx, int role) const {
 }
 
 QHash<int, QByteArray> LibraryModel::roleNames() const {
-    return {{IdRole, "trackId"},        {TitleRole, "title"},  {SubtitleRole, "subtitle"},
-            {DurationRole, "duration"}, {PathRole, "path"},    {CountRole, "trackCount"},
-            {GroupRole, "isGroup"},     {RatingRole, "rating"}};
+    return {{IdRole, "trackId"},        {TitleRole, "title"},   {SubtitleRole, "subtitle"},
+            {DurationRole, "duration"}, {PathRole, "path"},     {CountRole, "trackCount"},
+            {GroupRole, "isGroup"},     {RatingRole, "rating"}, {CoverRole, "cover"}};
 }
 
 bool LibraryModel::canFetchMore(const QModelIndex& parent) const {
@@ -142,7 +173,7 @@ bool LibraryModel::canFetchMore(const QModelIndex& parent) const {
 void LibraryModel::fetchMore(const QModelIndex& parent) {
     if (parent.isValid() || !db_ || !canFetchMoreRows())
         return;
-    if (drilldown_)
+    if (drilldown_ || view_ == Folders)
         return;
     const int offset = count();
     const std::string needle = query_.trimmed().toStdString();
@@ -165,7 +196,7 @@ void LibraryModel::fetchMore(const QModelIndex& parent) {
         break;
     default:
         for (auto& rec : db_->search(query_.toStdString(), kPageSize, offset, sortMode(), sortDesc_, root))
-            more.push_back({std::move(rec), {}, {}});
+            more.push_back({std::move(rec), {}, {}, {}, false});
         break;
     }
     if (more.empty()) {
@@ -199,7 +230,7 @@ void LibraryModel::reload() {
         totalCount_ = static_cast<int>(tracks.size());
         rows_.reserve(tracks.size());
         for (auto& rec : tracks)
-            rows_.push_back({std::move(rec), {}, {}});
+            rows_.push_back({std::move(rec), {}, {}, {}, false});
         loadedAll_ = true;
     } else if (db_) {
         switch (view_) {
@@ -230,12 +261,54 @@ void LibraryModel::reload() {
             loadedAll_ = count() >= totalCount_;
             break;
         }
+        case Folders: {
+            const QString needle = query_.trimmed();
+            if (folderPath_.isEmpty()) {
+                // Top level: the library roots act as folder cards. Search and root filter
+                // apply here just like on every other library level.
+                for (const auto& r : roots_) {
+                    if (!root.empty() && r.toStdString() != root)
+                        continue;
+                    if (!needle.isEmpty() && !r.contains(needle, Qt::CaseInsensitive))
+                        continue;
+                    Row row;
+                    row.folder = db_->folderInfo(r.toStdString());
+                    row.folder.path = r.toStdString();
+                    row.isFolderRow = true;
+                    rows_.push_back(std::move(row));
+                }
+                totalCount_ = count();
+                loadedAll_ = true;
+            } else {
+                const std::string dir = folderPath_.toStdString();
+                for (auto& folder : db_->subfolders(dir)) {
+                    if (!needle.isEmpty() &&
+                        !QString::fromStdString(folder.path).contains(needle, Qt::CaseInsensitive))
+                        continue;
+                    Row row;
+                    row.folder = std::move(folder);
+                    row.isFolderRow = true;
+                    rows_.push_back(std::move(row));
+                }
+                auto tracks =
+                    db_->folderTracks(dir, needle.toStdString(), sortMode(), sortDesc_, false, root);
+                totalCount_ = static_cast<int>(tracks.size());
+                rows_.reserve(rows_.size() + tracks.size());
+                for (auto& rec : tracks) {
+                    Row row;
+                    row.rec = std::move(rec);
+                    rows_.push_back(std::move(row));
+                }
+                loadedAll_ = true;
+            }
+            break;
+        }
         default: {
             totalCount_ = static_cast<int>(db_->countMatching(query_.toStdString(), root));
             auto page = db_->search(query_.toStdString(), kPageSize, 0, sortMode(), sortDesc_, root);
             rows_.reserve(page.size());
             for (auto& rec : page)
-                rows_.push_back({std::move(rec), {}, {}});
+                rows_.push_back({std::move(rec), {}, {}, {}, false});
             loadedAll_ = count() >= totalCount_;
             break;
         }
@@ -256,7 +329,7 @@ void LibraryModel::setQuery(const QString& q) {
 }
 
 void LibraryModel::setView(int v) {
-    v = std::clamp(v, 0, 2);
+    v = std::clamp(v, 0, 3);
     if (v == view_)
         return;
     view_ = v;
@@ -266,8 +339,90 @@ void LibraryModel::setView(int v) {
         drilldownSubtitle_.clear();
         emit drilldownChanged();
     }
+    if (v != Folders && !folderPath_.isEmpty()) {
+        folderPath_.clear();
+        emit folderChanged();
+    }
     emit viewChanged();
     reload();
+}
+
+QString LibraryModel::folderTitle() const {
+    if (folderPath_.isEmpty())
+        return tr("Ordner");
+    const QString name = QString::fromStdString(fs::path(folderPath_.toStdString()).filename().string());
+    return name.isEmpty() ? folderPath_ : name;
+}
+
+void LibraryModel::enterFolder(const QString& path) {
+    QString normalized = path;
+    while (normalized.size() > 1 && normalized.endsWith(u'/'))
+        normalized.chop(1);
+    if (normalized == folderPath_ && view_ == Folders)
+        return;
+    folderPath_ = normalized;
+    if (view_ != Folders) {
+        view_ = Folders;
+        emit viewChanged();
+    }
+    if (drilldown_ != NoDrilldown) {
+        drilldown_ = NoDrilldown;
+        drilldownTitle_.clear();
+        drilldownSubtitle_.clear();
+        emit drilldownChanged();
+    }
+    if (!query_.isEmpty()) {
+        query_.clear();
+        emit queryChanged();
+    }
+    emit folderChanged();
+    reload();
+}
+
+void LibraryModel::leaveFolder() {
+    if (folderPath_.isEmpty())
+        return;
+    const fs::path current(folderPath_.toStdString());
+    const std::string parent = current.parent_path().string();
+    QString next;
+    if (!parent.empty()) {
+        for (const auto& r : roots_) {
+            const std::string root = r.toStdString();
+            if (root == "/" || parent == root || parent.starts_with(root + "/")) {
+                next = QString::fromStdString(parent);
+                break;
+            }
+        }
+    }
+    enterFolder(next);
+}
+
+bool LibraryModel::openFolderRow(int row) {
+    if (view_ != Folders || row < 0 || row >= count() || !rows_[static_cast<std::size_t>(row)].isFolderRow)
+        return false;
+    enterFolder(QString::fromStdString(rows_[static_cast<std::size_t>(row)].folder.path));
+    return true;
+}
+
+int LibraryModel::removePaths(const QStringList& paths) {
+    if (!db_ || paths.isEmpty())
+        return 0;
+    int removed = 0;
+    if (!db_->begin())
+        return 0;
+    for (const auto& path : paths) {
+        if (path.isEmpty())
+            continue;
+        if (db_->removeByPath(path.toStdString()))
+            ++removed;
+    }
+    if (!db_->commit()) {
+        db_->rollback();
+        return 0;
+    }
+    if (removed > 0)
+        reload();
+    return removed;
 }
 
 void LibraryModel::setRootFilter(const QString& root) {
@@ -285,6 +440,10 @@ void LibraryModel::openAlbum(const QString& album, const QString& albumArtist) {
     drilldownTitle_ = album;
     drilldownSubtitle_ = albumArtist;
     query_.clear();
+    if (view_ != Songs && !folderPath_.isEmpty()) {
+        folderPath_.clear();
+        emit folderChanged();
+    }
     view_ = Songs;
     emit queryChanged();
     emit viewChanged();
@@ -299,6 +458,10 @@ void LibraryModel::openArtist(const QString& artist) {
     drilldownTitle_ = artist;
     drilldownSubtitle_.clear();
     query_.clear();
+    if (view_ != Songs && !folderPath_.isEmpty()) {
+        folderPath_.clear();
+        emit folderChanged();
+    }
     view_ = Songs;
     emit queryChanged();
     emit viewChanged();
@@ -360,7 +523,7 @@ void LibraryModel::setSortKey(int key) {
     QSettings settings;
     settings.setValue(QStringLiteral("library/sortKey"), sortKey_);
     emit sortChanged();
-    if (view_ == Songs)
+    if (view_ == Songs || view_ == Folders)
         reload();
 }
 
@@ -371,20 +534,32 @@ void LibraryModel::setSortDescending(bool desc) {
     QSettings settings;
     settings.setValue(QStringLiteral("library/sortDescending"), sortDesc_);
     emit sortChanged();
-    if (view_ == Songs)
+    if (view_ == Songs || view_ == Folders)
         reload();
 }
 
 const TrackRecord* LibraryModel::record(int row) const {
-    if (view_ != Songs || row < 0 || row >= count())
+    if (row < 0 || row >= count())
         return nullptr;
-    return &rows_[static_cast<std::size_t>(row)].rec;
+    const auto& r = rows_[static_cast<std::size_t>(row)];
+    if (view_ == Songs)
+        return &r.rec;
+    if (view_ == Folders && !r.isFolderRow)
+        return &r.rec;
+    return nullptr;
 }
 
 std::vector<TrackRecord> LibraryModel::allMatching() const {
-    if (!db_ || view_ != Songs)
+    if (!db_ || (view_ != Songs && view_ != Folders))
         return {};
     const std::string root = rootFilter_.toStdString();
+    if (view_ == Folders) {
+        if (folderPath_.isEmpty())
+            return {};
+        // Playing a folder queues its whole subtree, not only the tracks directly in it.
+        return db_->folderTracks(folderPath_.toStdString(), query_.trimmed().toStdString(), sortMode(),
+                                 sortDesc_, true, root);
+    }
     if (drilldown_ == AlbumDrilldown)
         return db_->albumTracks(drilldownTitle_.toStdString(), drilldownSubtitle_.toStdString(),
                                 query_.trimmed().toStdString(), root);
@@ -395,11 +570,12 @@ std::vector<TrackRecord> LibraryModel::allMatching() const {
 
 QStringList LibraryModel::loadedPaths() const {
     QStringList out;
-    if (view_ != Songs)
+    if (view_ != Songs && view_ != Folders)
         return out;
     out.reserve(count());
     for (const auto& row : rows_)
-        out << QString::fromStdString(row.rec.path);
+        if (!row.isFolderRow)
+            out << QString::fromStdString(row.rec.path);
     return out;
 }
 
@@ -411,11 +587,14 @@ std::string LibraryModel::absoluteRoot(const QUrl& folder, bool mustExist) const
     if (folder.isLocalFile()) {
         local = folder.toLocalFile();
     } else if (folder.scheme().isEmpty()) {
-        local = folder.path(QUrl::FullyDecoded);
+        // Decode one layer only: QUrl encoded a literal '%' in a raw path as '%25',
+        // while a proper URL's '%20' is decoded correctly in the next step.
+        const auto decode = [](const QString& text) { return QUrl::fromPercentEncoding(text.toUtf8()); };
+        local = decode(folder.path(QUrl::FullyEncoded));
         if (!folder.fragment().isEmpty())
-            local += QLatin1Char('#') + folder.fragment(QUrl::FullyDecoded);
+            local += QLatin1Char('#') + decode(folder.fragment(QUrl::FullyEncoded));
         if (folder.hasQuery())
-            local += QLatin1Char('?') + folder.query(QUrl::FullyDecoded);
+            local += QLatin1Char('?') + decode(folder.query(QUrl::FullyEncoded));
     } else {
         local = folder.toString();
     }
@@ -453,7 +632,8 @@ void LibraryModel::removeRoot(const QUrl& folder) {
     // finish the removal in finishScan(), so the UI thread never waits for a directory walk of
     // a large (or disconnected) tree.
     if (scanning_ && scanningRoot_ == root) {
-        pendingRootRemoval_ = root;
+        if (std::ranges::find(pendingRootRemovals_, root) == pendingRootRemovals_.end())
+            pendingRootRemovals_.push_back(root);
         scanner_.request_stop();
         return;
     }
@@ -653,10 +833,10 @@ void LibraryModel::finishScan(int added, int removed, int seen, bool cancelled) 
     reload();
     if (!cancelled)
         emit scanFinished(added, removed);
-    if (!pendingRootRemoval_.empty()) {
-        const std::string root = std::exchange(pendingRootRemoval_, {});
+    while (!pendingRootRemovals_.empty()) {
+        const std::string root = std::move(pendingRootRemovals_.front());
+        pendingRootRemovals_.pop_front();
         dropRoot(root);
-        return;
     }
     if (!scanQueue_.empty()) {
         const auto next = scanQueue_.front();

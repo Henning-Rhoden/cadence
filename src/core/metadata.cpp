@@ -4,6 +4,7 @@
 #include <array>
 #include <atomic>
 #include <cctype>
+#include <cerrno>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
@@ -81,7 +82,8 @@ float parseRgFloat(const TagLib::String& s) {
     std::string raw = s.to8Bit(true);
     while (!raw.empty() && std::isspace(static_cast<unsigned char>(raw.back())))
         raw.pop_back();
-    if (raw.size() >= 2 && (raw.ends_with("dB") || raw.ends_with("db")))
+    if (raw.size() >= 2 && std::tolower(static_cast<unsigned char>(raw[raw.size() - 2])) == 'd' &&
+        std::tolower(static_cast<unsigned char>(raw.back())) == 'b')
         raw.resize(raw.size() - 2);
     while (!raw.empty() && std::isspace(static_cast<unsigned char>(raw.back())))
         raw.pop_back();
@@ -102,8 +104,9 @@ float parseR128(const TagLib::String& s) {
     while (!raw.empty() && std::isspace(static_cast<unsigned char>(raw.back())))
         raw.pop_back();
     char* end = nullptr;
+    errno = 0;
     const long v = std::strtol(raw.c_str(), &end, 10);
-    if (end == raw.c_str() || end != raw.c_str() + raw.size())
+    if (errno == ERANGE || end == raw.c_str() || end != raw.c_str() + raw.size())
         return kRgMissing;
     return static_cast<float>(static_cast<double>(v) / 256.0) + 5.0F;
 }
@@ -116,6 +119,21 @@ void applyPropertyMap(TrackRecord& rec, const TagLib::PropertyMap& props) {
         return it->second.front();
     };
 
+    if (rec.title.empty()) {
+        auto t = first("TITLE");
+        if (!t.isEmpty())
+            rec.title = t.to8Bit(true);
+    }
+    if (rec.artist.empty()) {
+        auto a = first("ARTIST");
+        if (!a.isEmpty())
+            rec.artist = a.to8Bit(true);
+    }
+    if (rec.album.empty()) {
+        auto a = first("ALBUM");
+        if (!a.isEmpty())
+            rec.album = a.to8Bit(true);
+    }
     if (rec.genre.empty()) {
         auto g = first("GENRE");
         if (!g.isEmpty())
@@ -215,9 +233,12 @@ std::optional<TrackRecord> readTrackRecord(const std::filesystem::path& file) {
     if (ref.isNull())
         return rec;
 
+    bool hasTagTitle = false;
     if (auto* tag = ref.tag()) {
-        if (!tag->title().isEmpty())
+        if (!tag->title().isEmpty()) {
             rec.title = tag->title().to8Bit(true);
+            hasTagTitle = true;
+        }
         rec.artist = tag->artist().to8Bit(true);
         rec.album = tag->album().to8Bit(true);
         rec.genre = tag->genre().to8Bit(true);
@@ -236,9 +257,14 @@ std::optional<TrackRecord> readTrackRecord(const std::filesystem::path& file) {
         rec.channels = props->channels();
     }
 
-    // PropertyMap covers Xiph, ID3, MP4, etc. in a uniform way
+    // PropertyMap covers Xiph, ID3, MP4, etc. in a uniform way. A missing tag title must
+    // not hide a format-specific TITLE property; restore the filename as the last fallback.
+    if (!hasTagTitle)
+        rec.title.clear();
     if (auto* f = ref.file())
         applyPropertyMap(rec, f->properties());
+    if (rec.title.empty())
+        rec.title = file.stem().string();
 
     return rec;
 }
@@ -363,6 +389,15 @@ std::int64_t coverCacheStamp(const std::filesystem::path& file) {
         const auto candidate = dir / std::string(name);
         if (std::filesystem::is_regular_file(candidate, ec))
             stamp = std::max(stamp, fileWriteStamp(candidate));
+    }
+    // Case-insensitive fallback: Cover.JPG from Windows rips must invalidate the cache too.
+    ec.clear();
+    for (const auto& entry : std::filesystem::directory_iterator(
+             dir, std::filesystem::directory_options::skip_permission_denied, ec)) {
+        if (ec || !entry.is_regular_file(ec))
+            continue;
+        if (isFolderCoverName(lowerAscii(entry.path().filename().string())))
+            stamp = std::max(stamp, fileWriteStamp(entry.path()));
     }
     return stamp;
 }
@@ -634,10 +669,13 @@ bool writeCoverToFile(TagLib::File* f, TagEditFields::CoverAction action,
 std::filesystem::path tempPathFor(const std::filesystem::path& file) {
     static std::atomic<unsigned> counter{0};
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-    // Hidden sibling that keeps the original extension, so TagLib still detects the format.
-    return file.parent_path() /
-           (".cadence-tmp-" + std::to_string(stamp) + "-" +
-            std::to_string(counter.fetch_add(1, std::memory_order_relaxed)) + "-" + file.filename().string());
+    // Hidden sibling with a short name and the original extension, so TagLib still detects
+    // the format without exceeding NAME_MAX for long original names.
+    std::string ext = file.extension().string();
+    if (ext.size() > 16)
+        ext.clear();
+    return file.parent_path() / (".cadence-tmp-" + std::to_string(stamp) + "-" +
+                                 std::to_string(counter.fetch_add(1, std::memory_order_relaxed)) + ext);
 }
 
 } // namespace

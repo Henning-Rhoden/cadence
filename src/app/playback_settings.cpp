@@ -27,6 +27,7 @@ PlaybackSettings PlaybackSettings::load() {
         const QByteArray key = QStringLiteral("audio/eqBand%1").arg(i).toLatin1();
         out.eqBands[static_cast<std::size_t>(i)] = clamped<qreal>(s, key.constData(), 0.0, -12.0, 12.0);
     }
+    out.eqPreset = s.value(QStringLiteral("audio/eqPreset")).toString();
     out.crossfadeEnabled = s.value(QStringLiteral("audio/crossfadeEnabled"), false).toBool();
     out.crossfadeSeconds = clamped<qreal>(s, "audio/crossfadeSeconds", 3.0, 0.5, 6.0);
     out.shuffle = s.value(QStringLiteral("queue/shuffle"), false).toBool();
@@ -50,6 +51,10 @@ void PlaybackSettings::save() const {
     s.setValue(QStringLiteral("audio/eqPreamp"), eqPreamp);
     for (int i = 0; i < 10; ++i)
         s.setValue(QStringLiteral("audio/eqBand%1").arg(i), eqBands[static_cast<std::size_t>(i)]);
+    if (eqPreset.isEmpty())
+        s.remove(QStringLiteral("audio/eqPreset"));
+    else
+        s.setValue(QStringLiteral("audio/eqPreset"), eqPreset);
     s.setValue(QStringLiteral("audio/crossfadeEnabled"), crossfadeEnabled);
     s.setValue(QStringLiteral("audio/crossfadeSeconds"), crossfadeSeconds);
     s.setValue(QStringLiteral("queue/shuffle"), shuffle);

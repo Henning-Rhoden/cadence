@@ -281,7 +281,7 @@ struct AudioEngine::Impl {
         } else if (lastPlaying) { // fade-out, keeps consuming for 10 ms
             got = ring.read(out, std::min(frames, kFadeFrames));
             for (std::size_t i = 0; i < got; ++i) {
-                const float g = 1.0F - static_cast<float>(i) / static_cast<float>(got);
+                const float g = (got > 1) ? 1.0F - static_cast<float>(i) / static_cast<float>(got - 1) : 0.0F;
                 out[i * 2] *= g;
                 out[i * 2 + 1] *= g;
             }
@@ -493,6 +493,8 @@ struct AudioEngine::Impl {
         segments.clear();
         current.reset();
         draining = false;
+        nextUid = 0;
+        nextPath.clear();
         resetCrossfade();
     }
     void handle(const CmdSeek& c) {
@@ -608,23 +610,25 @@ struct AudioEngine::Impl {
                         return true;
                     }
                     // Actual end of A: mix its remaining tail with the start of B.
-                    auto dec = Decoder::open(nextPath);
+                    const auto failedUid = std::exchange(nextUid, 0);
+                    const auto failedPath = std::exchange(nextPath, {});
+                    auto dec = Decoder::open(failedPath);
                     if (!dec) {
+                        logf(LogLevel::Error, "decode open error: {}", dec.error().detail);
+                        postError(dec.error().code, failedUid, dec.error().detail);
                         pending.assign(tail.begin() + static_cast<std::ptrdiff_t>(tailOff), tail.end());
                         tail.clear();
                         tailOff = 0;
                         tailEof = false;
                         trackFramesProduced += static_cast<std::int64_t>(avail);
                         current.reset();
-                        resetCrossfade();
                         draining = true; // queue ends after the tail, same as a failed advance
+                        resetCrossfade();
                         return true;
                     }
                     xfadeNext = std::move(*dec);
-                    xfadeNextUid = nextUid;
-                    xfadeNextPath = nextPath;
-                    nextUid = 0;
-                    nextPath.clear();
+                    xfadeNextUid = failedUid;
+                    xfadeNextPath = failedPath;
                     xfadeA.assign(tail.begin() + static_cast<std::ptrdiff_t>(tailOff), tail.end());
                     xfadeAOff = 0;
                     xfadeAEof = true; // all remaining frames of A are in xfadeA

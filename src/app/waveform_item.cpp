@@ -101,7 +101,10 @@ qreal WaveformItem::fractionAt(qreal x) const {
 
 void WaveformItem::hoverMoveEvent(QHoverEvent* e) {
     e->accept();
-    hover_ = fractionAt(e->position().x());
+    const qreal f = fractionAt(e->position().x());
+    if (qFuzzyCompare(f, hover_))
+        return;
+    hover_ = f;
     emit hoverFractionChanged();
     update();
 }
@@ -116,14 +119,20 @@ void WaveformItem::mousePressEvent(QMouseEvent* e) {
     // events and dragging the playhead would not work.
     e->accept();
     dragging_ = true;
-    emit seekRequested(fractionAt(e->position().x()));
+    hover_ = fractionAt(e->position().x());
+    emit hoverFractionChanged();
+    emit seekRequested(hover_);
+    update();
 }
 void WaveformItem::mouseMoveEvent(QMouseEvent* e) {
     e->accept();
-    hover_ = fractionAt(e->position().x());
-    emit hoverFractionChanged();
+    const qreal f = fractionAt(e->position().x());
+    if (!qFuzzyCompare(f, hover_)) {
+        hover_ = f;
+        emit hoverFractionChanged();
+    }
     if (dragging_)
-        emit seekRequested(hover_);
+        emit seekRequested(f);
     update();
 }
 void WaveformItem::mouseReleaseEvent(QMouseEvent* e) {

@@ -11,7 +11,9 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QStandardPaths>
+#include <QStringList>
 #include <QUrlQuery>
 #include <QVariantMap>
 
@@ -37,9 +39,10 @@ OnlineMetadata::~OnlineMetadata() {
 
 QString OnlineMetadata::escapeQueryTerm(const QString& value) {
     QString out;
-    out.reserve(value.size());
+    out.reserve(value.size() + 8);
     for (const QChar c : value) {
-        if (c == u'\\' || c == u'"')
+        // Lucene query syntax characters must be escaped inside a quoted phrase too.
+        if (QStringLiteral("+-!(){}[]^\"~*?:\\/").contains(c))
             out += u'\\';
         out += c;
     }
@@ -74,11 +77,12 @@ void OnlineMetadata::search(const QString& artist, const QString& album) {
     setLoading(true);
     QUrl url(QStringLiteral("https://musicbrainz.org/ws/2/release"));
     QUrlQuery q;
-    QString query;
+    QStringList terms;
     if (!album.trimmed().isEmpty())
-        query += QStringLiteral("release:\"%1\"").arg(escapeQueryTerm(album.trimmed()));
+        terms << QStringLiteral("release:\"%1\"").arg(escapeQueryTerm(album.trimmed()));
     if (!artist.trimmed().isEmpty())
-        query += QStringLiteral(" AND artist:\"%1\"").arg(escapeQueryTerm(artist.trimmed()));
+        terms << QStringLiteral("artist:\"%1\"").arg(escapeQueryTerm(artist.trimmed()));
+    const QString query = terms.join(QStringLiteral(" AND "));
     q.addQueryItem(QStringLiteral("query"), query);
     q.addQueryItem(QStringLiteral("fmt"), QStringLiteral("json"));
     q.addQueryItem(QStringLiteral("limit"), QStringLiteral("10"));
@@ -130,8 +134,12 @@ void OnlineMetadata::search(const QString& artist, const QString& album) {
 }
 
 void OnlineMetadata::downloadCover(const QString& releaseId) {
-    if (releaseId.isEmpty())
+    static const QRegularExpression kReleaseId(
+        QStringLiteral("^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$"));
+    if (!kReleaseId.match(releaseId).hasMatch()) {
+        emit failed(tr("Ungültige Release-ID"));
         return;
+    }
     if (auto* stale = coverReply_) {
         coverReply_ = nullptr;
         disconnect(stale, nullptr, this, nullptr);

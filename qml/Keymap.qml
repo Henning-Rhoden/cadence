@@ -67,12 +67,14 @@ QtObject {
     /// Current sequence for an action. Reading the `bindings` property here makes every
     /// `sequence: Keymap.sequence("…")` binding update when a shortcut changes.
     function sequence(action) {
-        const custom = bindings[action]
-        return (custom === undefined || custom === "") ? defaultSequence(action) : custom
+        if (Object.prototype.hasOwnProperty.call(bindings, action))
+            return bindings[action] || "" // "" disables an action whose default was taken
+        return defaultSequence(action)
     }
 
     function isCustom(action) {
-        return bindings[action] !== undefined && bindings[action] !== ""
+        return Object.prototype.hasOwnProperty.call(bindings, action)
+                && bindings[action] !== defaultSequence(action)
     }
 
     /// Assigns `sequence` to `action`. A sequence already used by another action is released
@@ -81,9 +83,13 @@ QtObject {
         if (!seq || action === "")
             return false
         const next = Object.assign({}, bindings)
-        for (const key in next)
-            if (next[key] === seq && key !== action)
-                delete next[key]
+        // Also disable a conflicting *default* shortcut; deleting only custom overrides
+        // left the default active and two actions ran on the same key.
+        for (let i = 0; i < actions.length; ++i) {
+            const id = actions[i].id
+            if (id !== action && sequence(id) === seq)
+                next[id] = ""
+        }
         next[action] = seq
         bindings = next
         persist()

@@ -85,6 +85,12 @@ const TrackRecord* PlaylistTracksModel::record(int row) const {
     return &items_[static_cast<std::size_t>(visible_[static_cast<std::size_t>(row)])];
 }
 
+int PlaylistTracksModel::sourceRow(int row) const {
+    if (row < 0 || row >= count())
+        return -1;
+    return visible_[static_cast<std::size_t>(row)];
+}
+
 void PlaylistTracksModel::setFilter(const QString& filter) {
     if (filter == filter_)
         return;
@@ -113,11 +119,17 @@ void PlaylistTracksModel::rebuildVisible() {
 }
 
 void PlaylistTracksModel::setRows(std::int64_t playlistId, std::vector<TrackRecord> rows) {
+    const bool playlistSwitched = !items_.empty() || playlistId != playlistId_;
+    const bool resetFilter = playlistSwitched && !filter_.isEmpty();
+    if (resetFilter)
+        filter_.clear();
     beginResetModel();
     playlistId_ = playlistId;
     items_ = std::move(rows);
     rebuildVisible();
     endResetModel();
+    if (resetFilter)
+        emit filterChanged();
     emit countChanged();
     emit playlistChanged();
 }
@@ -146,6 +158,7 @@ void PlaylistTracksModel::updateTagsForPath(const TrackRecord& rec) {
     rebuildVisible();
     endResetModel();
     emit countChanged();
+    emit playlistChanged();
 }
 
 void PlaylistTracksModel::clear() {

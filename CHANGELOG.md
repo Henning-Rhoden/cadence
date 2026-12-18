@@ -4,7 +4,58 @@
 
 Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuerst.
 
-## Unveröffentlicht
+## 0.9.3
+- **Stabilität & Datenintegrität**: Crossfade-Startfehler werden sauber verworfen, Decoder mit
+  mehr als 8 Kanälen und nach Seek-Fehlern funktionieren zuverlässig, Geräte-Callbacks nutzen
+  atomare Shared-Pointer. Die Bibliothek prüft bei Update/Delete die tatsächliche Zeilenzahl,
+  gruppiert Dubletten in C++ (exakt, case-insensitiv), filtert Ordnerpräfixe exakt und räumt
+  temporäre Tabellen auch bei Fehlern auf.
+- **Konfiguration & Zeitpunkte**: ReplayGain/R128-Tags werden robuster gelesen, Property-Fallbacks
+  und Cover-Stempel sind case-insensitiv, M3U erkennt URIs ohne Längenlimit und lehnt leere
+  Ziele sowie NUL ab; Smart-Playlist-Namen ersetzen kaputte Surrogate und lehnen NUL ab.
+- **Wiedergabe**: Ein Titel wird pro Start höchstens einmal als „gehört“ gezählt; Queue-Wechsel
+  schreiben vorher den aktuellen Titel gut. Ordner lassen sich als ganzer Unterbaum abspielen.
+  Bewertungen aktualisieren sich auch ohne DB-Änderung, und die Geräteauswahl bleibt über
+  Neustarts erhalten (mit Hinweis, wenn das Gerät fehlt).
+- **Bibliothek & Playlists**: Watcher verfolgt neue Unterordner rekursiv, Wurzeln werden als
+  Warteschlange entfernt, und Scans laufen danach weiter. Playlists behalten beim Abspielen
+  doppelte Pfade exakt bei; Filter werden beim Playlist-Wechsel zurückgesetzt, Update-Tags
+  aktualisieren Abdeckung und Dauer. Importe sind auf 8 MB begrenzt.
+- **Online & Integrationen**: MusicBrainz-Abfragen werden korrekt zusammengesetzt und Lucene-
+  Sonderzeichen escaped, Release-IDs validiert, Cover atomar geschrieben; Cover-Cache entfernt
+  Cache-Buster vor dem Prozent-Dekodieren. Podcast-Fehler und -Fortschritt, Radio-Favoriten
+  (max. 200), ListenBrainz-Nachsendung und MPRIS (`mpris:artUrl`, µs→ms, sauberes Abmelden)
+  sind korrigiert. Die Einzelinstanz nutzt eine Lock-Datei plus zuverlässiges Warten auf den
+  Ersterserver (Base64-Protokoll, korrekte URL/Pfad-Erkennung).
+- **Oberfläche & Accessibility**: Modale Dialoge deaktivieren globale Kürzel; die Einzelinstanz
+  stellt Fenster auch auf negativen Monitorpositionen wieder her. Tastaturbedienung für
+  Chips, Kontextmenüs, Sortierung, Play-Button, Slider und Navigation; fokussierbare
+  IconButtons sind korrekt deaktiviert. Formularfelder im Tag-Editor und Online-Dialog behalten
+  ihre Bindungen, Statusfarben unterscheiden Fehler von Fortschritt, leere Playlist-Auswahlen
+  zeigen Hinweise und die Radio-/Podcast-Chips passen ihre Breite an.
+- **Dokumentation & Version**: Version 0.9.3, aktualisierte README, Architekturdoku, Security-
+  Richtlinie, Changelog und About-Features.
+
+## 0.9.2
+- **Beenden beim Schließen**: Das Schließen des Fensters beendet den Prozess jetzt auch dann,
+  wenn das Tray-Symbol sichtbar ist. Qt 6 hält für die Tray-Registrierung einen
+  `QEventLoopLocker`, der das automatische Beenden nach dem letzten Fenster blockiert; ohne
+  „In den Tray schließen“ ruft `Main.qml` deshalb ausdrücklich `Qt.quit()` auf.
+- **Eigene Equalizer-Presets**: Die aktuelle Kurve lässt sich im EQ-Dialog unter einem Namen
+  sichern, wieder anwenden und löschen; die Liste steht in `QSettings` (`eq/customPresets`).
+  Eingebaute Presets bleiben unverändert und sind geschützt.
+- **Wellenform-Cache auf Datenträger**: `computeWaveform()` legt Peaks zusätzlich unter dem
+  Cache-Verzeichnis (`waveforms/*.wfp`) ab und liest sie nach einem Neustart wieder ein; die
+  Dateien werden atomar geschrieben und bei defektem Inhalt verworfen.
+- **Podcast-Fortschritt**: Jede Folge merkt sich Position und „gehört“-Status (URL-basiert,
+  max. 500 Einträge). Abspielen setzt an der letzten Stelle fort, 95 % Hören markiert als gehört;
+  die Podcast-Ansicht zeigt Fortschritt, „Weiter bei“ und einen Umschalter.
+- **Ordneransicht**: Vierte Bibliotheksansicht mit Unterordnern, Covern und Titeln des offenen
+  Ordners; „Ordner abspielen“ und die Warteschlange nehmen den ganzen Unterbaum auf.
+- **Dubletten-Suche**: Ein Dialog gruppiert Titel mit gleichem Namen und Künstler und entfernt
+  markierte Einträge aus der Bibliothek, ohne Dateien anzufassen.
+- **Tests**: Neue Fälle für Ordnerabfragen und -modell, Dubletten, Podcast-Dauer/Fortschritt,
+  eigene EQ-Presets und den Wellenform-Cache; jetzt 142.
 - **Crossfade mit Lookahead**: Die letzten Frames des laufenden Titels werden zurückgehalten, bis
   der Decoder tatsächlich EOF meldet. Die Überblendung richtet sich damit nach dem hörbaren
   Ende statt nach der Container-Dauer – auch bei fehlenden oder falschen Längenangaben gehen

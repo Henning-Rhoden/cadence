@@ -75,22 +75,42 @@ TagEditFields fieldsFromMap(const QVariantMap& fields, const QString& coverPath,
     takeInt("track", edit.track);
     takeInt("disc", edit.disc);
 
-    if (coverRemove) {
+    if (coverRemove)
         edit.coverAction = TagEditFields::CoverAction::Remove;
-    } else if (!coverPath.isEmpty()) {
-        const fs::path img(coverPath.toStdString());
-        std::error_code ec;
-        if (!fs::is_regular_file(img, ec))
-            return edit; // reported by the caller before the batch starts
-        std::ifstream in(img, std::ios::binary);
-        if (!in)
-            return edit;
-        edit.coverBytes.assign(std::istreambuf_iterator<char>(in), {});
-        const auto ext = img.extension().string();
-        edit.coverMime = (ext == ".png" || ext == ".PNG") ? "image/png" : "image/jpeg";
-        edit.coverAction = TagEditFields::CoverAction::Replace;
-    }
+    (void)coverPath; // loaded in the worker, never on the UI thread
     return edit;
+}
+
+constexpr std::uintmax_t kMaxCoverBytes = 16ull * 1024ull * 1024ull;
+
+std::string coverMimeFor(const fs::path& file, const std::vector<unsigned char>& bytes) {
+    const auto has = [&](std::initializer_list<unsigned char> sig, std::size_t at = 0) {
+        if (bytes.size() < at + sig.size())
+            return false;
+        std::size_t i = at;
+        for (const unsigned char b : sig)
+            if (bytes[i++] != b)
+                return false;
+        return true;
+    };
+    if (has({0x89, 'P', 'N', 'G'}))
+        return "image/png";
+    if (has({0xFF, 0xD8, 0xFF}))
+        return "image/jpeg";
+    if (has({'G', 'I', 'F', '8'}))
+        return "image/gif";
+    if (has({'R', 'I', 'F', 'F'}) && has({'W', 'E', 'B', 'P'}, 8))
+        return "image/webp";
+    if (has({'B', 'M'}))
+        return "image/bmp";
+    const auto ext = file.extension().string();
+    if (ext == ".png" || ext == ".PNG")
+        return "image/png";
+    if (ext == ".webp" || ext == ".WEBP" || ext == ".WebP")
+        return "image/webp";
+    if (ext == ".gif" || ext == ".GIF")
+        return "image/gif";
+    return "image/jpeg";
 }
 
 } // namespace
@@ -156,8 +176,35 @@ void TagEditor::saveFields(const QStringList& paths, const QVariantMap& fields, 
     }
     setBusy(true);
     const TagEditFields edit = fieldsFromMap(fields, coverPath, coverRemove);
-    saveWatcher_.setFuture(
-        QtConcurrent::run([paths, edit, this] { return saveFieldsSync(paths, edit, this); }));
+    saveWatcher_.setFuture(QtConcurrent::run([paths, edit, coverPath, coverRemove, this]() mutable {
+        TagEditFields work = edit;
+        if (!coverRemove && !coverPath.isEmpty()) {
+            const fs::path img(coverPath.toStdString());
+            std::error_code ec;
+            const auto size = fs::file_size(img, ec);
+            SaveResult failed;
+            if (ec || size == 0 || size > kMaxCoverBytes) {
+                failed.failed = static_cast<int>(paths.size());
+                failed.lastError = TagEditor::tr("Cover-Datei ist zu groß oder nicht lesbar");
+                return failed;
+            }
+            std::ifstream in(img, std::ios::binary);
+            if (!in) {
+                failed.failed = static_cast<int>(paths.size());
+                failed.lastError = TagEditor::tr("Cover-Datei nicht gefunden");
+                return failed;
+            }
+            work.coverBytes.assign(std::istreambuf_iterator<char>(in), {});
+            if (work.coverBytes.empty()) {
+                failed.failed = static_cast<int>(paths.size());
+                failed.lastError = TagEditor::tr("Cover-Datei ist leer oder nicht lesbar");
+                return failed;
+            }
+            work.coverMime = coverMimeFor(img, work.coverBytes);
+            work.coverAction = TagEditFields::CoverAction::Replace;
+        }
+        return saveFieldsSync(paths, work, this);
+    }));
 }
 
 void TagEditor::onLoadFinished() {
@@ -171,9 +218,8 @@ void TagEditor::onSaveFinished() {
     for (const auto& rec : result.records)
         emit recordWritten(rec);
     const bool ok = result.failed == 0;
-    const int written = static_cast<int>(result.records.size());
     setBusy(false);
-    emit saveFinished(ok, written, result.lastError);
+    emit saveFinished(ok, result.written, result.lastError);
 }
 
 QVariantMap TagEditor::loadFieldsSync(const QStringList& paths) {
@@ -229,8 +275,10 @@ TagEditor::SaveResult TagEditor::saveFieldsSync(const QStringList& paths, const 
             ++result.failed;
             result.lastError = tagErrorText(written.error().code, written.error().detail);
             logf(LogLevel::Warning, "tag write failed for {}: {}", path, result.lastError.toStdString());
-        } else if (auto rec = readTrackRecord(path)) {
-            result.records.push_back(std::move(*rec));
+        } else {
+            ++result.written;
+            if (auto rec = readTrackRecord(path))
+                result.records.push_back(std::move(*rec));
         }
         ++done;
         QMetaObject::invokeMethod(

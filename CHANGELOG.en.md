@@ -4,7 +4,55 @@
 
 All released versions of Cadence and their changes, newest first.
 
-## Unreleased
+## 0.9.3
+- **Stability & data integrity**: crossfade open failures are consumed cleanly, decoders handle
+  more than 8 channels and recover after seek errors, and device callbacks use atomic shared
+  pointers. The library checks the actual changed-row count on update/delete, groups duplicates
+  exactly and case-insensitively in C++, matches folder prefixes exactly and drops temporary
+  tables even on errors.
+- **Metadata & parsing**: ReplayGain/R128 tags are parsed more robustly, property fallbacks and
+  cover stamps are case-insensitive, M3U accepts URIs without a length limit and rejects empty
+  targets and NUL; smart-playlist names replace broken surrogates and reject NUL.
+- **Playback**: a track is counted as played at most once per start; queue switches finalize the
+  current track first. Folders play as a whole subtree. Ratings refresh even without a DB change,
+  and the output device selection survives restarts (with a notice when the device is missing).
+- **Library & playlists**: the watcher tracks new subfolders recursively, root removals are
+  queued, and scans continue afterwards. Playlists keep the exact duplicate entry when playing;
+  filters reset on playlist switches and tag updates refresh cover and duration. Imports are
+  limited to 8 MB.
+- **Online & integrations**: MusicBrainz queries are assembled correctly with Lucene escaping,
+  release IDs validated and covers written atomically; the cover cache strips the cache-buster
+  before percent-decoding. Podcast failures/progress, radio favourites (max. 200), ListenBrainz
+  pending retries and MPRIS (`mpris:artUrl`, µs→ms, clean unregistration) are fixed. Single
+  instance uses a lock file and waits reliably for the primary server (Base64 protocol, proper
+  URL/path detection).
+- **UI & accessibility**: modal dialogs disable global shortcuts; the window also restores on
+  negative monitor coordinates. Keyboard support for chips, context menus, sorting, the play
+  button, sliders and navigation; focusable icon buttons are disabled correctly. Tag-editor and
+  online-dialog fields keep their bindings, status colours separate errors from progress, empty
+  playlist selections show hints, and radio/podcast chips fit their text.
+- **Documentation & version**: version 0.9.3, updated README, architecture docs, security policy,
+  changelog and About features.
+
+## 0.9.2
+- **Quit on close**: closing the window now ends the process even when the tray icon is visible.
+  Qt 6 holds a `QEventLoopLocker` for the tray registration that blocks the automatic quit after
+  the last window; without “close to tray”, `Main.qml` therefore calls `Qt.quit()` explicitly.
+- **Custom equalizer presets**: the current curve can be saved under a name in the EQ dialog,
+  applied again and deleted; the list lives in `QSettings` (`eq/customPresets`). Built-in presets
+  stay unchanged and protected.
+- **Waveform cache on disk**: `computeWaveform()` also stores peaks in the cache directory
+  (`waveforms/*.wfp`) and reads them back after a restart; files are written atomically and
+  discarded when damaged.
+- **Podcast progress**: every episode remembers its position and “heard” state (keyed by URL,
+  max. 500 entries). Playing resumes where the listener stopped; hearing 95 % marks it done; the
+  podcast view shows progress, “Resume at” and a toggle.
+- **Folder view**: fourth library view with subfolders, covers and the tracks of the open folder;
+  “Play folder” and the queue take the whole subtree.
+- **Duplicate finder**: a dialog groups tracks with the same title and artist and removes selected
+  entries from the library without touching any files.
+- **Tests**: new cases for folder queries and model, duplicates, podcast duration/progress, custom
+  EQ presets and the waveform cache; now 142.
 - **Crossfade lookahead**: the last frames of the current track are held back until its decoder
   really reports EOF. The fade is anchored to the audible end instead of the container duration,
   so no tail frames are lost with missing or wrong length headers.

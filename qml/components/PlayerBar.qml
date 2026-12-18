@@ -153,6 +153,16 @@ Rectangle {
                     id: wave
                     Accessible.role: Accessible.Slider
                     Accessible.name: qsTr("Wellenform, klicken oder ziehen zum Spulen")
+                    Accessible.onIncreaseAction: if (Player.hasTrack) Player.seekFraction(Math.min(1, Player.progress + 0.05))
+                    Accessible.onDecreaseAction: if (Player.hasTrack) Player.seekFraction(Math.max(0, Player.progress - 0.05))
+                    activeFocusOnTab: Player.hasTrack
+                    Keys.onLeftPressed: (e) => { if (Player.hasTrack) Player.seekMs(Player.positionMs - 5000); e.accepted = true }
+                    Keys.onRightPressed: (e) => { if (Player.hasTrack) Player.seekMs(Player.positionMs + 5000); e.accepted = true }
+                    Keys.onPressed: (e) => {
+                        if (!Player.hasTrack) return
+                        if (e.key === Qt.Key_Home) { Player.seekMs(0); e.accepted = true }
+                        else if (e.key === Qt.Key_End) { Player.seekFraction(1); e.accepted = true }
+                    }
                     Layout.fillWidth: true
                     Layout.preferredHeight: 28
                     source: Player.path
@@ -170,6 +180,16 @@ Rectangle {
                     }
                     onReadyChanged: { if (ready) revealAnim.restart(); else reveal = 0 }
 
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: -2
+                        radius: 4
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Theme.accent
+                        visible: wave.activeFocus
+                        z: 4
+                    }
                     Rectangle {
                         id: waveTip
                         visible: wave.hoverFraction >= 0 && Player.hasTrack

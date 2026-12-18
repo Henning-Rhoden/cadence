@@ -4,6 +4,7 @@
 
 #include <sqlite3.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -43,6 +44,83 @@ SmartCondition smartCond(const char* field, const char* op, const char* value) {
     return c;
 }
 } // namespace
+
+TEST_CASE("LibraryDb folder view lists subfolders and tracks") {
+    resetDb();
+    auto db = LibraryDb::open(kFile);
+    REQUIRE(db.has_value());
+    auto add = [&](const char* path, const char* title) {
+        TrackRecord t;
+        t.path = path;
+        t.title = title;
+        t.artist = "A";
+        t.durationMs = 1000;
+        REQUIRE(db->upsert(t, 1, "/m") > 0);
+    };
+    add("/m/a.flac", "Top A");
+    add("/m/sub/b.flac", "Sub B");
+    add("/m/sub/deep/c.flac", "Deep C");
+    add("/m/sub/other.flac", "Sub A2");
+    add("/m/sub2/d.flac", "Sub2 D");
+    add("/other/e.flac", "Other E");
+
+    const auto folders = db->subfolders("/m");
+    REQUIRE(folders.size() == 2);
+    REQUIRE(folders[0].path == "/m/sub");
+    REQUIRE(folders[0].trackCount == 3);
+    REQUIRE(folders[0].coverPath == "/m/sub/b.flac");
+    REQUIRE(folders[1].path == "/m/sub2");
+    REQUIRE(folders[1].trackCount == 1);
+
+    const auto info = db->folderInfo("/m");
+    REQUIRE(info.trackCount == 5);
+    REQUIRE_FALSE(info.coverPath.empty());
+
+    const auto direct = db->folderTracks("/m");
+    REQUIRE(direct.size() == 1);
+    REQUIRE(direct[0].path == "/m/a.flac");
+    REQUIRE(db->countFolderTracks("/m") == 1);
+
+    const auto all = db->folderTracks("/m", {}, TrackSort::Title, false, true);
+    REQUIRE(all.size() == 5);
+    REQUIRE(db->countFolderTracks("/m", {}, true) == 5);
+
+    const auto filtered = db->folderTracks("/m", "Deep", TrackSort::Title, false, true);
+    REQUIRE(filtered.size() == 1);
+    REQUIRE(filtered[0].title == "Deep C");
+
+    // Wildcard characters in the query and in folder names are matched literally.
+    REQUIRE(db->folderTracks("/m", "%", TrackSort::Title, false, true).empty());
+    REQUIRE(db->subfolders("/m/sub").size() == 1);
+    REQUIRE(db->subfolders("/m/sub")[0].path == "/m/sub/deep");
+    REQUIRE(db->folderTracks("/m/sub/deep").size() == 1);
+}
+
+TEST_CASE("LibraryDb duplicateTracks groups same title and artist case-insensitively") {
+    resetDb();
+    auto db = LibraryDb::open(kFile);
+    REQUIRE(db.has_value());
+    auto add = [&](const char* path, const char* title, const char* artist) {
+        TrackRecord t;
+        t.path = path;
+        t.title = title;
+        t.artist = artist;
+        t.durationMs = 1000;
+        REQUIRE(db->upsert(t, 1, "/m") > 0);
+    };
+    add("/m/1.flac", "Song", "Band");
+    add("/m/2.mp3", " song ", "BAND");
+    add("/m/3.flac", "Other", "Band");
+    add("/m/4.flac", "Song", "Other Band");
+    add("/m/5.flac", "", "");
+    add("/m/6.flac", "", "");
+    const auto groups = db->duplicateTracks();
+    REQUIRE(groups.size() == 1);
+    REQUIRE(groups[0].size() == 2);
+    const std::vector<std::string> paths{groups[0][0].path, groups[0][1].path};
+    REQUIRE(std::ranges::find(paths, "/m/1.flac") != paths.end());
+    REQUIRE(std::ranges::find(paths, "/m/2.mp3") != paths.end());
+}
 
 TEST_CASE("LibraryDb upsert / FTS search / paging") {
     resetDb();

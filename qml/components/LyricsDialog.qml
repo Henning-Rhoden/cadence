@@ -29,7 +29,11 @@ Popup {
         lineList.positionViewAtIndex(root.activeLine, ListView.Center)
     }
 
-    onOpened: lineList.positionViewAtIndex(Math.max(0, activeLine), ListView.Contain)
+    onOpened: {
+        UiState.modalCount += 1
+        lineList.positionViewAtIndex(Math.max(0, activeLine), ListView.Contain)
+    }
+    onClosed: UiState.modalCount = Math.max(0, UiState.modalCount - 1)
     onActiveLineChanged: scrollToActive()
 
     background: Rectangle {

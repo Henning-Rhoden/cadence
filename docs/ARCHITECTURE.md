@@ -24,7 +24,7 @@
   `tr()` (siehe `PlayerController::describeEngineError`). Alles landet zusätzlich im Log
   (`src/core/logging.cpp`).
 * **Audio-Callback** berührt nur `FrameRing`, Atomics (Volume, Mute, ReplayGain-Linear, State, Peak-Level, Flush) und den Equalizer (Biquad-Bank).
-* **Equalizer**: 10-Band Graphic EQ (31…16 kHz) + Preamp. Korrekter Triple-Buffer (ein Writer, ein Reader): der UI-Thread beschreibt nur seinen privaten Back-Slot und tauscht ihn per `exchange` gegen den Middle-Slot; der Callback liest ausschließlich seinen privaten Front-Slot und übernimmt beim Blockanfang eine neue Bank. Der Filterzustand (`z1/z2`) liegt audio-privat und nicht in den Bänken, damit der Writer keinen Speicher überschreibt, den der Callback noch liest (dieses Rennen hat TSan gefunden und der Test `Equalizer processes safely …` deckt es ab). Kein Lock im RT-Pfad, keine Warteschleife im UI-Thread. Presets: Flat, Pop, Bass/Treble Boost, Vocal, Rock, Electronic, Classical, Soft, Loudness, Acoustic, Metal, Jazz. Die Kurven sind bewusst deutlich (mehrere dB, Preamp gibt den Headroom zurück) – flache Kurven wirkten im Test wie „nichts passiert“. `test_equalizer.cpp` prüft mit rosa Rauschen, dass jedes Preset den Klang messbar ändert und kein zweites Preset dasselbe Audio liefert.
+* **Equalizer**: 10-Band Graphic EQ (31…16 kHz) + Preamp. Korrekter Triple-Buffer (ein Writer, ein Reader): der UI-Thread beschreibt nur seinen privaten Back-Slot und tauscht ihn per `exchange` gegen den Middle-Slot; der Callback liest ausschließlich seinen privaten Front-Slot und übernimmt beim Blockanfang eine neue Bank. Der Filterzustand (`z1/z2`) liegt audio-privat und nicht in den Bänken, damit der Writer keinen Speicher überschreibt, den der Callback noch liest (dieses Rennen hat TSan gefunden und der Test `Equalizer processes safely …` deckt es ab). Kein Lock im RT-Pfad, keine Warteschleife im UI-Thread. Presets: Flat, Pop, Bass/Treble Boost, Vocal, Rock, Electronic, Classical, Soft, Loudness, Acoustic, Metal, Jazz. Die Kurven sind bewusst deutlich (mehrere dB, Preamp gibt den Headroom zurück) – flache Kurven wirkten im Test wie „nichts passiert“. `test_equalizer.cpp` prüft mit rosa Rauschen, dass jedes Preset den Klang messbar ändert und kein zweites Preset dasselbe Audio liefert. Eigene Presets gehören zur App-Schicht: `PlayerController` speichert Name, Preamp und zehn Bänder als JSON unter `eq/customPresets` in `QSettings` (max. 30, Namen eingebauter Presets sind belegt) und wendet sie über `AudioEngine::setEqGains` an, ohne den Kern zu erweitern.
 * **Crossfade**: Optional (default off), equal-power sin/cos, 0,5–6 s. Der Mixer selbst ist eine
   freie, RT-sichere Funktion in `src/core/crossfade.*` (ohne Engine-Zustand, unit-getestet). Ring ≈ 11 s Look-ahead. Decode-Thread hält die letzten `xfWant` Frames von A zurück, bis der Decoder tatsächlich EOF meldet, und mischt erst dann die letzten Frames von A mit den ersten von B – so stimmt die Überblendung auch bei falscher oder fehlender Container-Dauer, und es gehen keine Samples verloren. Nicht gemischte Restframes beider Seiten bleiben in Carry-Puffern erhalten. Beim Übergang wird die Segmentposition um die noch nicht geschriebenen Pufferframes
 korrigiert, damit die Anzeige nach der Überblendung stimmt. Callback bleibt allokationsfrei.
@@ -82,8 +82,10 @@ ein eingebettetes Bild, sucht Cadence im selben Ordner nach `cover.jpg`/`folder.
 (Groß/Kleinschreibung egal). Der `CoverProvider` prüft die Bildgröße vor dem Dekodieren (max. 40 MP),
 skaliert auf 768 px und hält bis zu 64 MB dekodierter Bilder im Cache; der Key enthält die
 Änderungszeit der Datei und des Ordner-Covers. `computeWaveform`
-cacht seine Peak-Serie pro Datei und Änderungszeit, damit PlayerBar und Wiedergabeseite dieselbe
-Datei nicht doppelt dekodieren.
+cacht seine Peak-Serie pro Datei und Änderungszeit im Speicher, damit PlayerBar und Wiedergabeseite dieselbe
+Datei nicht doppelt dekodieren. Zusätzlich legt der Qt-freie Kern jede Serie atomar als `waveforms/<hash>.wfp`
+(Header + `float`-Peaks) in `setWaveformCacheDir()` ab – `main.cpp` setzt das Nutzer-Cache-Verzeichnis –
+und liest sie nach einem Neustart wieder ein; defekte oder fremde Dateien werden verworfen.
 
 ## Datenbank
 
@@ -147,6 +149,10 @@ smart_playlists(id, name, rules_json, match_all, limit_count, sort_field, sort_d
 * `LibraryDb::search()` sortiert über eine feste Whitelist (`TrackSort`: Titel, Künstler, Album,
   Dauer, Hinzugefügt, Rating, PlayCount, Year) plus Richtung; die Sortierklausel wird nie aus
   Nutzereingaben gebaut. `LibraryModel` bietet alle acht Schlüssel in der UI und speichert sie per `QSettings`.
+*   Die Ordneransicht nutzt `subfolders()` (direkte Unterordner mit rekursiver Titelzahl und Cover-Track),
+  `folderTracks()` (direkt bzw. rekursiv per `LIKE`-Präfix mit exakter Präfixprüfung, weil SQLite `LIKE`
+  Groß-/Kleinschreibung ignoriert) und `folderInfo()` für die Wurzelkarten. `duplicateTracks()` liefert
+  Gruppen mit gleichem, getrimmtem Titel und Künstler (case-insensitiv); leere Titel bleiben außen vor.
 * Playlist-Positionen werden bei Insert/Move/Remove kontiguierlich und 0-basiert neu geschrieben;
   Move/Remove laden die Liste und ersetzen die Zeilen in einer Transaktion. So bleiben auch
   ältere, 1-basierte Bestände konsistent. Item-Metadaten sind Snapshots (Pfad, Titel, Artist,
@@ -231,7 +237,13 @@ bekommt eine Meldung. So kann ein fehlerhafter oder bösartiger Server den Speic
 * `PodcastController`: iTunes-Suche, Abos als RSS-URLs in `podcasts/subscriptions`, Laden und
   Parsen des Feeds (RSS 2.0 und Atom) inklusive Episodentitel, Dauer und Enclosure-URL. Der
   Parser versteht verschachteltes HTML und numerische Entities; `stripTags()` beachtet dabei
-  Anführungszeichen in Attributen; Feed-URLs sind auf `http` und `https` begrenzt.
+  Anführungszeichen in Attributen; Feed-URLs sind auf `http` und `https` begrenzt. Die Dauer
+  (`HH:MM:SS`, `MM:SS` oder Sekunden) wird nach `durationMs` umgerechnet. Fortschritt und
+  „gehört“-Status jeder Folge liegen URL-basiert unter `podcasts/progress` in `QSettings` (max. 500,
+  die ältesten fallen heraus); `recordProgress()` speichert die Position gedrosselt (Änderungen ab
+  1 s) und markiert ab 95 % als gehört. `PlayerController::loadIndex()` setzt Streams an der
+  gespeicherten Position fort, `tick()` meldet die Position alle 5 s und beim Titelwechsel, Pause
+  und Stop.
 * `Scrobbler`: ListenBrainz `playing-now` und `single`-Import mit `duration_ms` in
   `additional_info`; der Token liegt im System-Schlüsselbund (QtKeychain, Service „Cadence“),
   ein alter `scrobble/token`-Wert in `QSettings` wird migriert, und ohne Schlüsselbund-Dienst
@@ -266,7 +278,9 @@ schaltet das Feature ab.
 werden in `appearance/theme` bzw. `appearance/scale` gespeichert und von `CADENCE_THEME` /
 `CADENCE_UI_SCALE` für Tests überschrieben. `Main.qml` stellt Fenstergröße, Position und letzte
 Seite aus `QSettings` wieder her und versteckt das Fenster beim Schließen nur, wenn
-`closeToTray` **und** `trayAvailable` gelten. Der Sleep-Timer ist eine eigene Klasse
+`closeToTray` **und** `trayAvailable` gelten. Sonst beendet es die App ausdrücklich per `Qt.quit()`:
+Die Tray-Registrierung hält in Qt 6 einen `QEventLoopLocker`, der das automatische Beenden nach dem
+letzten Fenster sonst ignoriert. Der Sleep-Timer ist eine eigene Klasse
 (`SleepTimer`) und stoppt die Engine über ihr `expired`-Signal; `DeviceManager` kapselt die
 Geräteauswahl und den Hotplug-Abgleich im Sekundentakt. Die Queue-/Positionssicherung wird bei
 Änderungen und periodisch während der Wiedergabe angestoßen (Debounce), damit ein harter
@@ -276,8 +290,13 @@ Abbruch höchstens wenige Sekunden kostet.
 
 `LibraryView` hält `drilldown`-Zustand und -Titel aus dem Modell, zeigt im geöffneten Album die
 Trackliste mit Disc-/Track-Reihenfolge und bietet Play/Shuffle/Enqueue. Der Zurück-Chip ruft
-`closeDrilldown()`. Root-Chips setzen `rootFilter` (Filter) und haben ein separates × zum
-Entfernen. Die Mehrfachauswahl lebt in der View, nicht im Modell: Checkbox-Modus, „Alle“, Batch-
+`closeDrilldown()`. Root-Chips setzen `rootFilter` (Filter) und haben ein separates × zum Entfernen. Die vierte Ansicht
+„Ordner“ browst über `folderPath` durch die Bibliothekswurzeln und Unterordner; `LibraryFolderRow`
+zeigt Ordnerkarten mit Cover, Titelzahl und Abspielen-Knopf, `openFolderRow()` öffnet die per
+Tastatur gewählte Karte. `allMatching()` nimmt in dieser Ansicht den ganzen Unterbaum, damit
+„Ordner abspielen“ und „Einreihen“ rekursiv wirken. Der Knopf „Dubletten“ öffnet `DuplicateDialog`:
+`Player.findDuplicates()` liefert Gruppen (Titel, Künstler, Album, Dauer, Format, Bitrate, Dateigröße),
+`Player.removeLibraryPaths()` löscht nur die markierten Datenbankzeilen. Die Mehrfachauswahl lebt in der View, nicht im Modell: Checkbox-Modus, „Alle“, Batch-
 Tags über `TagEditDialog`, Batch-Rating über `Player.setPathsRating`, Queue/Playlist über
 `enqueuePaths` bzw. den Picker.
 
@@ -440,7 +459,9 @@ erwarteten Band, Bass vor Höhen, Auslaufen in Stille) und das Veröffentlichen 
 (`LIMIT/OFFSET`, Wildcard-Escaping), der `removeMissing`-Sweep mit Keep-Liste und ein
 Crossfade-Fall, in dem `setNext` einen laufenden Übergang nicht neu startet. Dazu kommen der
 exakte Album-/Künstler-Drilldown samt Disc-/Track-Reihenfolge, die Albuminterpret-/Kommentar-
-Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 135 Testfälle. Neu sind Tests für den `LibraryWatcher` (verschachtelte Ordner,
+Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 144 Testfälle. Dazu kommen Tests für die Ordnerabfragen und die Ordneransicht des Modells,
+die Dubletten-Gruppierung, Podcast-Dauerformate und Fortschritt/Gehört-Status, eigene EQ-Presets
+(inklusive Neustart-Persistenz) und den Wellenform-Cache auf Datenträger. Neu sind Tests für den `LibraryWatcher` (verschachtelte Ordner,
 Symlink-Schleifen) und den Crossfade-Übergang vor dem Titelende. Neu in 0.9.1 sind Tests für die
 Größengrenze von `readBounded`, die
 Scrobbler-Warteschlange (`imported`-Payload, Kappung) und die Smart-Playlist-Regeln (eine
@@ -478,6 +499,21 @@ Hooks `CADENCE_START_PAGE`, `CADENCE_LIBRARY_VIEW`, `CADENCE_OPEN_PLAYLIST` und
 `CADENCE_SCAN_ROOT`, `CADENCE_THEME` und `CADENCE_UI_SCALE` sind immer verfügbar.
 
 
+## Stabilität und Einzelinstanz (0.9.3)
+
+Die Einzelinstanz wird über eine `QLockFile` im Runtime-Verzeichnis entschieden, bevor ein
+Prozess den lokalen Socket prüft oder öffnet. Ein Zweitstart wartet bis zu drei Sekunden auf
+den Ersterserver und sendet Argumente base64-kodiert zeilenweise, damit Zeilenumbrüche und
+Sonderzeichen erhalten bleiben. Dateipfade werden vor der URL-Erkennung gegen das Dateisystem
+geprüft, sodass Pfade mit `://` nicht fälschlich als URL gelten.
+
+Die QML-Schicht blendet globale Tastenkürzel aus, solange ein modaler Dialog geöffnet ist
+(`UiState.modalCount`), und speichert Fensterpositionen auch für Monitore mit negativen
+Koordinaten, solange ein Teil des Fensters sichtbar bleibt. Formulare im Tag-Editor halten
+ihren Zustand in Eigenschaften statt in TextField-Bindungen, Cover werden im Worker gelesen
+(16-MB-Limit, MIME aus Signatur) und Radio-/Podcast-Favoriten hängen von einer Revisionszahl ab,
+damit sich Schaltflächen nach Änderungen sicher aktualisieren.
+
 ## Smart Playlists
 
 Regelbaum (`SmartGroup` / `SmartCondition`) wird als JSON in `smart_playlists.rules_json` gespeichert
@@ -498,7 +534,7 @@ setzt ein Atomic-Flag die Filterzustände (`z1/z2`) beim nächsten Audioblock zu
 Signalpfadwechsel kein Knacken erzeugt. Die Pegelanzeige in `AudioEngine` wird nach dem Clamping
 gemessen, zeigt also das tatsächlich hörbare Signal.
 
-## Bekannte Grenzen (Stand 0.9.1)
+## Bekannte Grenzen (Stand 0.9.3)
 
 - `PlayerController` bleibt eine breite QML-Fassade (nach Themen in `player_*.cpp` geteilt); die
   vielen `Q_INVOKABLE`-Methoden sind Teil der QML-API.

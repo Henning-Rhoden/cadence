@@ -5,6 +5,9 @@
 #include "session_state.hpp"
 
 #include <QDateTime>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSettings>
 
 #include <algorithm>
@@ -84,6 +87,18 @@ void PlayerController::loadSettings() {
     engine_.setReplayGainPreamp(static_cast<float>(rgPreamp_));
     engine_.setEqEnabled(eqEnabled_);
     engine_.setCrossfadeMs(crossfadeEnabled_ ? static_cast<int>(crossfadeSeconds_ * 1000.0) : 0);
+    loadCustomEqPresets();
+    eqPreset_ = s.eqPreset.trimmed();
+    if (!eqPreset_.isEmpty()) {
+        bool valid = false;
+        for (const auto& name : AudioEngine::eqPresetNames())
+            if (QString::fromStdString(name).compare(eqPreset_, Qt::CaseInsensitive) == 0) {
+                valid = true;
+                break;
+            }
+        if (!valid && !isCustomEqPreset(eqPreset_))
+            eqPreset_.clear();
+    }
     std::array<float, 11> gains{};
     gains[0] = static_cast<float>(eqPreamp_);
     for (int i = 0; i < 10; ++i)
@@ -101,6 +116,7 @@ void PlayerController::saveSettings() const {
     s.eqPreamp = eqPreamp_;
     for (int i = 0; i < 10; ++i)
         s.eqBands[static_cast<std::size_t>(i)] = static_cast<qreal>(eqBands_[static_cast<std::size_t>(i)]);
+    s.eqPreset = eqPreset_;
     s.crossfadeEnabled = crossfadeEnabled_;
     s.crossfadeSeconds = crossfadeSeconds_;
     s.shuffle = shuffle_;
@@ -235,7 +251,100 @@ QStringList PlayerController::eqPresets() const {
     QStringList out;
     for (const auto& n : AudioEngine::eqPresetNames())
         out << QString::fromStdString(n);
+    for (const auto& preset : customEqPresets_)
+        out << preset.name;
     return out;
+}
+
+void PlayerController::loadCustomEqPresets() {
+    customEqPresets_.clear();
+    QSettings s;
+    const auto doc = QJsonDocument::fromJson(s.value(QStringLiteral("eq/customPresets")).toByteArray());
+    for (const auto& value : doc.array()) {
+        if (customEqPresets_.size() >= 30)
+            break;
+        const auto o = value.toObject();
+        CustomEqPreset preset;
+        preset.name = o.value(QStringLiteral("name")).toString().trimmed();
+        if (preset.name.isEmpty() || preset.name.size() > 40)
+            continue;
+        const bool builtinConflict = std::ranges::any_of(AudioEngine::eqPresetNames(), [&](const auto& n) {
+            return QString::fromStdString(n).compare(preset.name, Qt::CaseInsensitive) == 0;
+        });
+        const bool duplicate = std::ranges::any_of(customEqPresets_, [&](const CustomEqPreset& existing) {
+            return existing.name.compare(preset.name, Qt::CaseInsensitive) == 0;
+        });
+        if (builtinConflict || duplicate)
+            continue;
+        preset.preamp = std::clamp(o.value(QStringLiteral("preamp")).toDouble(), -12.0, 12.0);
+        const auto bands = o.value(QStringLiteral("bands")).toArray();
+        for (int i = 0; i < 10; ++i)
+            preset.bands[static_cast<std::size_t>(i)] =
+                std::clamp(i < bands.size() ? bands.at(i).toDouble() : 0.0, -12.0, 12.0);
+        customEqPresets_.push_back(preset);
+    }
+}
+
+void PlayerController::saveCustomEqPresets() const {
+    QJsonArray arr;
+    for (const auto& preset : customEqPresets_) {
+        QJsonObject o;
+        o.insert(QStringLiteral("name"), preset.name);
+        o.insert(QStringLiteral("preamp"), preset.preamp);
+        QJsonArray bands;
+        for (const qreal db : preset.bands)
+            bands.append(db);
+        o.insert(QStringLiteral("bands"), bands);
+        arr.append(o);
+    }
+    QSettings().setValue(QStringLiteral("eq/customPresets"),
+                         QJsonDocument(arr).toJson(QJsonDocument::Compact));
+}
+
+bool PlayerController::isCustomEqPreset(const QString& name) const {
+    return std::ranges::any_of(customEqPresets_, [&name](const CustomEqPreset& preset) {
+        return preset.name.compare(name, Qt::CaseInsensitive) == 0;
+    });
+}
+
+bool PlayerController::saveEqPreset(const QString& rawName) {
+    const QString name = rawName.trimmed();
+    if (name.isEmpty() || name.size() > 40)
+        return false;
+    for (const auto& builtin : AudioEngine::eqPresetNames())
+        if (QString::fromStdString(builtin).compare(name, Qt::CaseInsensitive) == 0)
+            return false;
+    auto it = std::ranges::find_if(customEqPresets_, [&name](const CustomEqPreset& preset) {
+        return preset.name.compare(name, Qt::CaseInsensitive) == 0;
+    });
+    if (it == customEqPresets_.end()) {
+        if (customEqPresets_.size() >= 30)
+            return false;
+        customEqPresets_.push_back(CustomEqPreset{});
+        it = std::prev(customEqPresets_.end());
+    }
+    it->name = name;
+    it->preamp = eqPreamp_;
+    for (int i = 0; i < 10; ++i)
+        it->bands[static_cast<std::size_t>(i)] = static_cast<qreal>(eqBands_[static_cast<std::size_t>(i)]);
+    saveCustomEqPresets();
+    eqPreset_ = name;
+    emit eqChanged();
+    return true;
+}
+
+void PlayerController::deleteEqPreset(const QString& name) {
+    const auto it = std::ranges::find_if(customEqPresets_, [&name](const CustomEqPreset& preset) {
+        return preset.name.compare(name, Qt::CaseInsensitive) == 0;
+    });
+    if (it == customEqPresets_.end())
+        return;
+    const bool wasActive = eqPreset_.compare(name, Qt::CaseInsensitive) == 0;
+    customEqPresets_.erase(it);
+    saveCustomEqPresets();
+    if (wasActive)
+        eqPreset_.clear();
+    emit eqChanged();
 }
 
 qreal PlayerController::eqBand(int band) const {
@@ -256,8 +365,19 @@ void PlayerController::setEqBand(int band, qreal db) {
 }
 
 void PlayerController::applyEqPreset(const QString& name) {
-    if (!engine_.applyEqPreset(name.toStdString()))
-        return;
+    if (!engine_.applyEqPreset(name.toStdString())) {
+        const auto it = std::ranges::find_if(customEqPresets_, [&name](const CustomEqPreset& preset) {
+            return preset.name.compare(name, Qt::CaseInsensitive) == 0;
+        });
+        if (it == customEqPresets_.end())
+            return;
+        std::array<float, 11> gains{};
+        gains[0] = static_cast<float>(it->preamp);
+        for (int i = 0; i < 10; ++i)
+            gains[static_cast<std::size_t>(i + 1)] =
+                static_cast<float>(it->bands[static_cast<std::size_t>(i)]);
+        engine_.setEqGains(gains);
+    }
     const auto g = engine_.eqGains();
     eqPreamp_ = static_cast<qreal>(g[0]);
     for (int i = 0; i < 10; ++i)
@@ -267,6 +387,13 @@ void PlayerController::applyEqPreset(const QString& name) {
         engine_.setEqEnabled(true);
     }
     eqPreset_ = name;
+    if (const auto custom = std::ranges::find_if(customEqPresets_,
+                                                 [&name](const CustomEqPreset& preset) {
+                                                     return preset.name.compare(name, Qt::CaseInsensitive) ==
+                                                            0;
+                                                 });
+        custom != customEqPresets_.end())
+        eqPreset_ = custom->name;
     emit eqChanged();
     scheduleStateSave();
 }

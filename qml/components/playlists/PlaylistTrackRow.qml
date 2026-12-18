@@ -61,7 +61,7 @@ Rectangle {
             Layout.preferredWidth: 16
             Layout.preferredHeight: 26
             visible: !tRow.filterActive
-            opacity: tHover.hovered || dragTrack.pressed ? 1 : 0
+            opacity: tHover.hovered || tRow.keyboardCurrent || dragTrack.pressed ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.durFast } }
             Icon { anchors.centerIn: parent; name: "grip"; size: 12; color: Theme.textTertiary }
             MouseArea {
@@ -171,7 +171,7 @@ Rectangle {
             icon: "prev"
             iconSize: 12
             buttonSize: 26
-            opacity: tHover.hovered ? 1 : 0
+            opacity: tHover.hovered || tRow.keyboardCurrent ? 1 : 0
             enabled: tRow.index > 0
             tooltip: qsTr("Nach oben")
             onClicked: Player.movePlaylistItem(Player.currentPlaylistId, tRow.index, tRow.index - 1)
@@ -181,7 +181,7 @@ Rectangle {
             icon: "next"
             iconSize: 12
             buttonSize: 26
-            opacity: tHover.hovered ? 1 : 0
+            opacity: tHover.hovered || tRow.keyboardCurrent ? 1 : 0
             enabled: tRow.ownerList !== null && tRow.index < tRow.ownerList.count - 1
             tooltip: qsTr("Nach unten")
             onClicked: Player.movePlaylistItem(Player.currentPlaylistId, tRow.index, tRow.index + 1)
@@ -191,7 +191,7 @@ Rectangle {
             icon: "close"
             iconSize: 12
             buttonSize: 26
-            opacity: tHover.hovered ? 1 : 0
+            opacity: tHover.hovered || tRow.keyboardCurrent ? 1 : 0
             tooltip: qsTr("Entfernen")
             onClicked: Player.removePlaylistItem(Player.currentPlaylistId, tRow.index)
         }
@@ -199,7 +199,11 @@ Rectangle {
     Accessible.role: Accessible.ListItem
     Accessible.name: tRow.title
     Accessible.description: tRow.subtitle
-    Accessible.onPressAction: Player.playPlaylistPath(Player.currentPlaylistId, tRow.path)
+    Accessible.onPressAction: {
+        const src = Player.playlistTracks.sourceRow(tRow.index)
+        if (src >= 0)
+            Player.playPlaylistRow(Player.currentPlaylistId, src)
+    }
     HoverHandler { id: tHover; cursorShape: Qt.PointingHandCursor }
     TapHandler {
         acceptedButtons: Qt.RightButton
@@ -220,6 +224,10 @@ Rectangle {
             tRow.ownerList.forceActiveFocus()
             tRow.ownerList.currentIndex = tRow.index
         }
-        onDoubleTapped: Player.playPlaylistPath(Player.currentPlaylistId, tRow.path)
+        onDoubleTapped: {
+            const src = Player.playlistTracks.sourceRow(tRow.index)
+            if (src >= 0)
+                Player.playPlaylistRow(Player.currentPlaylistId, src)
+        }
     }
 }

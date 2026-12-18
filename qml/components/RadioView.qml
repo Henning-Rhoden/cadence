@@ -72,7 +72,7 @@ Item {
                 Rectangle {
                     required property var modelData
                     height: 28
-                    width: favLabel.implicitWidth + 26
+                    width: Math.min(favLabel.implicitWidth, 160) + 26
                     radius: 14
                     color: favHover.hovered ? Theme.bg3 : Theme.bgGlass
                     border.width: 1
@@ -195,11 +195,14 @@ Item {
                             }
                         }
                         IconButton {
-                            icon: Player.radio.isFavorite(station.modelData) ? "check" : "plus"
+                            readonly property bool favorite: {
+                        const revision = Player.radio.favorites.length
+                        return Player.radio.isFavorite(station.modelData)
+                    }
+                    icon: favorite ? "check" : "plus"
                             iconSize: 14
                             buttonSize: 30
-                            tooltip: Player.radio.isFavorite(station.modelData)
-                                     ? qsTr("Aus Favoriten entfernen") : qsTr("Zu Favoriten")
+                            tooltip: favorite ? qsTr("Aus Favoriten entfernen") : qsTr("Zu Favoriten")
                             onClicked: Player.radio.toggleFavorite(station.modelData)
                         }
                         IconButton {

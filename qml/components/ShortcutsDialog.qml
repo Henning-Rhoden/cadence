@@ -28,7 +28,11 @@ Popup {
         UiState.capturingKeys = false
     }
 
-    onClosed: endCapture()
+    onOpened: UiState.modalCount += 1
+    onClosed: {
+        UiState.modalCount = Math.max(0, UiState.modalCount - 1)
+        endCapture()
+    }
 
     background: Rectangle {
         radius: Theme.radiusXL
@@ -93,7 +97,6 @@ Popup {
                     radius: 7
                     color: chipHover.hovered ? Theme.bg4 : Theme.bg3
                     border.width: 1
-                    border.color: Keymap.isCustom(row.modelData.id) ? Theme.accentBorder : Theme.stroke
                     Behavior on color { ColorAnimation { duration: Theme.durFast } }
 
                     Text {
@@ -111,6 +114,11 @@ Popup {
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("%1 ändern").arg(row.modelData.label)
                     Accessible.onPressAction: root.beginCapture(row.modelData.id)
+                    activeFocusOnTab: true
+                    Keys.onSpacePressed: (e) => { root.beginCapture(row.modelData.id); e.accepted = true }
+                    Keys.onReturnPressed: (e) => { root.beginCapture(row.modelData.id); e.accepted = true }
+                    Keys.onEnterPressed: (e) => { root.beginCapture(row.modelData.id); e.accepted = true }
+                    border.color: chip.activeFocus ? Theme.accent : (Keymap.isCustom(row.modelData.id) ? Theme.accentBorder : Theme.stroke)
                     HoverHandler { id: chipHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: root.beginCapture(row.modelData.id) }
                 }

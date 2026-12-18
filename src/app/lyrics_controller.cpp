@@ -63,7 +63,8 @@ void LyricsController::loadLocal(const QString& path) {
     const QFileInfo info(path);
     const QStringList candidates = {info.dir().filePath(info.completeBaseName() + QStringLiteral(".lrc")),
                                     info.dir().filePath(info.completeBaseName() + QStringLiteral(".LRC")),
-                                    info.dir().filePath(info.completeBaseName() + QStringLiteral(".txt"))};
+                                    info.dir().filePath(info.completeBaseName() + QStringLiteral(".txt")),
+                                    info.dir().filePath(info.completeBaseName() + QStringLiteral(".TXT"))};
     for (const auto& candidate : candidates) {
         QFile f(candidate);
         if (!f.open(QIODevice::ReadOnly))
@@ -133,7 +134,6 @@ void LyricsController::finishLoading() {
 
 void LyricsController::applyPayload(const QString& payload, const QString& source, bool syncedOnly) {
     parse(payload, syncedOnly, source);
-    emit lyricsChanged();
 }
 
 void LyricsController::parse(const QString& payload, bool preferSynced, const QString& source) {
@@ -142,15 +142,32 @@ void LyricsController::parse(const QString& payload, bool preferSynced, const QS
     if (payload.trimmed().isEmpty())
         return;
     static const QRegularExpression stamp(QStringLiteral("\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?\\]"));
+    static const QRegularExpression metaTag(
+        QStringLiteral("^\\[(ar|ti|al|by|offset|length|re|ve|au|tool|id):[^\\]]*\\]$"),
+        QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression offsetTag(QStringLiteral("^\\[offset:([+-]?\\d+)\\]$"),
+                                              QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression inlineStamp(QStringLiteral("<\\d{1,2}:\\d{2}(?:[.:]\\d{1,3})?>"));
     struct Line {
         qint64 timeMs;
         QString text;
     };
     std::vector<Line> parsed;
     const QStringList rows = payload.split(u'\n');
+    qint64 offsetMs = 0;
     for (const auto& raw : rows) {
         const QString line = raw.trimmed();
         if (line.isEmpty())
+            continue;
+        const auto om = offsetTag.match(line);
+        if (om.hasMatch()) {
+            bool ok = false;
+            const qint64 v = om.captured(1).toLongLong(&ok);
+            if (ok)
+                offsetMs = v;
+            continue;
+        }
+        if (metaTag.match(line).hasMatch())
             continue;
         auto it = stamp.globalMatch(line);
         QList<qint64> times;
@@ -166,11 +183,13 @@ void LyricsController::parse(const QString& payload, bool preferSynced, const QS
         }
         if (times.isEmpty())
             continue;
-        const QString text = line.mid(last).trimmed();
+        QString text = line.mid(last);
+        text.remove(inlineStamp);
+        text = text.trimmed();
         if (text.isEmpty())
             continue;
         for (const auto t : times)
-            parsed.push_back({t, text});
+            parsed.push_back({std::max<qint64>(0, t + offsetMs), text});
     }
     if (!parsed.empty() && preferSynced) {
         std::ranges::sort(parsed, [](const Line& a, const Line& b) { return a.timeMs < b.timeMs; });
@@ -182,11 +201,14 @@ void LyricsController::parse(const QString& payload, bool preferSynced, const QS
         }
     }
     if (lines_.isEmpty()) {
-        // Plain lyrics, or an LRC without timestamps: strip the tags for a readable text view.
+        // Plain lyrics, or an LRC without timestamps: strip timestamps and metadata tags.
         plainText_.clear();
         for (const auto& raw : rows) {
-            QString line = raw;
+            QString line = raw.trimmed();
+            if (line.isEmpty() || metaTag.match(line).hasMatch() || offsetTag.match(line).hasMatch())
+                continue;
             line.remove(stamp);
+            line.remove(inlineStamp);
             if (!line.trimmed().isEmpty())
                 plainText_ += line.trimmed() + u'\n';
         }

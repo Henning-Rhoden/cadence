@@ -40,6 +40,10 @@ void RadioController::clear() {
 }
 
 void RadioController::search(const QString& query, const QString& tag) {
+    if (query.trimmed().isEmpty() && tag.trimmed().isEmpty()) {
+        clear();
+        return;
+    }
     clear();
     setLoading(true);
     QUrl url(QStringLiteral("https://de1.api.radio-browser.info/json/stations/search"));
@@ -71,12 +75,14 @@ void RadioController::search(const QString& query, const QString& tag) {
         if (requestReply->error() != QNetworkReply::NoError) {
             error_ = tr("Radio-Browser nicht erreichbar");
             emit stationsChanged();
+            emit failed(error_);
             return;
         }
         const auto body = readBounded(requestReply, kMaxJsonBytes);
         if (!body) {
             error_ = tr("Antwort von Radio-Browser ist zu groß");
             emit stationsChanged();
+            emit failed(error_);
             return;
         }
         const auto arr = QJsonDocument::fromJson(*body).array();
@@ -135,6 +141,9 @@ void RadioController::toggleFavorite(const QVariantMap& station) {
             return;
         }
     }
+    constexpr qsizetype kMaxFavorites = 200;
+    if (favorites_.size() >= kMaxFavorites)
+        favorites_.removeFirst();
     favorites_.append(station);
     saveFavorites();
 }

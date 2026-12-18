@@ -163,12 +163,21 @@ PlayerController::~PlayerController() {
 QString PlayerController::version() const {
     return QStringLiteral(CADENCE_VERSION);
 }
+bool PlayerController::mprisAvailable() const {
+#ifdef CADENCE_HAS_MPRIS
+    return true;
+#else
+    return false;
+#endif
+}
 QStringList PlayerController::features() const {
     return {
         tr("Gapless-Engine ohne Lücken"),
         tr("FLAC, MP3, WAV, AAC, OGG/Opus, AIFF, WMA, APE, DSD"),
         tr("Schnelle Volltextsuche (FTS5)"),
         tr("Album- & Künstler-Drilldown"),
+        tr("Ordneransicht mit Unterordnern und Ordner-Wiedergabe"),
+        tr("Dubletten-Suche ohne Dateiänderung"),
         tr("Root-Filter und Mehrfachauswahl"),
         tr("Batch-Tags mit Fortschritt"),
         tr("Tag-Schreiben ohne Datenverlust (atomar)"),

@@ -49,3 +49,12 @@ TEST_CASE("parseM3u skips non-file schemes regardless of case") {
     REQUIRE(items.size() == 1);
     REQUIRE(items[0] == std::filesystem::path("/music/z.flac"));
 }
+
+TEST_CASE("parseM3u handles long schemes and rejects empty file URIs and NUL") {
+    std::string text = "streaming+proto://host/x.mp3\nfile://\nfile:///\n/music/ok.flac\n/music/a";
+    text.push_back('\0');
+    text += "b.flac\n";
+    const auto items = parseM3u(text, "/");
+    REQUIRE(items.size() == 1);
+    REQUIRE(items[0] == std::filesystem::path("/music/ok.flac"));
+}

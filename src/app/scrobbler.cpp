@@ -265,15 +265,21 @@ void Scrobbler::flushPending() {
     if (flushing_ || pending_.isEmpty() || !configured())
         return;
     flushing_ = true;
+    const qsizetype batchSize = pending_.size();
     auto* reply =
         net_.post(request(), QJsonDocument(buildPendingPayload(pending_)).toJson(QJsonDocument::Compact));
-    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, batchSize] {
         reply->deleteLater();
         flushing_ = false;
         if (reply->error() == QNetworkReply::NoError) {
-            const int sent = static_cast<int>(pending_.size());
-            pending_ = QJsonArray();
+            // Keep listens that were queued while this request was in flight.
+            const qsizetype removeCount = std::min(batchSize, pending_.size());
+            QJsonArray remaining;
+            for (qsizetype i = removeCount; i < pending_.size(); ++i)
+                remaining.append(pending_.at(i));
+            pending_ = remaining;
             savePending();
+            const int sent = static_cast<int>(removeCount);
             status_ = tr("%1 gescrobbelte Titel nachgesendet").arg(sent);
             emit statusChanged();
             return;
@@ -296,9 +302,12 @@ void Scrobbler::validateToken() {
     req.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(kUserAgent));
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     req.setTransferTimeout(15000);
+    const QString requestedToken = token_;
     auto* reply = net_.get(req);
-    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, requestedToken] {
         reply->deleteLater();
+        if (token_ != requestedToken)
+            return; // stale validation result after the token changed
         if (reply->error() != QNetworkReply::NoError) {
             status_ = tr("Token ungültig oder Dienst nicht erreichbar");
         } else if (const auto body = readBounded(reply, kMaxJsonBytes)) {

@@ -191,6 +191,11 @@ struct Parser {
                         i += 6;
                     }
                 }
+                // NUL would truncate SQLite text bindings; lone surrogates are invalid UTF-8.
+                if (cp == 0)
+                    return std::nullopt;
+                if (cp >= 0xD800 && cp <= 0xDFFF)
+                    cp = 0xFFFD;
                 appendUtf8(out, cp);
                 break;
             }
@@ -277,8 +282,14 @@ struct Parser {
                         }
                         cp = (cp << 4) | static_cast<std::uint32_t>(h);
                     }
-                    if (ok && cp < 0x80) {
-                        key += static_cast<char>(cp);
+                    if (ok) {
+                        if (cp == 0) {
+                            j += 6;
+                            continue;
+                        }
+                        if (cp >= 0xD800 && cp <= 0xDFFF)
+                            cp = 0xFFFD;
+                        appendUtf8(key, cp);
                         j += 6;
                         continue;
                     }

@@ -162,3 +162,21 @@ TEST_CASE("in_last_days clamps huge values instead of overflowing") {
     // Window is clamped, so the huge query is not later than "last 1 day".
     REQUIRE(std::get<std::int64_t>(q2.binds[0]) <= std::get<std::int64_t>(q1.binds[0]));
 }
+
+TEST_CASE("Smart playlist JSON rejects NUL and replaces lone surrogates") {
+    SmartGroup withNul;
+    withNul.children.emplace_back(makeCondition("title", "equals", std::string("A\0B", 3)));
+    REQUIRE_FALSE(smartRulesFromJson(smartRulesToJson(withNul)).has_value());
+
+    SmartGroup plain;
+    plain.children.emplace_back(makeCondition("title", "equals", "X"));
+    std::string json = smartRulesToJson(plain);
+    const auto pos = json.find("\"X\"");
+    REQUIRE(pos != std::string::npos);
+    json.replace(pos, 3, "\"\\uD800\"");
+    const auto parsed = smartRulesFromJson(json);
+    REQUIRE(parsed.has_value());
+    REQUIRE(parsed->children.size() == 1);
+    const auto& cond = std::get<SmartCondition>(parsed->children[0]);
+    REQUIRE(cond.value == std::string("\xEF\xBF\xBD"));
+}

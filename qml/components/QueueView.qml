@@ -402,7 +402,7 @@ Item {
                         icon: "close"
                         iconSize: 12
                         buttonSize: 26
-                        opacity: hh.hovered ? 1 : 0
+                        opacity: hh.hovered || row.keyboardCurrent ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Theme.durFast } }
                         tooltip: qsTr("Entfernen")
                         onClicked: Player.removeQueueRow(row.index)
@@ -416,6 +416,7 @@ Item {
                 PlaylistPicker {
                     id: rowPicker
                     trackRow: row.index
+                    paths: [row.path]
                     onPicked: (id) => Player.addQueueRowToPlaylist(row.index, id)
                 }
                 TapHandler {
@@ -521,6 +522,8 @@ Item {
         modal: true
         anchors.centerIn: Overlay.overlay
         closePolicy: Popup.CloseOnEscape
+        onOpened: UiState.modalCount += 1
+        onClosed: UiState.modalCount = Math.max(0, UiState.modalCount - 1)
         background: Rectangle {
             radius: Theme.radiusL
             color: Theme.bg2

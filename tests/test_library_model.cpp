@@ -148,6 +148,77 @@ TEST_CASE("LibraryModel album drilldown is exact and follows disc/track order") 
     fs::remove_all(root, ec);
 }
 
+TEST_CASE("LibraryModel folder view browses folders and plays the subtree") {
+    ensureApp();
+    const auto root = tempRoot("folders");
+    fs::create_directories(root / "sub" / "deep");
+    const auto dbFile = root / "lib.db";
+    const std::string base = root.string();
+    {
+        auto db = LibraryDb::open(dbFile);
+        REQUIRE(db.has_value());
+        REQUIRE(db->addRoot(base));
+        auto add = [&](const std::string& path, const char* title) {
+            TrackRecord t;
+            t.path = path;
+            t.title = title;
+            t.artist = "A";
+            t.durationMs = 1000;
+            REQUIRE(db->upsert(t, 1, base) > 0);
+        };
+        add(base + "/a.flac", "Top");
+        add(base + "/sub/b.flac", "Sub");
+        add(base + "/sub/deep/c.flac", "Deep");
+    }
+    LibraryModel lib(dbFile);
+    lib.setView(LibraryModel::Folders);
+    REQUIRE(lib.folderPath().isEmpty());
+    REQUIRE(lib.folderTitle() == QStringLiteral("Ordner"));
+    // Top level: one folder card for the library root.
+    REQUIRE(lib.count() == 1);
+    REQUIRE(lib.record(0) == nullptr);
+    REQUIRE(lib.data(lib.index(0), LibraryModel::GroupRole).toBool());
+    REQUIRE(lib.data(lib.index(0), LibraryModel::CountRole).toInt() == 3);
+
+    const QString rootQ = QString::fromStdString(base);
+    lib.enterFolder(rootQ + "/sub");
+    REQUIRE(lib.folderTitle() == QStringLiteral("sub"));
+    // One subfolder card (deep) and one direct track (b.flac).
+    REQUIRE(lib.count() == 2);
+    REQUIRE(lib.data(lib.index(0), LibraryModel::TitleRole).toString() == QStringLiteral("deep"));
+    REQUIRE(lib.data(lib.index(0), LibraryModel::GroupRole).toBool());
+    REQUIRE(lib.data(lib.index(1), LibraryModel::TitleRole).toString() == QStringLiteral("Sub"));
+    REQUIRE(lib.record(0) == nullptr);
+    REQUIRE(lib.record(1) != nullptr);
+    REQUIRE(lib.record(1)->path.ends_with("/sub/b.flac"));
+    REQUIRE(lib.allMatching().size() == 2);
+    REQUIRE(lib.loadedPaths().size() == 1);
+
+    // Opening a folder card enters it.
+    REQUIRE(lib.openFolderRow(0));
+    REQUIRE(lib.folderPath() == rootQ + "/sub/deep");
+    REQUIRE(lib.count() == 1);
+    REQUIRE(lib.record(0)->title == "Deep");
+    REQUIRE_FALSE(lib.openFolderRow(0));
+
+    // Up goes to the parent, then the root, then back to the roots top level.
+    lib.leaveFolder();
+    REQUIRE(lib.folderPath() == rootQ + "/sub");
+    lib.leaveFolder();
+    REQUIRE(lib.folderPath() == rootQ);
+    lib.leaveFolder();
+    REQUIRE(lib.folderPath().isEmpty());
+
+    // Removing a missing path changes nothing. Real removal touches only the library row.
+    REQUIRE(lib.removePaths({rootQ + "/missing.flac"}) == 0);
+    lib.setView(LibraryModel::Songs);
+    REQUIRE(lib.count() == 3);
+    REQUIRE(lib.removePaths({rootQ + "/a.flac"}) == 1);
+    REQUIRE(lib.count() == 2);
+    std::error_code ec;
+    fs::remove_all(root, ec);
+}
+
 TEST_CASE("LibraryModel rating write-through updates loaded song rows") {
     ensureApp();
     const auto root = tempRoot("rate");

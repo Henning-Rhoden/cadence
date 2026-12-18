@@ -1,5 +1,6 @@
 #include "mpris.hpp"
 
+#include "metadata.hpp"
 #include "player_controller.hpp"
 
 #include <QCoreApplication>
@@ -7,10 +8,39 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusObjectPath>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QStandardPaths>
 #include <QUrl>
 #include <QVariantMap>
 
 namespace cadence {
+
+namespace {
+qint64 usToMs(qlonglong us) {
+    return us >= 0 ? (us + 500) / 1000 : -((-us + 500) / 1000);
+}
+
+QString artUrlFor(const QString& path) {
+    if (path.isEmpty())
+        return {};
+    const auto bytes = readCoverBytes(path.toStdString());
+    if (bytes.empty())
+        return {};
+    const QString dir =
+        QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/mpris");
+    QDir().mkpath(dir);
+    const QString file = QDir(dir).filePath(QStringLiteral("art-%1.jpg").arg(qHash(path), 8, 16, QChar('0')));
+    QFile f(file);
+    if (!f.open(QIODevice::WriteOnly) ||
+        f.write(reinterpret_cast<const char*>(bytes.data()), static_cast<qint64>(bytes.size())) !=
+            static_cast<qint64>(bytes.size()))
+        return {};
+    f.close();
+    return QUrl::fromLocalFile(file).toString();
+}
+} // namespace
 
 class MprisRootAdaptor : public QDBusAbstractAdaptor {
     Q_OBJECT
@@ -109,6 +139,11 @@ class MprisPlayerAdaptor : public QDBusAbstractAdaptor {
                 path.startsWith(QLatin1String("http://")) || path.startsWith(QLatin1String("https://"));
             m[QStringLiteral("xesam:url")] =
                 remote ? QUrl(path).toString() : QUrl::fromLocalFile(path).toString();
+            if (!remote) {
+                const QString art = artUrlFor(path);
+                if (!art.isEmpty())
+                    m[QStringLiteral("mpris:artUrl")] = art;
+            }
         }
         return m;
     }
@@ -120,22 +155,23 @@ class MprisPlayerAdaptor : public QDBusAbstractAdaptor {
     void PlayPause() { p_->togglePlay(); }
     void Stop() { p_->stop(); }
     void Play() { p_->play(); }
-    void Seek(qlonglong offsetUs) { p_->seekMs(p_->positionMs() + offsetUs / 1000); }
+    void Seek(qlonglong offsetUs) { p_->seekMs(p_->positionMs() + usToMs(offsetUs)); }
     void SetPosition(const QDBusObjectPath& trackId, qlonglong posUs) {
         if (trackId.path().isEmpty())
             return;
         const QString expected = QStringLiteral("/org/cadence/track/%1").arg(p_->currentUid());
         if (!p_->hasTrack() || trackId.path() != expected)
             return;
-        p_->seekMs(posUs / 1000);
+        p_->seekMs(usToMs(posUs));
     }
     void OpenUri(const QString& uri) {
         const QUrl url(uri);
         if (!url.isValid())
             return;
         if (url.scheme() == QLatin1String("http") || url.scheme() == QLatin1String("https")) {
-            const QString title = url.fileName().isEmpty() ? url.host() : url.fileName();
-            p_->playStream(title, url.host(), url.toString());
+            const QString fileTitle =
+                url.fileName().isEmpty() ? url.host() : url.fileName(QUrl::FullyDecoded);
+            p_->playStream(fileTitle, url.host(), url.toString());
             return;
         }
         p_->openFiles({url});
@@ -176,6 +212,14 @@ MprisService::MprisService(PlayerController* player, QObject* parent) : QObject(
             [this] { notifyProperties({"Shuffle", "CanGoNext", "CanGoPrevious"}); });
     connect(player, &PlayerController::repeatModeChanged, this,
             [this] { notifyProperties({"LoopStatus", "CanGoNext", "CanGoPrevious"}); });
+}
+
+MprisService::~MprisService() {
+    if (!registered_)
+        return;
+    auto bus = QDBusConnection::sessionBus();
+    bus.unregisterObject(QStringLiteral("/org/mpris/MediaPlayer2"));
+    bus.unregisterService(QStringLiteral("org.mpris.MediaPlayer2.cadence"));
 }
 
 void MprisService::notifyProperties(const QStringList& names) {

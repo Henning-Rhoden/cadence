@@ -28,8 +28,8 @@ struct DeviceOutput::Impl {
     std::vector<ma_device_info> infos;
     std::vector<AudioDevice> list;
 
-    RenderFn render;
-    LostFn lost;
+    std::atomic<std::shared_ptr<RenderFn>> render;
+    std::atomic<std::shared_ptr<LostFn>> lost;
 
     ~Impl() {
         stopLocked();
@@ -39,8 +39,9 @@ struct DeviceOutput::Impl {
 
     static void dataCallback(ma_device* dev, void* out, const void*, ma_uint32 frames) {
         auto* self = static_cast<Impl*>(dev->pUserData);
-        if (self && self->render)
-            self->render(static_cast<float*>(out), frames);
+        const auto fn = self ? self->render.load(std::memory_order_acquire) : nullptr;
+        if (fn && *fn)
+            (*fn)(static_cast<float*>(out), frames);
         else
             std::memset(out, 0, frames * kChannels * sizeof(float));
     }
@@ -49,20 +50,19 @@ struct DeviceOutput::Impl {
         auto* self = static_cast<Impl*>(n->pDevice ? n->pDevice->pUserData : nullptr);
         if (!self)
             return;
+        const auto lost = self->lost.load(std::memory_order_acquire);
+        if (!lost || !*lost || self->stopping.load(std::memory_order_acquire))
+            return;
         switch (n->type) {
         case ma_device_notification_type_stopped:
         case ma_device_notification_type_interruption_began:
         case ma_device_notification_type_interruption_ended:
-            if (!self->stopping.load(std::memory_order_acquire) && self->lost) {
-                log(LogLevel::Warning, "audio device stopped or interrupted");
-                self->lost();
-            }
+            log(LogLevel::Warning, "audio device stopped or interrupted");
+            (*lost)();
             break;
         case ma_device_notification_type_rerouted:
-            if (!self->stopping.load(std::memory_order_acquire) && self->lost) {
-                log(LogLevel::Info, "audio device rerouted");
-                self->lost();
-            }
+            log(LogLevel::Info, "audio device rerouted");
+            (*lost)();
             break;
         default:
             break;
@@ -159,11 +159,11 @@ bool DeviceOutput::available() const {
 }
 
 void DeviceOutput::setRenderCallback(RenderFn fn) {
-    d_->render = std::move(fn);
+    d_->render.store(std::make_shared<RenderFn>(std::move(fn)), std::memory_order_release);
 }
 
 void DeviceOutput::setLostCallback(LostFn fn) {
-    d_->lost = std::move(fn);
+    d_->lost.store(std::make_shared<LostFn>(std::move(fn)), std::memory_order_release);
 }
 
 void DeviceOutput::refresh() {

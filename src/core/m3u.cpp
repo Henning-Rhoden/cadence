@@ -44,15 +44,25 @@ std::string percentDecode(const std::string& text) {
 /// Returns false for non-file URIs (streams cannot be scanned/played as local files).
 bool localPathFromUri(std::string& line) {
     const auto sep = line.find("://");
-    if (sep == std::string::npos || sep > 8)
+    if (sep == std::string::npos)
         return true;
-    std::string scheme = line.substr(0, sep);
+    if (sep == 0)
+        return false;
+    // Only a syntactically valid URI scheme is treated as a URI; paths that merely contain
+    // "://" stay local paths.
+    const std::string schemeRaw = line.substr(0, sep);
+    if (!std::ranges::all_of(
+            schemeRaw, [](unsigned char c) { return std::isalnum(c) || c == '+' || c == '-' || c == '.'; }))
+        return true;
+    std::string scheme = schemeRaw;
     std::ranges::transform(scheme, scheme.begin(), [](unsigned char c) { return std::tolower(c); });
     if (scheme != "file")
         return false;
     line = percentDecode(line.substr(sep + 3));
     if (line.starts_with("localhost/"))
         line.erase(0, 9);
+    if (line.empty() || line.back() == '/' || line.find('\0') != std::string::npos)
+        return false;
     return true;
 }
 } // namespace
@@ -70,7 +80,7 @@ std::vector<std::filesystem::path> parseM3u(const std::string& text, const std::
             line.pop_back();
         if (line.empty() || line.front() == '#')
             continue;
-        if (!localPathFromUri(line))
+        if (line.find('\0') != std::string::npos || !localPathFromUri(line))
             continue;
         std::filesystem::path p(line);
         out.push_back(p.is_absolute() ? p : (baseDir / p).lexically_normal());
@@ -85,7 +95,11 @@ std::string writeM3u(const std::vector<TrackRecord>& tracks) {
         os << "#EXTINF:" << (t.durationMs / 1000) << ',';
         if (!t.artist.empty())
             os << singleLine(t.artist) << " - ";
-        os << singleLine(t.title) << '\n' << singleLine(t.path) << '\n';
+        std::string path = singleLine(t.path);
+        // A relative entry starting with '#' would be read back as a comment.
+        if (!path.empty() && path.front() == '#' && !(path.size() > 1 && path[1] == '/'))
+            path = "./" + path;
+        os << singleLine(t.title) << '\n' << path << '\n';
     }
     return os.str();
 }

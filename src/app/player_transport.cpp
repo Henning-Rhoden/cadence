@@ -80,6 +80,8 @@ void PlayerController::tick() {
     // Count the play as soon as half of the track was heard, even if the listener pauses
     // afterwards and closes the app before a title change or stop.
     maybeRecordPlay();
+    if (snap_.state == PlayState::Playing || snap_.state == PlayState::Paused)
+        updatePodcastProgress(false);
     // Periodic crash protection: a hard kill should not lose more than a few seconds of position.
     if (snap_.state == PlayState::Playing && snap_.positionMs > 0 && (snap_.positionMs % 10000) < 20)
         scheduleStateSave();
@@ -150,6 +152,7 @@ void PlayerController::applyReplayGainFrom(const TrackRecord* rec) {
 }
 
 void PlayerController::updateMetaFor(const TrackRecord* rec) {
+    podcastBucket_ = -1;
     title_ = rec ? QString::fromStdString(rec->title) : QString();
     artist_ = rec ? QString::fromStdString(rec->artist) : QString();
     album_ = rec ? QString::fromStdString(rec->album) : QString();
@@ -159,6 +162,7 @@ void PlayerController::updateMetaFor(const TrackRecord* rec) {
     fallbackDuration_ = rec ? rec->durationMs : 0;
     currentRating_ = rec ? rec->rating : 0;
     playCounted_ = false;
+    playCountAttempted_ = false;
     applyReplayGainFrom(rec);
     lyrics_.setTrack(title_, artist_, album_, fallbackDuration_, path_);
     scrobbler_.setTrack(title_, artist_, album_);
@@ -166,23 +170,46 @@ void PlayerController::updateMetaFor(const TrackRecord* rec) {
     emit durationChanged();
 }
 
+void PlayerController::updatePodcastProgress(bool finalize) {
+    if (path_.isEmpty() || !(path_.startsWith(QStringLiteral("http://"), Qt::CaseInsensitive) ||
+                             path_.startsWith(QStringLiteral("https://"), Qt::CaseInsensitive)))
+        return;
+    const qint64 pos = snap_.positionMs;
+    const qint64 bucket = pos >= 0 ? pos / 5000 : -1;
+    if (!finalize && bucket == podcastBucket_)
+        return;
+    podcastBucket_ = bucket;
+    podcasts_.recordProgress(path_, pos, durationMs());
+}
+
 void PlayerController::maybeRecordPlay() {
-    if (playCounted_ || path_.isEmpty() || durationMs() <= 0)
+    if (playCounted_ || playCountAttempted_ || path_.isEmpty() || durationMs() <= 0)
         return;
     // Count a play once the listener has heard at least half the track.
     if (snap_.positionMs * 2 < durationMs())
         return;
+    LibraryDb* database = db();
+    if (!database)
+        return;
+    // A single attempt per track is enough: streams and non-library paths never get a row and
+    // must not retry the UPDATE on every status tick.
+    playCountAttempted_ = true;
     const auto path = path_.toStdString();
     const auto nowMs = static_cast<std::int64_t>(QDateTime::currentMSecsSinceEpoch());
-    // Reuse the already-open UI connection instead of running schema setup again.
-    if (LibraryDb* database = db(); database && database->incrementPlayCount(path, nowMs)) {
+    if (database->incrementPlayCount(path, nowMs)) {
         playCounted_ = true;
         scrobbler_.submitListen(title_, artist_, album_, durationMs());
     }
 }
 
+void PlayerController::finalizeCurrent() {
+    maybeRecordPlay();
+    updatePodcastProgress(true);
+}
+
 void PlayerController::onTrackAdvanced(TrackUid uid) {
     maybeRecordPlay();
+    updatePodcastProgress(true);
     // A seek issued just before gapless advance must not be applied to the new track.
     seekPending_ = false;
     seekTimer_.stop();
@@ -196,6 +223,7 @@ void PlayerController::onTrackAdvanced(TrackUid uid) {
 
 void PlayerController::onQueueEnded() {
     maybeRecordPlay();
+    updatePodcastProgress(true);
     const int cur = queue_.indexOfUid(currentUid_);
     if (repeat_ == 2 && cur >= 0) {
         loadIndex(cur, true, false);
@@ -244,14 +272,22 @@ void PlayerController::preloadNext() {
     emit upNextChanged();
 }
 
-void PlayerController::loadIndex(int row, bool autoplay, bool recordHistory) {
+void PlayerController::loadIndex(int row, bool autoplay, bool recordHistory, qint64 startMs) {
     const auto* rec = queue_.record(row);
     if (!rec)
         return;
     const TrackUid uid = queue_.uidAt(row);
     // Count a play when the user leaves the current track after listening to ≥ 50 %.
-    if (currentUid_ != 0 && currentUid_ != uid)
+    if (currentUid_ != 0 && currentUid_ != uid) {
         maybeRecordPlay();
+        updatePodcastProgress(true);
+    }
+    // Podcast/stream URLs resume at the stored position unless the caller asked for a start time.
+    qint64 resume = startMs;
+    if (resume <= 0 && (rec->path.starts_with("http://") || rec->path.starts_with("https://")))
+        resume = podcasts_.resumePositionFor(QString::fromStdString(rec->path));
+    if (resume < 0)
+        resume = 0;
     if (recordHistory)
         navigator_.noteChange(currentUid_, uid);
     else
@@ -261,12 +297,16 @@ void PlayerController::loadIndex(int row, bool autoplay, bool recordHistory) {
     restorePending_ = false;
     expectTimer_.start();
     queue_.setCurrentUid(uid);
+    snap_.positionMs = resume;
+    snap_.durationMs = rec->durationMs;
     updateMetaFor(rec);
     nextRow_ = -1;
     seekPending_ = false;
     seekTimer_.stop();
     seekGuard_.invalidate();
-    engine_.load(uid, rec->path, autoplay);
+    engine_.load(uid, rec->path, autoplay, resume);
+    if (resume > 0)
+        emit positionChanged();
     preloadNext();
 }
 
@@ -295,10 +335,12 @@ void PlayerController::play() {
 
 void PlayerController::pause() {
     engine_.pause();
+    updatePodcastProgress(true);
 }
 
 void PlayerController::stop() {
     maybeRecordPlay();
+    updatePodcastProgress(true);
     engine_.stop();
     // Do not let a still-pending load confirmation clear the retained track metadata after stop.
     expectUid_ = 0;
@@ -412,6 +454,7 @@ void PlayerController::playLibraryRow(int row) {
     auto rows = library_.allMatching();
     if (rows.empty())
         return;
+    finalizeCurrent();
     queue_.clear();
     currentUid_ = 0;
     navigator_.reset();
@@ -426,6 +469,25 @@ void PlayerController::playLibraryRow(int row) {
         }
     loadIndex(start, true, false);
 }
+void PlayerController::playLibraryFolder(const QString& folder) {
+    if (folder.isEmpty())
+        return;
+    library_.enterFolder(folder);
+    const auto rows = library_.allMatching();
+    if (rows.empty()) {
+        emit notify(tr("Keine Titel im Ordner"));
+        return;
+    }
+    finalizeCurrent();
+    queue_.clear();
+    currentUid_ = 0;
+    navigator_.reset();
+    bulkLoading_ = true;
+    queue_.appendBatch(rows);
+    bulkLoading_ = false;
+    loadIndex(0, true, false);
+}
+
 void PlayerController::playStream(const QString& title, const QString& subtitle, const QString& url) {
     const QUrl u(url);
     if (!u.isValid() || (u.scheme() != QLatin1String("http") && u.scheme() != QLatin1String("https"))) {
@@ -437,6 +499,7 @@ void PlayerController::playStream(const QString& title, const QString& subtitle,
     rec.title = title.toStdString();
     rec.artist = subtitle.toStdString();
     rec.album = tr("Stream").toStdString();
+    finalizeCurrent();
     queue_.clear();
     currentUid_ = 0;
     navigator_.reset();

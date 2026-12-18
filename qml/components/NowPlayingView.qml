@@ -11,7 +11,7 @@ Item {
     signal queueRequested()
 
     readonly property string formatLabel: {
-        var p = Player.path
+        var p = String(Player.path).split(/[?#]/)[0]
         var slash = p.lastIndexOf("/")
         var i = p.lastIndexOf(".")
         return i > slash ? p.substring(i + 1).toUpperCase() : ""
@@ -639,7 +639,7 @@ Item {
             spacing: 8
             Pill { text: qsTr("Gapless"); icon: "check" }
             Pill { text: qsTr("FLAC · MP3 · WAV · Opus"); icon: "check" }
-            Pill { text: qsTr("MPRIS"); icon: "check" }
+            Pill { visible: Player.mprisAvailable; text: qsTr("MPRIS"); icon: "check" }
         }
     }
 }

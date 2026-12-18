@@ -18,15 +18,21 @@ Popup {
     readonly property var online: Player.online
 
     property string coverError: ""
+    property string pendingStatus: ""
 
     onOpened: {
+        UiState.modalCount += 1
         coverError = ""
+        pendingStatus = ""
+        online.clear()
         online.search(searchArtist, searchAlbum)
     }
+    onClosed: UiState.modalCount = Math.max(0, UiState.modalCount - 1)
 
     Connections {
         target: online
         function onCoverReady(localFile) {
+            root.pendingStatus = ""
             if (root.tagEditor) {
                 const release = root.selectedRelease()
                 if (release)
@@ -35,6 +41,7 @@ Popup {
             root.close()
         }
         function onFailed(message) {
+            root.pendingStatus = ""
             root.coverError = message
         }
     }
@@ -87,7 +94,8 @@ Popup {
             id: status
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: root.coverError.length > 0 ? root.coverError
+            text: root.pendingStatus.length > 0 ? root.pendingStatus
+                  : root.coverError.length > 0 ? root.coverError
                   : online.loading ? qsTr("Suche bei MusicBrainz …")
                   : online.error.length > 0 ? online.error
                   : qsTr("Wähle eine Veröffentlichung, um Titel, Albuminterpret, Jahr und Cover zu übernehmen.")
@@ -146,7 +154,7 @@ Popup {
                         buttonHeight: 30
                         onClicked: {
                             root.pendingId = release.modelData.id
-                            status.text = qsTr("Lade Cover …")
+                            root.pendingStatus = qsTr("Lade Cover …")
                             online.downloadCover(release.modelData.id)
                         }
                     }

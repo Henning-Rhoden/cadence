@@ -59,7 +59,7 @@ class PlayerController : public QObject {
     Q_PROPERTY(qreal appliedReplayGainDb READ appliedReplayGainDb NOTIFY replayGainChanged)
     Q_PROPERTY(bool eqEnabled READ eqEnabled WRITE setEqEnabled NOTIFY eqChanged)
     Q_PROPERTY(qreal eqPreamp READ eqPreamp WRITE setEqPreamp NOTIFY eqChanged)
-    Q_PROPERTY(QStringList eqPresets READ eqPresets CONSTANT)
+    Q_PROPERTY(QStringList eqPresets READ eqPresets NOTIFY eqChanged)
     // Name of the preset whose curve is currently applied; empty after a manual band change.
     Q_PROPERTY(QString eqPreset READ eqPreset NOTIFY eqChanged)
     Q_PROPERTY(int trackRating READ trackRating WRITE setTrackRating NOTIFY trackChanged)
@@ -103,6 +103,7 @@ class PlayerController : public QObject {
                    settingsChanged)
     Q_PROPERTY(bool trayAvailable READ trayAvailable WRITE setTrayAvailable NOTIFY settingsChanged)
     Q_PROPERTY(QString version READ version CONSTANT)
+    Q_PROPERTY(bool mprisAvailable READ mprisAvailable CONSTANT)
     Q_PROPERTY(QStringList features READ features CONSTANT)
     Q_PROPERTY(int startPage READ startPage CONSTANT)        // CADENCE_START_PAGE (0–4) for smoke tests
     Q_PROPERTY(bool aboutOnStart READ aboutOnStart CONSTANT) // CADENCE_SHOW_ABOUT for docs screenshots
@@ -140,6 +141,10 @@ class PlayerController : public QObject {
     Q_INVOKABLE void setEqBand(int band, qreal db);
     Q_INVOKABLE void applyEqPreset(const QString& name);
     Q_INVOKABLE void resetEq();
+    /// Saves the current curve as a named custom preset (overwrites a preset with the same name).
+    Q_INVOKABLE bool saveEqPreset(const QString& name);
+    Q_INVOKABLE void deleteEqPreset(const QString& name);
+    Q_INVOKABLE bool isCustomEqPreset(const QString& name) const;
     QString title() const { return title_; }
     QString artist() const { return artist_; }
     QString album() const { return album_; }
@@ -168,6 +173,7 @@ class PlayerController : public QObject {
     /// Opens the folder that contains `path` in the desktop file manager (proper URL encoding).
     Q_INVOKABLE void revealInFolder(const QString& path);
     QString version() const;
+    bool mprisAvailable() const;
     QStringList features() const;
     int startPage() const { return startPage_; }
     bool aboutOnStart() const { return aboutOnStart_; }
@@ -210,12 +216,17 @@ class PlayerController : public QObject {
     // ---- queue / library ----
     Q_INVOKABLE void playQueueIndex(int row);
     Q_INVOKABLE void playLibraryRow(int row); // replaces queue with the filtered library, starts at row
+    Q_INVOKABLE void playLibraryFolder(const QString& folder);
     Q_INVOKABLE void enqueueLibraryRow(int row);
     Q_INVOKABLE void enqueueAllLibrary();
     Q_INVOKABLE void enqueuePaths(const QStringList& paths);
     Q_INVOKABLE void playNextPath(const QString& path);
     Q_INVOKABLE void setPathsRating(const QStringList& paths, int rating);
     Q_INVOKABLE QVariantMap trackInfo(const QString& path) const;
+    /// Groups of tracks that share title and artist (for the duplicate dialog).
+    Q_INVOKABLE QVariantList findDuplicates() const;
+    /// Removes library rows for the given paths. The files on disk are never touched.
+    Q_INVOKABLE int removeLibraryPaths(const QStringList& paths);
     Q_INVOKABLE void playStream(const QString& title, const QString& subtitle, const QString& url);
     Q_INVOKABLE void enqueueStream(const QString& title, const QString& subtitle, const QString& url);
     Q_INVOKABLE void addFolder(const QUrl& folder);
@@ -232,7 +243,7 @@ class PlayerController : public QObject {
 
     // ---- playlists ----
     Q_INVOKABLE QString playlistName(qint64 id) const;
-    Q_INVOKABLE void createPlaylist(const QString& name);
+    Q_INVOKABLE qint64 createPlaylist(const QString& name);
     Q_INVOKABLE void renamePlaylist(qint64 id, const QString& name);
     Q_INVOKABLE void deletePlaylist(qint64 id);
     Q_INVOKABLE void openPlaylist(qint64 id);
@@ -304,10 +315,15 @@ class PlayerController : public QObject {
     void applySeek();
 
   private:
-    void loadIndex(int row, bool autoplay, bool recordHistory = true);
+    void loadIndex(int row, bool autoplay, bool recordHistory = true, qint64 startMs = 0);
     void onTrackAdvanced(TrackUid uid);
     void onQueueEnded();
     void updateMetaFor(const TrackRecord* rec);
+    /// Writes the playback position of a podcast/stream URL into the podcast progress store.
+    void updatePodcastProgress(bool finalize);
+    void finalizeCurrent();
+    void loadCustomEqPresets();
+    void saveCustomEqPresets() const;
     void applyReplayGainFrom(const TrackRecord* rec);
     void preloadNext();
     int computeNext();
@@ -369,6 +385,7 @@ class PlayerController : public QObject {
     qint64 fallbackDuration_ = 0;
     int currentRating_ = 0;
     bool playCounted_ = false;
+    bool playCountAttempted_ = false;
 
     qreal volume_ = 0.8;
     bool muted_ = false;
@@ -384,6 +401,12 @@ class PlayerController : public QObject {
     qreal eqPreamp_ = 0.0;
     std::array<float, 10> eqBands_{};
     QString eqPreset_;
+    struct CustomEqPreset {
+        QString name;
+        qreal preamp = 0.0;
+        std::array<qreal, 10> bands{};
+    };
+    std::vector<CustomEqPreset> customEqPresets_;
     QString title_, artist_, album_, path_, coverSource_;
     int coverVersion_ = 0;
     bool shuffle_ = false;
@@ -404,6 +427,8 @@ class PlayerController : public QObject {
     bool bulkLoading_ = false;
     bool importPlayFirst_ = false;
     QElapsedTimer seekGuard_;
+    /// Last 5-second bucket written to the podcast progress store for the current stream.
+    qint64 podcastBucket_ = -1;
 };
 
 } // namespace cadence

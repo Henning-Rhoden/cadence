@@ -18,7 +18,7 @@ Item {
     Accessible.role: Accessible.Button
     Accessible.name: tooltip.length > 0 ? tooltip : icon
     Accessible.onPressAction: if (root.enabled) root.clicked()
-    activeFocusOnTab: enabled
+    activeFocusOnTab: enabled && visible && opacity > 0
     Keys.onSpacePressed: (e) => { if (root.enabled) root.clicked(); e.accepted = true }
     Keys.onReturnPressed: (e) => { if (root.enabled) root.clicked(); e.accepted = true }
     Keys.onEnterPressed: (e) => { if (root.enabled) root.clicked(); e.accepted = true }
@@ -55,9 +55,10 @@ Item {
     MouseArea {
         id: mouse
         anchors.fill: parent
+        enabled: root.enabled
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onClicked: root.clicked()
+        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: if (root.enabled) root.clicked()
     }
     // Popup instead of a child rectangle: tooltips stay readable inside clipped
     // list rows and never get cut off at the window or row edge.

@@ -15,7 +15,7 @@ Item {
     // ---------------------------------------------------- group header
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 8 + ruleRow.modelData.depth * 20
+        anchors.leftMargin: 8 + Math.min(ruleRow.modelData.depth, 3) * 20
         anchors.rightMargin: 8
         spacing: 8
         visible: ruleRow.modelData.kind === "group"
@@ -77,7 +77,7 @@ Item {
     // ---------------------------------------------------- condition row
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 8 + ruleRow.modelData.depth * 20
+        anchors.leftMargin: 8 + Math.min(ruleRow.modelData.depth, 3) * 20
         anchors.rightMargin: 8
         spacing: 6
         visible: ruleRow.modelData.kind === "cond"
@@ -120,9 +120,11 @@ Item {
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontS
             leftPadding: 8
-            onTextEdited: ruleRow.editor.setValue(ruleRow.modelData.path, "value",
-                                                  durationField
-                                                      ? ruleRow.editor.parseDurationInput(text) : text)
+            onTextEdited: {
+                const parsed = durationField ? ruleRow.editor.parseDurationInput(text) : text
+                if (parsed !== undefined)
+                    ruleRow.editor.setValue(ruleRow.modelData.path, "value", parsed)
+            }
             background: Rectangle {
                 radius: Theme.radiusS
                 color: Theme.bg3
@@ -142,9 +144,11 @@ Item {
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontS
             leftPadding: 8
-            onTextEdited: ruleRow.editor.setValue(ruleRow.modelData.path, "value2",
-                                                  durationField
-                                                      ? ruleRow.editor.parseDurationInput(text) : text)
+            onTextEdited: {
+                const parsed = durationField ? ruleRow.editor.parseDurationInput(text) : text
+                if (parsed !== undefined)
+                    ruleRow.editor.setValue(ruleRow.modelData.path, "value2", parsed)
+            }
             background: Rectangle {
                 radius: Theme.radiusS
                 color: Theme.bg3

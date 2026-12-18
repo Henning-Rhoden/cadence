@@ -166,14 +166,58 @@ Item {
         else if (groupGrid.currentItem)
             root.openGroup(groupGrid.currentItem.title, groupGrid.currentItem.subtitle)
     }
+    function moveFolderSelection(delta) {
+        if (folderList.count === 0)
+            return
+        var base = folderList.currentIndex < 0
+                   ? (delta > 0 ? -1 : folderList.count) : folderList.currentIndex
+        var next = Math.max(0, Math.min(folderList.count - 1, base + delta))
+        folderList.currentIndex = next
+        folderList.positionViewAtIndex(next, ListView.Contain)
+    }
+    function playSelectedFolderItem() {
+        if (folderList.currentIndex < 0)
+            return
+        if (root.lib.openFolderRow(folderList.currentIndex))
+            return
+        Player.playLibraryRow(folderList.currentIndex)
+    }
+    function openFolder(path) {
+        if (path.length > 0)
+            root.lib.enterFolder(path)
+    }
+    function playFolder(path) {
+        if (path.length === 0)
+            return
+        Player.playLibraryFolder(path)
+    }
+    function showFolderMenu(path, x, y) {
+        const items = [
+            { type: "item", label: qsTr("Öffnen"), icon: "folder",
+              action: () => root.openFolder(path) },
+            { type: "sep" },
+            { type: "item", label: qsTr("Abspielen"), icon: "play",
+              action: () => root.playFolder(path) },
+            { type: "item", label: qsTr("Zur Warteschlange"), icon: "plus",
+              action: () => { root.openFolder(path); Player.enqueueAllLibrary() } },
+            { type: "sep" },
+            { type: "item", label: qsTr("Im Ordner zeigen"), icon: "folder",
+              action: () => UiState.revealInFolder(path) }
+        ]
+        showMenu(items, x, y)
+    }
 
     Connections {
         target: root.lib
         function onViewChanged() {
             songList.currentIndex = -1
             groupGrid.currentIndex = -1
+            folderList.currentIndex = -1
             if (root.lib.view !== 0)
                 root.drilldownFrom = -1
+        }
+        function onFolderChanged() {
+            folderList.currentIndex = -1
         }
     }
 
@@ -190,8 +234,10 @@ Item {
             PageTitle {
                 eyebrow: root.lib.drilldown
                          ? (root.drilldownFrom === 2 ? qsTr("Künstler") : qsTr("Album"))
-                         : qsTr("Sammlung")
-                title: root.lib.drilldown ? root.lib.drilldownTitle : qsTr("Bibliothek")
+                         : (root.lib.view === 3 ? qsTr("Ordner") : qsTr("Sammlung"))
+                title: root.lib.drilldown
+                       ? root.lib.drilldownTitle
+                       : (root.lib.view === 3 ? root.lib.folderTitle : qsTr("Bibliothek"))
                 subtitle: root.lib.scanning
                           ? qsTr("Durchsuche … %1 Dateien").arg(root.lib.scanned)
                           : root.lib.drilldown
@@ -201,21 +247,30 @@ Item {
                                                            : qsTr("%1 Alben").arg(root.lib.totalCount))
                               : root.lib.view === 2
                                 ? qsTr("%n Künstler", "", root.lib.totalCount)
-                                : qsTr("%n Titel", "", root.lib.totalCount)
+                                : root.lib.view === 3
+                                  ? (root.lib.folderPath.length === 0
+                                     ? qsTr("%n Ordner", "", root.lib.totalCount)
+                                     : qsTr("%n Titel", "", root.lib.totalCount))
+                                  : qsTr("%n Titel", "", root.lib.totalCount)
             }
             Item { Layout.fillWidth: true }
 
             SearchField {
                 id: search
                 Layout.preferredWidth: Math.min(280, root.width * 0.28)
-                placeholder: root.lib.drilldown ? qsTr("Im Album suchen …")
-                                                : qsTr("Titel, Künstler, Album …")
+                placeholder: root.lib.drilldown
+                             ? qsTr("Im Album suchen …")
+                             : (root.lib.view === 3 ? qsTr("Im Ordner suchen …")
+                                                    : qsTr("Titel, Künstler, Album …"))
                 onTextChanged: searchDebounce.restart()
                 onCancelled: {
+                    searchDebounce.stop()
                     search.text = ""
                     root.lib.query = ""
                     if (root.lib.view === 0)
                         songList.forceActiveFocus()
+                    else if (root.lib.view === 3)
+                        folderList.forceActiveFocus()
                     else
                         groupGrid.forceActiveFocus()
                 }
@@ -223,7 +278,7 @@ Item {
             }
 
             LibrarySortMenu {
-                visible: root.lib.view === 0 && !root.lib.drilldown
+                visible: (root.lib.view === 0 || root.lib.view === 3) && !root.lib.drilldown
                 sortKey: root.lib.sortKey
                 descending: root.lib.sortDescending
                 narrow: root.isNarrow
@@ -231,6 +286,13 @@ Item {
                 onDescendingToggled: root.lib.sortDescending = !root.lib.sortDescending
             }
 
+            IconButton {
+                icon: "duplicates"
+                iconSize: 16
+                buttonSize: 36
+                tooltip: qsTr("Dubletten suchen")
+                onClicked: duplicatesDialog.openDialog()
+            }
             IconButton {
                 icon: "folder"
                 iconSize: 16
@@ -297,6 +359,35 @@ Item {
             }
 
             Rectangle {
+                visible: root.lib.view === 3 && root.lib.folderPath.length > 0
+                implicitHeight: 38
+                implicitWidth: folderBackRow.implicitWidth + 24
+                radius: Theme.radiusM
+                color: folderBackHover.hovered ? Theme.bg3 : Theme.bgGlass
+                border.width: 1
+                border.color: folderBackHover.hovered ? Theme.strokeStrong : Theme.stroke
+                Behavior on color { ColorAnimation { duration: Theme.durFast } }
+                Row {
+                    id: folderBackRow
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Icon { name: "back"; size: 13; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
+                    Text {
+                        text: qsTr("Übergeordnet")
+                        color: Theme.textSecondary
+                        font.pixelSize: Theme.fontS
+                        font.family: Theme.fontFamily
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Übergeordneten Ordner öffnen")
+                Accessible.onPressAction: root.lib.leaveFolder()
+                HoverHandler { id: folderBackHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: root.lib.leaveFolder() }
+            }
+
+            Rectangle {
                 visible: !root.lib.drilldown
                 implicitHeight: 38
                 implicitWidth: viewRow.implicitWidth + 8
@@ -310,7 +401,7 @@ Item {
                     anchors.centerIn: parent
                     spacing: 2
                     Repeater {
-                        model: [qsTr("Titel"), qsTr("Alben"), qsTr("Künstler")]
+                        model: [qsTr("Titel"), qsTr("Alben"), qsTr("Künstler"), qsTr("Ordner")]
                         Rectangle {
                             required property int index
                             required property string modelData
@@ -512,10 +603,85 @@ Item {
                 }
             }
 
+            ListView {
+                id: folderList
+                anchors.fill: parent
+                visible: root.lib.view === 3
+                activeFocusOnTab: true
+                onActiveFocusChanged: {
+                    if (activeFocus) {
+                        UiState.focusedList = folderList
+                        if (currentIndex < 0 && count > 0) currentIndex = 0
+                    } else if (UiState.focusedList === folderList) {
+                        UiState.focusedList = null
+                    }
+                }
+                Keys.onUpPressed: (e) => { root.moveFolderSelection(-1); e.accepted = true }
+                Keys.onDownPressed: (e) => { root.moveFolderSelection(1); e.accepted = true }
+                Keys.onReturnPressed: (e) => { root.playSelectedFolderItem(); e.accepted = true }
+                Keys.onEnterPressed: (e) => { root.playSelectedFolderItem(); e.accepted = true }
+                clip: true
+                model: root.lib
+                spacing: 2
+                cacheBuffer: 700
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar {
+                    policy: folderList.count > 0 ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                    visible: size < 0.999
+                    contentItem: Rectangle { implicitWidth: 6; radius: 3; color: Theme.strokeStrong }
+                }
+                delegate: Item {
+                    id: folderDelegate
+                    required property int index
+                    required property string title
+                    required property string subtitle
+                    required property string path
+                    required property var duration
+                    required property int rating
+                    required property bool isGroup
+                    required property int trackCount
+                    required property string cover
+                    width: folderList.width
+                    height: 54
+                    LibraryFolderRow {
+                        anchors.fill: parent
+                        visible: folderDelegate.isGroup
+                        ownerList: folderList
+                        index: folderDelegate.index
+                        title: folderDelegate.title
+                        subtitle: folderDelegate.subtitle
+                        path: folderDelegate.path
+                        trackCount: folderDelegate.trackCount
+                        cover: folderDelegate.cover
+                        onOpenRequested: (p) => root.openFolder(p)
+                        onPlayRequested: (p) => root.playFolder(p)
+                        onContextRequested: (p, x, y) => root.showFolderMenu(p, x, y)
+                    }
+                    LibrarySongRow {
+                        anchors.fill: parent
+                        visible: !folderDelegate.isGroup
+                        ownerList: folderList
+                        index: folderDelegate.index
+                        title: folderDelegate.title
+                        subtitle: folderDelegate.subtitle
+                        path: folderDelegate.path
+                        duration: folderDelegate.duration
+                        rating: folderDelegate.rating
+                        isGroup: false
+                        trackCount: folderDelegate.trackCount
+                        selected: root.selectedPaths.indexOf(folderDelegate.path) >= 0
+                        onGroupRequested: (name, subtitle) => root.openGroup(name, subtitle)
+                        onSelectionToggled: (row, path) => root.toggleSelection(row, path)
+                        onContextRequested: (row, path, rating, x, y) =>
+                            root.showSongMenu(row, path, rating, x, y)
+                    }
+                }
+            }
+
             GridView {
                 id: groupGrid
                 anchors.fill: parent
-                visible: root.lib.view !== 0
+                visible: root.lib.view === 1 || root.lib.view === 2
                 activeFocusOnTab: true
                 onActiveFocusChanged: {
                     if (activeFocus) {
@@ -554,10 +720,24 @@ Item {
                 anchors.centerIn: parent
                 filtered: root.lib.query.length > 0
                 visible: root.lib.count === 0 && !root.lib.scanning
+                         && !(root.lib.view === 3 && root.lib.folderPath.length > 0)
                 onAddFolderRequested: root.addFolderRequested()
+            }
+            Text {
+                anchors.centerIn: parent
+                width: parent.width - 40
+                horizontalAlignment: Text.AlignHCenter
+                visible: root.lib.count === 0 && !root.lib.scanning
+                         && root.lib.view === 3 && root.lib.folderPath.length > 0
+                text: root.lib.query.length > 0 ? qsTr("Keine Treffer in diesem Ordner.")
+                                                : qsTr("Dieser Ordner enthält keine Titel.")
+                color: Theme.textTertiary
+                font.pixelSize: Theme.fontS
+                font.family: Theme.fontFamily
             }
 
             ContextMenu { id: contextMenu }
+            DuplicateDialog { id: duplicatesDialog }
             TagEditDialog { id: tagEditDialog }
             TrackInfoDialog { id: infoDialog }
             PlaylistPicker {
@@ -575,6 +755,8 @@ Item {
                 width: 400
                 padding: 24
                 modal: true
+                onOpened: UiState.modalCount += 1
+                onClosed: UiState.modalCount = Math.max(0, UiState.modalCount - 1)
                 anchors.centerIn: Overlay.overlay
                 closePolicy: Popup.CloseOnEscape
                 background: Rectangle {

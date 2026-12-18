@@ -49,11 +49,16 @@ Item {
         trackList.currentIndex = next
         trackList.positionViewAtIndex(next, ListView.Contain)
     }
+    function playTrackAt(row) {
+        const src = root.tracks.sourceRow(row)
+        if (root.hasOpen && src >= 0)
+            Player.playPlaylistRow(Player.currentPlaylistId, src)
+    }
     function playSelectedTrack() {
-        // currentIndex is a row of the filtered view; resolve the path so a filtered list
-        // does not play the wrong underlying playlist entry.
-        if (root.hasOpen && trackList.currentItem)
-            Player.playPlaylistPath(Player.currentPlaylistId, trackList.currentItem.path)
+        // currentIndex is a row of the filtered view; resolve the source row so a filtered
+        // list and duplicate paths both play the exact selected entry.
+        if (root.hasOpen && trackList.currentIndex >= 0)
+            root.playTrackAt(trackList.currentIndex)
     }
     function askRename(id) {
         const target = id > 0 ? id : Player.currentPlaylistId
@@ -111,7 +116,7 @@ Item {
     function showTrackMenu(index, path, x, y) {
         const items = [
             { type: "item", label: qsTr("Abspielen"), icon: "play",
-              action: () => Player.playPlaylistPath(Player.currentPlaylistId, path) },
+              action: () => root.playTrackAt(index) },
             { type: "sep" },
             { type: "item", label: qsTr("Im Ordner zeigen"), icon: "folder",
               action: () => UiState.revealInFolder(path) }
@@ -376,8 +381,9 @@ Item {
                             visible: root.hasOpen
                             buttonSize: 46
                             iconSize: 18
-                            playing: false
-                            onClicked: Player.playPlaylist(Player.currentPlaylistId)
+                            playing: Player.playing
+                            onClicked: Player.playing ? Player.togglePlay()
+                                                      : Player.playPlaylist(Player.currentPlaylistId)
                         }
                         IconButton {
                             visible: root.hasOpen
@@ -532,6 +538,8 @@ Item {
         width: 420
         padding: 24
         modal: true
+        onOpened: UiState.modalCount += 1
+        onClosed: UiState.modalCount = Math.max(0, UiState.modalCount - 1)
         focus: true
         anchors.centerIn: Overlay.overlay
         closePolicy: Popup.CloseOnEscape
@@ -639,6 +647,8 @@ Item {
         modal: true
         anchors.centerIn: Overlay.overlay
         closePolicy: Popup.CloseOnEscape
+        onOpened: UiState.modalCount += 1
+        onClosed: UiState.modalCount = Math.max(0, UiState.modalCount - 1)
         background: Rectangle {
             radius: Theme.radiusL
             color: Theme.bg2

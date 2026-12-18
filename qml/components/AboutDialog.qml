@@ -301,7 +301,7 @@ Popup {
             }
             Item { Layout.fillWidth: true }
             Text {
-                text: qsTr("F1 öffnet diesen Dialog")
+                text: qsTr("%1 öffnet diesen Dialog").arg(Keymap.displaySequence("about"))
                 color: Theme.textTertiary
                 font.pixelSize: Theme.fontXS
                 font.family: Theme.fontFamily

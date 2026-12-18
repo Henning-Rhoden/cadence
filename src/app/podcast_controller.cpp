@@ -33,7 +33,7 @@ QString plain(const QString& html) {
         const uint code = digits.startsWith(u'x', Qt::CaseInsensitive) ? digits.mid(1).toUInt(&ok, 16)
                                                                        : digits.toUInt(&ok, 10);
         if (ok && code > 0 && code <= 0x10FFFF) {
-            const char32_t cp = static_cast<char32_t>(code);
+            const auto cp = static_cast<char32_t>(code);
             decoded += QString::fromUcs4(&cp, 1);
         } else {
             decoded += match.captured(0);
@@ -92,6 +92,7 @@ void PodcastController::search(const QString& query) {
     QNetworkRequest req(url);
     req.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(kUserAgent));
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    req.setTransferTimeout(15000);
     const quint64 gen = generation_;
     auto* requestReply = net_.get(req);
     searchReply_ = requestReply;
@@ -179,16 +180,19 @@ void PodcastController::openFeed(const QVariantMap& podcast) {
 }
 
 void PodcastController::openFeedUrl(const QString& feedUrl, const QString& title) {
-    if (feedUrl.isEmpty())
-        return;
     if (auto* stale = feedReply_) {
         feedReply_ = nullptr;
         disconnect(stale, nullptr, this, nullptr);
         stale->abort();
         stale->deleteLater();
     }
+    if (feedUrl.isEmpty()) {
+        setLoading(false);
+        return;
+    }
     const QUrl url(feedUrl);
     if (!url.isValid() || (url.scheme() != QLatin1String("http") && url.scheme() != QLatin1String("https"))) {
+        setLoading(false);
         emit failed(tr("Ungültige Feed-Adresse"));
         return;
     }
@@ -199,6 +203,7 @@ void PodcastController::openFeedUrl(const QString& feedUrl, const QString& title
     QNetworkRequest req{url};
     req.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(kUserAgent));
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    req.setTransferTimeout(15000);
     auto* requestReply = net_.get(req);
     feedReply_ = requestReply;
     connect(requestReply, &QNetworkReply::finished, this, [this, requestReply] {

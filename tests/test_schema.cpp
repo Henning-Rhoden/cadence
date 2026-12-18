@@ -42,6 +42,19 @@ void writeVersion(const std::filesystem::path& file, int version) {
     sqlite3_close(raw);
 }
 
+bool hasIndex(const std::filesystem::path& file, const std::string& name) {
+    sqlite3* raw = nullptr;
+    REQUIRE(sqlite3_open(file.string().c_str(), &raw) == SQLITE_OK);
+    sqlite3_stmt* st = nullptr;
+    REQUIRE(sqlite3_prepare_v2(raw, "SELECT 1 FROM sqlite_master WHERE type='index' AND name=?1", -1, &st,
+                               nullptr) == SQLITE_OK);
+    sqlite3_bind_text(st, 1, name.c_str(), static_cast<int>(name.size()), SQLITE_TRANSIENT);
+    const bool found = sqlite3_step(st) == SQLITE_ROW;
+    sqlite3_finalize(st);
+    sqlite3_close(raw);
+    return found;
+}
+
 TrackRecord sample(const std::string& path) {
     TrackRecord r;
     r.path = path;
@@ -59,14 +72,15 @@ TEST_CASE("LibraryDb stamps the schema version it migrates to") {
     {
         auto db = LibraryDb::open(file);
         REQUIRE(db.has_value());
-        REQUIRE(readVersion(file) == 5);
+        REQUIRE(readVersion(file) == 6);
+        REQUIRE(hasIndex(file, "idx_tracks_album_artist_title"));
         REQUIRE(db->upsert(sample("/music/a.flac"), 1, "/music") > 0);
     }
     // A second open must not run the migration again and must keep the data.
     {
         auto db = LibraryDb::open(file);
         REQUIRE(db.has_value());
-        REQUIRE(readVersion(file) == 5);
+        REQUIRE(readVersion(file) == 6);
         REQUIRE(db->count() == 1);
     }
 }
@@ -84,7 +98,7 @@ TEST_CASE("A database with a lost user_version is migrated again without data lo
     {
         auto db = LibraryDb::open(file);
         REQUIRE(db.has_value());
-        REQUIRE(readVersion(file) == 5);
+        REQUIRE(readVersion(file) == 6);
         REQUIRE(db->count() == 1);
         const auto rec = db->trackByPath("/music/b.flac");
         REQUIRE(rec.has_value());

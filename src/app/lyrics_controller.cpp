@@ -90,6 +90,7 @@ void LyricsController::fetchOnline() {
     QNetworkRequest req(url);
     req.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(kUserAgent));
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    req.setTransferTimeout(15000);
     const quint64 gen = generation_;
     auto* requestReply = net_.get(req);
     reply_ = requestReply;

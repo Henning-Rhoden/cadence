@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <functional>
 #include <random>
+#include <vector>
 
 using namespace cadence;
 
@@ -84,6 +85,30 @@ TEST_CASE("TagEditor loads existing tags and writes edits back") {
     REQUIRE(rec.has_value());
     REQUIRE(rec->title == "Neuer Titel");
     REQUIRE(rec->artist == "Neuer Künstler");
+
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("TagEditor tags load results with the request id and refuses a concurrent load") {
+    ensureApp();
+    const auto path = test::writeSineWav(1);
+    const QString qpath = QString::fromStdString(path.string());
+    TagEditor editor;
+
+    std::vector<QVariantMap> results;
+    QObject::connect(&editor, &TagEditor::fieldsLoaded,
+                     [&results](const QVariantMap& map) { results.push_back(map); });
+    editor.loadFields({qpath}, 41);
+    // The first load is still marked busy until its queued watcher signal is delivered, so this
+    // immediate second request gets the empty "busy" answer with its own request id.
+    editor.loadFields({qpath}, 42);
+    REQUIRE(waitFor([&] { return results.size() >= 2; }));
+
+    REQUIRE(results.size() == 2);
+    REQUIRE(results[0].value(QStringLiteral("requestId")).toInt() == 42);
+    REQUIRE(results[0].value(QStringLiteral("count")).toInt() == 0);
+    REQUIRE(results[1].value(QStringLiteral("requestId")).toInt() == 41);
+    REQUIRE(results[1].value(QStringLiteral("count")).toInt() == 1);
 
     std::filesystem::remove(path);
 }

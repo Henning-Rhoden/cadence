@@ -533,9 +533,12 @@ void LibraryModel::dropRoot(const std::string& root) {
 
 void LibraryModel::rescan() {
     if (scanning_) {
+        // Stop the current walk and run every root once from the front. This catches files
+        // added after the walker passed them without scanning the current root twice.
+        scanQueue_.clear();
         for (const auto& r : roots_)
-            if (std::ranges::find(scanQueue_, r.toStdString()) == scanQueue_.end())
-                scanQueue_.push_back(r.toStdString());
+            scanQueue_.push_back(r.toStdString());
+        scanner_.request_stop();
         return;
     }
     for (const auto& r : roots_)
@@ -711,9 +714,10 @@ void LibraryModel::startScan(const std::string& root) {
 
                 if (db->mtimeOf(path) != mtime) {
                     if (auto rec = readTrackRecord(path)) {
-                        if (db->upsert(*rec, mtime, root) < 0)
+                        if (db->upsert(*rec, mtime, root) >= 0)
+                            ++added;
+                        else
                             logf(LogLevel::Warning, "upsert failed: {}", path);
-                        ++added;
                     }
                 }
                 if (seen % 200 == 0) {

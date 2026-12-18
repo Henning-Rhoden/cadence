@@ -445,6 +445,8 @@ Item {
                         list.currentIndex = row.index
                         if (row.isCurrent)
                             Player.togglePlay()
+                        else
+                            Player.playQueueIndex(row.index)
                     }
                 }
             }

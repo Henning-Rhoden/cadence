@@ -12,7 +12,10 @@ ApplicationWindow {
     minimumHeight: 660
     visible: true
     color: Theme.bg0
-    title: Player.hasTrack ? Player.title + " – " + Player.artist + " · Cadence" : "Cadence"
+    title: Player.hasTrack
+           ? (Player.artist.length > 0 ? Player.title + " – " + Player.artist + " · Cadence"
+                                       : Player.title + " · Cadence")
+           : "Cadence"
 
     property int page: 0 // 0 now playing … 7 settings
     // A text input owns the keyboard: global single-letter shortcuts would steal the keystrokes.

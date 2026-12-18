@@ -158,6 +158,7 @@ QNetworkRequest Scrobbler::request() const {
     req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
     req.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(kUserAgent));
     req.setRawHeader("Authorization", "Token " + token_.toUtf8());
+    req.setTransferTimeout(15000);
     return req;
 }
 
@@ -186,6 +187,7 @@ void Scrobbler::validateToken() {
     QNetworkRequest req(QUrl(QStringLiteral("https://api.listenbrainz.org/1/validate-token")));
     req.setRawHeader("Authorization", "Token " + token_.toUtf8());
     req.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(kUserAgent));
+    req.setTransferTimeout(15000);
     auto* reply = net_.get(req);
     connect(reply, &QNetworkReply::finished, this, [this, reply] {
         reply->deleteLater();

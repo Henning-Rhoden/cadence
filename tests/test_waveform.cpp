@@ -22,6 +22,12 @@ TEST_CASE("reducePeaks handles empty input") {
     REQUIRE(computeWaveform("/does/not/exist.mp3", 100).empty());
 }
 
+TEST_CASE("computeWaveform ignores network streams") {
+    // A live stream must not trigger a second, endless FFmpeg connection for the player bar.
+    const auto peaks = computeWaveform("http://127.0.0.1:1/stream.mp3", 64);
+    REQUIRE(peaks.empty());
+}
+
 TEST_CASE("computeWaveform decodes a real WAV into normalised buckets") {
     const auto path = test::writeSineWav(1);
     const auto peaks = computeWaveform(path.string(), 64);

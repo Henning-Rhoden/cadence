@@ -98,20 +98,21 @@ Rectangle {
 
         Repeater {
             model: [
-                { icon: "cover", label: qsTr("Wiedergabe"), badge: 0 },
-                { icon: "queue", label: qsTr("Warteschlange"), badge: Player.queue.count },
-                { icon: "library", label: qsTr("Bibliothek"), badge: 0 },
-                { icon: "playlist", label: qsTr("Playlists"), badge: 0 },
-                { icon: "search", label: qsTr("Smart Playlists"), badge: 0 },
-                { icon: "radio", label: qsTr("Radio"), badge: 0 },
-                { icon: "podcast", label: qsTr("Podcasts"), badge: 0 },
-                { icon: "settings", label: qsTr("Einstellungen"), badge: 0 }
+                { icon: "cover", label: qsTr("Wiedergabe") },
+                { icon: "queue", label: qsTr("Warteschlange") },
+                { icon: "library", label: qsTr("Bibliothek") },
+                { icon: "playlist", label: qsTr("Playlists") },
+                { icon: "search", label: qsTr("Smart Playlists") },
+                { icon: "radio", label: qsTr("Radio") },
+                { icon: "podcast", label: qsTr("Podcasts") },
+                { icon: "settings", label: qsTr("Einstellungen") }
             ]
             delegate: Rectangle {
                 id: navItem
                 required property int index
                 required property var modelData
                 readonly property bool selected: root.page === index
+                readonly property int badgeCount: index === 1 ? Player.queue.count : 0
                 Layout.fillWidth: true
                 Layout.preferredHeight: 44
                 radius: Theme.radiusM
@@ -150,7 +151,7 @@ Rectangle {
                         font.weight: navItem.selected ? Font.Medium : Font.Normal
                     }
                     Rectangle {
-                        visible: !root.compact && navItem.modelData.badge > 0
+                        visible: !root.compact && navItem.badgeCount > 0
                         implicitWidth: badgeText.implicitWidth + 12
                         implicitHeight: 18
                         radius: 9
@@ -158,7 +159,7 @@ Rectangle {
                         Text {
                             id: badgeText
                             anchors.centerIn: parent
-                            text: navItem.modelData.badge
+                            text: navItem.badgeCount
                             color: navItem.selected ? Theme.accent : Theme.textTertiary
                             font.pixelSize: 9
                             font.weight: Font.DemiBold

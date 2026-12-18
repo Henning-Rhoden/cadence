@@ -53,8 +53,8 @@ QImage CoverProvider::requestImage(const QString& id, QSize* size, const QSize& 
     QString path = QUrl::fromPercentEncoding(id.toUtf8());
     if (const qsizetype q = path.lastIndexOf(QStringLiteral("?t=")); q >= 0) {
         const QString stamp = path.mid(q + 3);
-        const bool numeric = !stamp.isEmpty() &&
-                             std::all_of(stamp.cbegin(), stamp.cend(), [](QChar c) { return c.isDigit(); });
+        const bool numeric =
+            !stamp.isEmpty() && std::ranges::all_of(stamp, [](QChar c) { return c.isDigit(); });
         if (numeric)
             path = path.left(q);
     }

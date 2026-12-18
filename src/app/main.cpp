@@ -24,6 +24,7 @@
 #include <QWindow>
 
 #include <cstdlib>
+#include <memory>
 
 int main(int argc, char* argv[]) {
     if (qEnvironmentVariableIsSet("CADENCE_DEBUG"))
@@ -84,37 +85,42 @@ int main(int argc, char* argv[]) {
             ipcServer.data(), &QLocalServer::newConnection, &app,
             [&engine, &player, &pendingIpc, &pendingRaise, ipcServer = ipcServer.data()] {
                 while (auto* socket = ipcServer->nextPendingConnection()) {
-                    // A second launch without arguments sends no data and only closes the
-                    // socket, so handle the raise on both readyRead and disconnected.
-                    auto handle = [socket, &engine, &player, &pendingIpc, &pendingRaise] {
-                        const auto data = socket->readAll();
-                        QList<QUrl> urls;
-                        for (const auto& line : data.split('\n')) {
-                            const QString arg = QString::fromUtf8(line).trimmed();
-                            if (arg.isEmpty())
-                                continue;
-                            urls << (arg.contains(QStringLiteral("://")) ? QUrl(arg)
-                                                                         : QUrl::fromLocalFile(arg));
-                        }
-                        if (!urls.isEmpty()) {
-                            if (player)
-                                player->openFiles(urls);
-                            else {
-                                pendingIpc += urls;
-                                pendingRaise = true;
+                    auto buffer = std::make_shared<QByteArray>();
+                    QObject::connect(socket, &QLocalSocket::readyRead, socket,
+                                     [socket, buffer] { buffer->append(socket->readAll()); });
+                    QObject::connect(
+                        socket, &QLocalSocket::disconnected, socket,
+                        [socket, buffer, &engine, &player, &pendingIpc, &pendingRaise] {
+                            // A second launch writes all arguments and then disconnects. Wait for
+                            // the full payload: opening partial reads would split long paths/URLs.
+                            buffer->append(socket->readAll());
+                            QList<QUrl> urls;
+                            for (const auto& line : buffer->split('\n')) {
+                                const QString arg = QString::fromUtf8(line).trimmed();
+                                if (arg.isEmpty())
+                                    continue;
+                                urls << (arg.contains(QStringLiteral("://")) ? QUrl(arg)
+                                                                             : QUrl::fromLocalFile(arg));
                             }
-                        }
-                        if (!engine.rootObjects().isEmpty())
-                            if (auto* w = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst())) {
-                                w->show();
-                                w->raise();
-                                w->requestActivate();
+                            if (!urls.isEmpty()) {
+                                if (player)
+                                    player->openFiles(urls);
+                                else {
+                                    pendingIpc += urls;
+                                    pendingRaise = true;
+                                }
                             }
-                    };
-                    QObject::connect(socket, &QLocalSocket::readyRead, socket, handle);
-                    QObject::connect(socket, &QLocalSocket::disconnected, socket, handle);
+                            if (!engine.rootObjects().isEmpty())
+                                if (auto* w =
+                                        qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst())) {
+                                    w->show();
+                                    w->raise();
+                                    w->requestActivate();
+                                }
+                            socket->deleteLater();
+                        });
                     if (socket->bytesAvailable() > 0)
-                        handle();
+                        buffer->append(socket->readAll());
                 }
             });
     }

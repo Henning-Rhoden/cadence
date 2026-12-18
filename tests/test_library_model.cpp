@@ -146,6 +146,8 @@ TEST_CASE("LibraryModel rating write-through updates loaded song rows") {
     REQUIRE(rec);
     REQUIRE(lib.setRating(QString::fromStdString(rec->path), 4));
     REQUIRE(lib.record(0)->rating == 4);
+    REQUIRE_FALSE(lib.setRating(QStringLiteral("/does/not/exist.wav"), 3));
+    REQUIRE(lib.record(0)->rating == 4);
     std::error_code ec;
     fs::remove_all(root, ec);
 }

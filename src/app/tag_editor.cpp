@@ -111,18 +111,28 @@ void TagEditor::setBusy(bool busy) {
     emit busyChanged();
 }
 
-void TagEditor::loadFields(const QStringList& paths) {
+void TagEditor::loadFields(const QStringList& paths, int requestId) {
+    auto emptyResult = [requestId] {
+        QVariantMap out;
+        out.insert(QStringLiteral("count"), 0);
+        out.insert(QStringLiteral("requestId"), requestId);
+        return out;
+    };
     if (paths.isEmpty()) {
-        emit fieldsLoaded({});
+        emit fieldsLoaded(emptyResult());
         return;
     }
     if (busy_) {
         // Never leave a freshly opened dialog on "Lade …" forever.
-        emit fieldsLoaded({});
+        emit fieldsLoaded(emptyResult());
         return;
     }
     setBusy(true);
-    loadWatcher_.setFuture(QtConcurrent::run([paths] { return loadFieldsSync(paths); }));
+    loadWatcher_.setFuture(QtConcurrent::run([paths, requestId] {
+        auto map = loadFieldsSync(paths);
+        map.insert(QStringLiteral("requestId"), requestId);
+        return map;
+    }));
 }
 
 void TagEditor::saveFields(const QStringList& paths, const QVariantMap& fields, const QString& coverPath,

@@ -617,6 +617,22 @@ TEST_CASE("LibraryDb search sorts rating play count and year") {
     REQUIRE(db->trackByPath("/m/a.flac")->rating == 5);
 }
 
+TEST_CASE("LibraryDb report rating and play count updates only for existing tracks") {
+    resetDb();
+    auto db = LibraryDb::open(kFile);
+    REQUIRE(db);
+    TrackRecord t;
+    t.path = "/m/track.flac";
+    t.title = "Track";
+    REQUIRE(db->upsert(t, 1, "/m") > 0);
+
+    REQUIRE(db->setRating("/m/track.flac", 3));
+    REQUIRE(db->setRating("/m/track.flac", 3)); // same value still matches the row
+    REQUIRE_FALSE(db->setRating("/m/missing.flac", 3));
+    REQUIRE(db->incrementPlayCount("/m/track.flac", 100));
+    REQUIRE_FALSE(db->incrementPlayCount("/m/missing.flac", 100));
+}
+
 TEST_CASE("countMatching agrees with search on the LIKE fallback") {
     resetDb();
     auto db = LibraryDb::open(kFile);

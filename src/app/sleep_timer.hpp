@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QTimer>
 
@@ -25,8 +26,9 @@ class SleepTimer : public QObject {
 
   private:
     QTimer timer_;
+    QElapsedTimer elapsed_;
     int minutes_ = 0;
-    qint64 deadlineMs_ = 0;
+    qint64 durationMs_ = 0;
 };
 
 } // namespace cadence

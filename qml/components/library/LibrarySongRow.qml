@@ -193,8 +193,12 @@ Rectangle {
                 return
             row.ownerList.forceActiveFocus()
             row.ownerList.currentIndex = row.index
-            if (!row.isGroup && row.ownerList.selectMode)
+            if (row.isGroup)
+                return
+            if (row.ownerList.selectMode)
                 row.selectionToggled(row.index, row.path)
+            else
+                Player.playLibraryRow(row.index)
         }
         onDoubleTapped: {
             if (!row.isGroup && row.ownerList !== null && row.ownerList.selectMode)

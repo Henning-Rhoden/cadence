@@ -25,7 +25,8 @@ class TagEditor : public QObject {
 
     /// Reads the current tags of `paths`. An empty list answers with an empty map immediately.
     /// Values that differ across the selection are null (QML shows "mixed").
-    Q_INVOKABLE void loadFields(const QStringList& paths);
+    /// `requestId` is echoed in the result so the dialog can ignore results of an older request.
+    Q_INVOKABLE void loadFields(const QStringList& paths, int requestId = 0);
 
     /// Writes the supplied fields to every path. Missing or null keys stay unchanged.
     /// `coverPath` embeds a local image, `coverRemove` strips embedded art.

@@ -10,10 +10,10 @@ namespace {
 
 std::string trim(std::string_view value) {
     const auto notSpace = [](unsigned char c) { return !std::isspace(c); };
-    const auto first = std::find_if(value.begin(), value.end(), notSpace);
+    const auto first = std::ranges::find_if(value.begin(), value.end(), notSpace);
     if (first == value.end())
         return {};
-    const auto last = std::find_if(value.rbegin(), value.rend(), notSpace).base();
+    const auto last = std::ranges::find_if(value.rbegin(), value.rend(), notSpace).base();
     return std::string(first, last);
 }
 
@@ -58,8 +58,8 @@ CueSheet parseCueSheet(const std::filesystem::path& cuePath) {
 
         const auto split = line.find_first_of(" \t");
         std::string command = line.substr(0, split);
-        std::transform(command.begin(), command.end(), command.begin(),
-                       [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+        std::ranges::transform(command, command.begin(),
+                               [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
         const std::string_view rest =
             split == std::string::npos ? std::string_view{} : std::string_view(line).substr(split + 1);
 
@@ -76,7 +76,7 @@ CueSheet parseCueSheet(const std::filesystem::path& cuePath) {
             std::filesystem::path path(name);
             if (path.is_relative())
                 path = parent / path;
-            if (std::find(sheet.files.begin(), sheet.files.end(), path) == sheet.files.end())
+            if (std::ranges::find(sheet.files, path) == sheet.files.end())
                 sheet.files.push_back(std::move(path));
         }
     }

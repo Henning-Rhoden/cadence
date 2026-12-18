@@ -4,6 +4,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <chrono>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <random>
@@ -32,6 +33,36 @@ const std::vector<unsigned char> kPng{
     0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00,
     0x00, 0x00, 0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01,
     0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82};
+void writeSineAiff(const std::filesystem::path& path) {
+    constexpr std::uint32_t frames = 441; // 0.01 s at 44.1 kHz
+    constexpr std::uint32_t dataBytes = frames * 4;
+    std::ofstream f(path, std::ios::binary);
+    auto w16 = [&](std::uint16_t v) {
+        const unsigned char b[2] = {static_cast<unsigned char>(v >> 8), static_cast<unsigned char>(v)};
+        f.write(reinterpret_cast<const char*>(b), 2);
+    };
+    auto w32 = [&](std::uint32_t v) {
+        const unsigned char b[4] = {static_cast<unsigned char>(v >> 24), static_cast<unsigned char>(v >> 16),
+                                    static_cast<unsigned char>(v >> 8), static_cast<unsigned char>(v)};
+        f.write(reinterpret_cast<const char*>(b), 4);
+    };
+    f.write("FORM", 4);
+    w32(46 + dataBytes);
+    f.write("AIFF", 4);
+    f.write("COMM", 4);
+    w32(18);
+    w16(2);
+    w32(frames);
+    w16(16);
+    const unsigned char rate80[10] = {0x40, 0x0E, 0xAC, 0x44, 0, 0, 0, 0, 0, 0};
+    f.write(reinterpret_cast<const char*>(rate80), 10);
+    f.write("SSND", 4);
+    w32(8 + dataBytes);
+    w32(0);
+    w32(0);
+    std::vector<char> silence(dataBytes, 0);
+    f.write(silence.data(), static_cast<std::streamsize>(silence.size()));
+}
 } // namespace
 
 TEST_CASE("readCoverBytes falls back to folder artwork") {
@@ -120,6 +151,25 @@ TEST_CASE("writeTrackTags writes fields and embeds a cover in WAV") {
     REQUIRE(writeTrackTags(audio, removeCover).has_value());
     REQUIRE(readCoverBytes(audio).empty());
 
+    std::filesystem::remove(audio);
+}
+
+TEST_CASE("writeTrackTags embeds and removes a cover in AIFF") {
+    std::filesystem::create_directories(kDir);
+    const auto audio = kDir / "cover.aiff";
+    writeSineAiff(audio);
+
+    TagEditFields replace;
+    replace.coverBytes = kPng;
+    replace.coverMime = "image/png";
+    replace.coverAction = TagEditFields::CoverAction::Replace;
+    REQUIRE(writeTrackTags(audio, replace).has_value());
+    REQUIRE(readCoverBytes(audio) == kPng);
+
+    TagEditFields remove;
+    remove.coverAction = TagEditFields::CoverAction::Remove;
+    REQUIRE(writeTrackTags(audio, remove).has_value());
+    REQUIRE(readCoverBytes(audio).empty());
     std::filesystem::remove(audio);
 }
 

@@ -233,7 +233,7 @@ bool addColumnIfMissing(sqlite3* db, const char* table, const char* column, cons
 
 /// Schema version of the library database. Bump this when the schema changes and extend
 /// `migrateSchema` with the matching, idempotent step.
-inline constexpr int kSchemaVersion = 5;
+inline constexpr int kSchemaVersion = 6;
 
 int readUserVersion(sqlite3* db) {
     Stmt st(db, "PRAGMA user_version");
@@ -299,6 +299,8 @@ bool migrateSchema(sqlite3* db, bool& fts) {
             CREATE INDEX IF NOT EXISTS idx_tracks_root ON tracks(root);
             CREATE INDEX IF NOT EXISTS idx_tracks_genre ON tracks(genre);
             CREATE INDEX IF NOT EXISTS idx_tracks_rating ON tracks(rating);
+            CREATE INDEX IF NOT EXISTS idx_tracks_album_artist_title
+                ON tracks(album, COALESCE(NULLIF(album_artist,''), artist), title, path);
         )sql");
 
     if (ok) {
@@ -740,14 +742,14 @@ bool LibraryDb::setRating(const std::string& path, int rating) {
     Stmt st(db_, "UPDATE tracks SET rating=?1 WHERE path=?2");
     st.i32(1, rating);
     st.text(2, path);
-    return st.done();
+    return st.done() && sqlite3_changes(db_) > 0;
 }
 
 bool LibraryDb::incrementPlayCount(const std::string& path, std::int64_t playedAtMs) {
     Stmt st(db_, "UPDATE tracks SET play_count = play_count + 1, last_played_ms=?1 WHERE path=?2");
     st.i64(1, playedAtMs);
     st.text(2, path);
-    return st.done();
+    return st.done() && sqlite3_changes(db_) > 0;
 }
 
 bool LibraryDb::updateTags(const TrackRecord& rec) {
@@ -1056,10 +1058,10 @@ bool LibraryDb::addToPlaylist(std::int64_t id, const std::vector<TrackRecord>& t
         }
         sqlite3_reset(ins.s);
     }
-    if (!exec(db_, ok ? "RELEASE pl_add" : "ROLLBACK TO pl_add"))
+    if (!ok && !exec(db_, "ROLLBACK TO pl_add"))
         return false;
-    if (!ok)
-        exec(db_, "RELEASE pl_add");
+    if (!exec(db_, "RELEASE pl_add"))
+        return false;
     return ok;
 }
 
@@ -1071,10 +1073,10 @@ bool LibraryDb::removePlaylistItem(std::int64_t id, int row) {
     if (!exec(db_, "SAVEPOINT pl_del"))
         return false;
     const bool ok = writePlaylistItems(db_, id, items);
-    if (!exec(db_, ok ? "RELEASE pl_del" : "ROLLBACK TO pl_del"))
+    if (!ok && !exec(db_, "ROLLBACK TO pl_del"))
         return false;
-    if (!ok)
-        exec(db_, "RELEASE pl_del");
+    if (!exec(db_, "RELEASE pl_del"))
+        return false;
     return ok;
 }
 
@@ -1091,10 +1093,10 @@ bool LibraryDb::movePlaylistItem(std::int64_t id, int from, int to) {
     if (!exec(db_, "SAVEPOINT pl_move"))
         return false;
     const bool ok = writePlaylistItems(db_, id, items);
-    if (!exec(db_, ok ? "RELEASE pl_move" : "ROLLBACK TO pl_move"))
+    if (!ok && !exec(db_, "ROLLBACK TO pl_move"))
         return false;
-    if (!ok)
-        exec(db_, "RELEASE pl_move");
+    if (!exec(db_, "RELEASE pl_move"))
+        return false;
     return ok;
 }
 

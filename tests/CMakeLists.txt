@@ -33,7 +33,8 @@ if(CADENCE_BUILD_APP)
         test_tag_editor.cpp
         test_scrobbler.cpp
         test_online_metadata.cpp
-        test_podcast_controller.cpp)
+        test_podcast_controller.cpp
+        test_sleep_timer.cpp)
     target_compile_definitions(cadence_tests PRIVATE CADENCE_VERSION="${PROJECT_VERSION}")
     target_link_libraries(cadence_tests PRIVATE cadence_app)
 endif()

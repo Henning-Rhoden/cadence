@@ -69,3 +69,15 @@ TEST_CASE("PodcastController rejects non-http feed URLs") {
     REQUIRE(failed);
     REQUIRE_FALSE(pc.loading());
 }
+
+TEST_CASE("PodcastController clears loading when an invalid URL replaces a running feed request") {
+    ensureApp();
+    PodcastController pc;
+    int failed = 0;
+    QObject::connect(&pc, &PodcastController::failed, [&failed](const QString&) { ++failed; });
+    pc.openFeedUrl(QStringLiteral("http://127.0.0.1:1/feed.xml"), QStringLiteral("slow"));
+    REQUIRE(pc.loading());
+    pc.openFeedUrl(QStringLiteral("file:///etc/passwd"), QStringLiteral("bad"));
+    REQUIRE_FALSE(pc.loading());
+    REQUIRE(failed == 1);
+}

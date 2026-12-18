@@ -53,6 +53,10 @@ std::vector<float> reducePeaks(const std::vector<float>& blockPeaks, int buckets
 std::vector<float> computeWaveform(const std::string& path, int buckets, const std::stop_token& stop) {
     if (stop.stop_requested())
         return {};
+    // Streams have no finite waveform. Decoding an HTTP stream here would open a second
+    // connection to a live source and read forever.
+    if (path.starts_with("http://") || path.starts_with("https://"))
+        return {};
     const auto key = cacheKey(path, buckets);
     {
         std::lock_guard lock(gCacheMutex);

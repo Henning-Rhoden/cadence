@@ -77,6 +77,9 @@ void PlayerController::tick() {
     appliedRgDb_ = static_cast<qreal>(s.appliedRgDb);
     const bool rgCh = std::abs(appliedRgDb_ - prevRg) > 0.05;
     snap_ = s;
+    // Count the play as soon as half of the track was heard, even if the listener pauses
+    // afterwards and closes the app before a title change or stop.
+    maybeRecordPlay();
     // Periodic crash protection: a hard kill should not lose more than a few seconds of position.
     if (snap_.state == PlayState::Playing && snap_.positionMs > 0 && (snap_.positionMs % 10000) < 20)
         scheduleStateSave();

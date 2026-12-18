@@ -45,11 +45,9 @@ Popup {
             }
         }
 
-        GridLayout {
+        ColumnLayout {
             Layout.fillWidth: true
-            columns: 2
-            columnSpacing: 18
-            rowSpacing: 8
+            spacing: 8
 
             Repeater {
                 model: [
@@ -70,21 +68,25 @@ Popup {
                     [qsTr("Zuletzt gespielt"), root.info.lastPlayedMs > 0
                         ? new Date(root.info.lastPlayedMs).toLocaleString() : ""]
                 ]
-                Text {
-                    required property var modelData
-                    text: modelData[0]
-                    color: Theme.textTertiary
-                    font.pixelSize: Theme.fontS
-                    font.family: Theme.fontFamily
-                }
-                Text {
+                delegate: RowLayout {
                     required property var modelData
                     Layout.fillWidth: true
-                    text: modelData[1] && String(modelData[1]).length > 0 ? modelData[1] : "–"
-                    color: Theme.textPrimary
-                    elide: Text.ElideRight
-                    font.pixelSize: Theme.fontS
-                    font.family: Theme.fontFamily
+                    spacing: 18
+                    Text {
+                        Layout.preferredWidth: 150
+                        text: modelData[0]
+                        color: Theme.textTertiary
+                        font.pixelSize: Theme.fontS
+                        font.family: Theme.fontFamily
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: modelData[1] && String(modelData[1]).length > 0 ? modelData[1] : "–"
+                        color: Theme.textPrimary
+                        elide: Text.ElideRight
+                        font.pixelSize: Theme.fontS
+                        font.family: Theme.fontFamily
+                    }
                 }
             }
         }

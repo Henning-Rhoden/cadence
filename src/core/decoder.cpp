@@ -4,6 +4,7 @@
 #include "types.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <thread>
 
@@ -40,9 +41,27 @@ struct Decoder::Impl {
     EngineError lastErrorCode = EngineError::None;
     bool eof = false;
     bool needSkipCalc = false;
+    bool network = false;
+    std::atomic<std::int64_t> deadlineTicks{0};
+    static constexpr auto kNetworkTimeout = std::chrono::seconds(15);
     std::int64_t seekTarget = 0;
     std::int64_t skipRemaining = 0;
     int eagainRetries = 0;
+
+    static int interruptCallback(void* opaque) {
+        auto* self = static_cast<Impl*>(opaque);
+        if (!self || !self->network)
+            return 0;
+        const auto now = std::chrono::steady_clock::now().time_since_epoch().count();
+        return now >= self->deadlineTicks.load(std::memory_order_relaxed) ? 1 : 0;
+    }
+
+    void touch() {
+        if (!network)
+            return;
+        const auto deadline = std::chrono::steady_clock::now() + kNetworkTimeout;
+        deadlineTicks.store(deadline.time_since_epoch().count(), std::memory_order_relaxed);
+    }
 
     ~Impl() {
         av_frame_free(&frame);
@@ -113,21 +132,35 @@ std::expected<std::unique_ptr<Decoder>, DecodeFailure> Decoder::open(const std::
     // Only Cadence's own stream URLs may use the network; local files stay on file/pipe so a
     // malicious playlist entry can never turn a local open into an HTTP request.
     const bool network = path.starts_with("http://") || path.starts_with("https://");
+    impl->network = network;
     av_dict_set(&opts, "protocol_whitelist", network ? "file,pipe,http,https,tcp,tls,crypto" : "file,pipe",
                 0);
     if (network) {
         av_dict_set(&opts, "reconnect", "1", 0);
         av_dict_set(&opts, "reconnect_streamed", "1", 0);
         av_dict_set(&opts, "reconnect_delay_max", "5", 0);
-        av_dict_set(&opts, "user_agent", kUserAgent.data(), 0);
+        const std::string userAgent(kUserAgent);
+        av_dict_set(&opts, "user_agent", userAgent.c_str(), 0);
+        impl->touch();
     }
+    // The interrupt callback must be installed before avformat_open_input: DNS and connect
+    // can block inside the protocol layer as well.
+    impl->fmt = avformat_alloc_context();
+    if (!impl->fmt) {
+        av_dict_free(&opts);
+        return std::unexpected(DecodeFailure{EngineError::DecodeOpen, "out of memory"});
+    }
+    impl->fmt->interrupt_callback.callback = &Impl::interruptCallback;
+    impl->fmt->interrupt_callback.opaque = impl.get();
     int r = avformat_open_input(&impl->fmt, path.c_str(), nullptr, &opts);
     av_dict_free(&opts);
     if (r < 0)
         return std::unexpected(DecodeFailure{EngineError::DecodeOpen, avError(r)});
+    impl->touch();
     r = avformat_find_stream_info(impl->fmt, nullptr);
     if (r < 0)
         return std::unexpected(DecodeFailure{EngineError::DecodeStreamInfo, avError(r)});
+    impl->touch();
 
     const AVCodec* codec = nullptr;
     impl->stream = av_find_best_stream(impl->fmt, AVMEDIA_TYPE_AUDIO, -1, -1, &codec, 0);
@@ -179,10 +212,12 @@ EngineError Decoder::lastErrorCode() const noexcept {
 bool Decoder::seek(std::int64_t frame) {
     frame = std::max<std::int64_t>(frame, 0);
     const auto ts = av_rescale(frame, AV_TIME_BASE, kSampleRate);
+    d_->touch();
     if (av_seek_frame(d_->fmt, -1, ts, AVSEEK_FLAG_BACKWARD) < 0) {
         logf(LogLevel::Warning, "seek failed for target {} frames", frame);
         return false;
     }
+    d_->touch();
     avcodec_flush_buffers(d_->ctx);
     swr_close(d_->swr);
     swr_init(d_->swr);
@@ -213,6 +248,8 @@ Decoder::Status Decoder::readInto(std::vector<float>& out) {
             continue;
         }
         d_->eagainRetries = 0;
+        if (r >= 0)
+            d_->touch();
         if (r < 0) { // EOF (or a real read error): drain codec + resampler
             avcodec_send_packet(d_->ctx, nullptr);
             d_->drainFrames(out);

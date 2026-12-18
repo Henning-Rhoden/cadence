@@ -7,14 +7,24 @@
 #include <cstdlib>
 #include <fstream>
 
+#include <aifffile.h>
+#include <apefile.h>
+#include <apetag.h>
+#include <asfattribute.h>
+#include <asffile.h>
+#include <asfpicture.h>
+#include <asftag.h>
 #include <attachedpictureframe.h>
 #include <audioproperties.h>
+#include <dsdifffile.h>
+#include <dsffile.h>
 #include <fileref.h>
 #include <flacfile.h>
 #include <flacpicture.h>
 #include <id3v2tag.h>
 #include <mp4file.h>
 #include <mp4tag.h>
+#include <mpcfile.h>
 #include <mpegfile.h>
 #include <opusfile.h>
 #include <tag.h>
@@ -23,6 +33,7 @@
 #include <tpropertymap.h>
 #include <vorbisfile.h>
 #include <wavfile.h>
+#include <wavpackfile.h>
 #include <xiphcomment.h>
 
 namespace cadence {
@@ -235,6 +246,23 @@ Bytes fromPictures(const TagLib::List<TagLib::FLAC::Picture*>& pictures) {
     return toVec(pictures.front()->data());
 }
 
+Bytes fromApeTag(TagLib::APE::Tag* tag) {
+    if (!tag)
+        return {};
+    const auto& items = tag->itemListMap();
+    // TagLib stores APE item keys in upper case.
+    const auto it = items.find("COVER ART (FRONT)");
+    if (it == items.end())
+        return {};
+    const auto raw = it->second.binaryData();
+    if (raw.isEmpty())
+        return {};
+    const int end = raw.find('\0');
+    if (end >= 0)
+        return toVec(raw.mid(static_cast<unsigned int>(end + 1)));
+    return toVec(raw);
+}
+
 Bytes fromId3v2(TagLib::ID3v2::Tag* id3) {
     if (!id3)
         return {};
@@ -367,6 +395,34 @@ std::vector<unsigned char> readCoverBytes(const std::filesystem::path& file) {
             if (auto bytes = fromId3v2(wav->ID3v2Tag()); !bytes.empty())
                 return bytes;
         }
+    } else if (auto* aiff = dynamic_cast<TagLib::RIFF::AIFF::File*>(f)) {
+        if (auto bytes = fromId3v2(aiff->tag()); !bytes.empty())
+            return bytes;
+    } else if (auto* dsf = dynamic_cast<TagLib::DSF::File*>(f)) {
+        if (auto bytes = fromId3v2(dsf->tag()); !bytes.empty())
+            return bytes;
+    } else if (auto* dsdiff = dynamic_cast<TagLib::DSDIFF::File*>(f)) {
+        if (dsdiff->hasID3v2Tag()) {
+            if (auto bytes = fromId3v2(dsdiff->ID3v2Tag()); !bytes.empty())
+                return bytes;
+        }
+    } else if (auto* asf = dynamic_cast<TagLib::ASF::File*>(f)) {
+        if (auto* tag = dynamic_cast<TagLib::ASF::Tag*>(asf->tag())) {
+            const auto attrs = tag->attribute("WM/Picture");
+            for (const auto& attr : attrs) {
+                if (auto bytes = toVec(attr.toPicture().picture()); !bytes.empty())
+                    return bytes;
+            }
+        }
+    } else if (auto* ape = dynamic_cast<TagLib::APE::File*>(f)) {
+        if (auto bytes = fromApeTag(ape->APETag()); !bytes.empty())
+            return bytes;
+    } else if (auto* mpc = dynamic_cast<TagLib::MPC::File*>(f)) {
+        if (auto bytes = fromApeTag(mpc->APETag()); !bytes.empty())
+            return bytes;
+    } else if (auto* wv = dynamic_cast<TagLib::WavPack::File*>(f)) {
+        if (auto bytes = fromApeTag(wv->APETag()); !bytes.empty())
+            return bytes;
     }
     return readFolderCover(file);
 }
@@ -391,6 +447,31 @@ void setPropInt(TagLib::PropertyMap& props, const char* key, int value) {
         props[key] = TagLib::StringList(TagLib::String::number(value));
 }
 
+void writeId3Cover(TagLib::ID3v2::Tag* id3, TagEditFields::CoverAction action, const TagLib::ByteVector& data,
+                   const std::string& mime) {
+    id3->removeFrames("APIC");
+    if (action == TagEditFields::CoverAction::Replace && !data.isEmpty()) {
+        auto* frame = new TagLib::ID3v2::AttachedPictureFrame;
+        frame->setMimeType(toTl(mime.empty() ? "image/jpeg" : mime));
+        frame->setType(TagLib::ID3v2::AttachedPictureFrame::FrontCover);
+        frame->setPicture(data);
+        id3->addFrame(frame);
+    }
+}
+
+void writeApeCover(TagLib::APE::Tag* tag, TagEditFields::CoverAction action, const TagLib::ByteVector& data,
+                   const std::string& mime) {
+    static constexpr const char* kKey = "COVER ART (FRONT)";
+    tag->removeItem(kKey);
+    if (action != TagEditFields::CoverAction::Replace || data.isEmpty())
+        return;
+    const std::string name = mime.find("png") != std::string::npos ? "cover.png" : "cover.jpg";
+    TagLib::ByteVector payload(name.c_str(), static_cast<unsigned int>(name.size()));
+    payload.append('\0');
+    payload.append(data);
+    tag->setData(kKey, payload);
+}
+
 bool writeCoverToFile(TagLib::File* f, TagEditFields::CoverAction action,
                       const std::vector<unsigned char>& bytes, const std::string& mime) {
     if (action == TagEditFields::CoverAction::Keep)
@@ -403,14 +484,7 @@ bool writeCoverToFile(TagLib::File* f, TagEditFields::CoverAction action,
         auto* id3 = mpeg->ID3v2Tag(true);
         if (!id3)
             return false;
-        id3->removeFrames("APIC");
-        if (action == TagEditFields::CoverAction::Replace && !bytes.empty()) {
-            auto* frame = new TagLib::ID3v2::AttachedPictureFrame;
-            frame->setMimeType(toTl(mime.empty() ? "image/jpeg" : mime));
-            frame->setType(TagLib::ID3v2::AttachedPictureFrame::FrontCover);
-            frame->setPicture(data);
-            id3->addFrame(frame);
-        }
+        writeId3Cover(id3, action, data, mime);
         return true;
     }
     if (auto* flac = dynamic_cast<TagLib::FLAC::File*>(f)) {
@@ -475,17 +549,68 @@ bool writeCoverToFile(TagLib::File* f, TagEditFields::CoverAction action,
         auto* id3 = wav->ID3v2Tag();
         if (!id3)
             return action == TagEditFields::CoverAction::Remove; // nothing to remove is ok
-        id3->removeFrames("APIC");
+        writeId3Cover(id3, action, data, mime);
+        return true;
+    }
+    if (auto* aiff = dynamic_cast<TagLib::RIFF::AIFF::File*>(f)) {
+        auto* id3 = aiff->tag();
+        if (!id3)
+            return false;
+        writeId3Cover(id3, action, data, mime);
+        return true;
+    }
+    if (auto* dsf = dynamic_cast<TagLib::DSF::File*>(f)) {
+        auto* id3 = dsf->tag();
+        if (!id3)
+            return false;
+        writeId3Cover(id3, action, data, mime);
+        return true;
+    }
+    if (auto* dsdiff = dynamic_cast<TagLib::DSDIFF::File*>(f)) {
+        if (action == TagEditFields::CoverAction::Remove && !dsdiff->hasID3v2Tag())
+            return true;
+        auto* id3 = dsdiff->ID3v2Tag(true);
+        if (!id3)
+            return false;
+        writeId3Cover(id3, action, data, mime);
+        return true;
+    }
+    if (auto* asf = dynamic_cast<TagLib::ASF::File*>(f)) {
+        auto* tag = dynamic_cast<TagLib::ASF::Tag*>(asf->tag());
+        if (!tag)
+            return false;
+        tag->removeItem("WM/Picture");
         if (action == TagEditFields::CoverAction::Replace && !bytes.empty()) {
-            auto* frame = new TagLib::ID3v2::AttachedPictureFrame;
-            frame->setMimeType(toTl(mime.empty() ? "image/jpeg" : mime));
-            frame->setType(TagLib::ID3v2::AttachedPictureFrame::FrontCover);
-            frame->setPicture(data);
-            id3->addFrame(frame);
+            TagLib::ASF::Picture pic;
+            pic.setMimeType(toTl(mime.empty() ? "image/jpeg" : mime));
+            pic.setType(TagLib::ASF::Picture::FrontCover);
+            pic.setPicture(data);
+            tag->setAttribute("WM/Picture", TagLib::ASF::Attribute(pic));
         }
         return true;
     }
-    return action == TagEditFields::CoverAction::Remove;
+    if (auto* ape = dynamic_cast<TagLib::APE::File*>(f)) {
+        auto* tag = ape->APETag(true);
+        if (!tag)
+            return false;
+        writeApeCover(tag, action, data, mime);
+        return true;
+    }
+    if (auto* mpc = dynamic_cast<TagLib::MPC::File*>(f)) {
+        auto* tag = mpc->APETag(true);
+        if (!tag)
+            return false;
+        writeApeCover(tag, action, data, mime);
+        return true;
+    }
+    if (auto* wv = dynamic_cast<TagLib::WavPack::File*>(f)) {
+        auto* tag = wv->APETag(true);
+        if (!tag)
+            return false;
+        writeApeCover(tag, action, data, mime);
+        return true;
+    }
+    return false;
 }
 
 } // namespace

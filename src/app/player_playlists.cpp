@@ -58,12 +58,16 @@ void PlayerController::importPlaylist(const QUrl& file) {
     if (name.isEmpty())
         name = tr("Importierte Playlist");
     std::int64_t id = -1;
+    bool added = false;
     withDb([&](LibraryDb& db) {
         id = db.createPlaylist(name.toStdString());
-        if (id > 0)
-            db.addToPlaylist(id, records);
+        if (id > 0) {
+            added = db.addToPlaylist(id, records);
+            if (!added)
+                db.deletePlaylist(id);
+        }
     });
-    if (id <= 0) {
+    if (id <= 0 || !added) {
         emit notify(tr("Playlist konnte nicht angelegt werden"));
         return;
     }
@@ -269,7 +273,12 @@ void PlayerController::addLibraryRowToPlaylist(int row, qint64 id) {
     const auto* rec = library_.record(row);
     if (!rec || id <= 0)
         return;
-    withDb([&](LibraryDb& db) { db.addToPlaylist(id, {*rec}); });
+    bool added = false;
+    withDb([&](LibraryDb& db) { added = db.addToPlaylist(id, {*rec}); });
+    if (!added) {
+        emit notify(tr("Titel konnten nicht zur Playlist hinzugefügt werden"));
+        return;
+    }
     refreshPlaylists();
     if (playlistId_ == id)
         openPlaylist(id);
@@ -280,7 +289,12 @@ void PlayerController::addQueueRowToPlaylist(int row, qint64 id) {
     const auto* rec = queue_.record(row);
     if (!rec || id <= 0)
         return;
-    withDb([&](LibraryDb& db) { db.addToPlaylist(id, {*rec}); });
+    bool added = false;
+    withDb([&](LibraryDb& db) { added = db.addToPlaylist(id, {*rec}); });
+    if (!added) {
+        emit notify(tr("Titel konnten nicht zur Playlist hinzugefügt werden"));
+        return;
+    }
     refreshPlaylists();
     if (playlistId_ == id)
         openPlaylist(id);
@@ -292,7 +306,12 @@ void PlayerController::addPathsToPlaylist(const QStringList& paths, qint64 id) {
     auto records = recordsForPaths(paths);
     if (records.empty())
         return;
-    withDb([&](LibraryDb& db) { db.addToPlaylist(id, records); });
+    bool added = false;
+    withDb([&](LibraryDb& db) { added = db.addToPlaylist(id, records); });
+    if (!added) {
+        emit notify(tr("Titel konnten nicht zur Playlist hinzugefügt werden"));
+        return;
+    }
     refreshPlaylists();
     if (playlistId_ == id)
         openPlaylist(id);
@@ -305,12 +324,16 @@ qint64 PlayerController::createPlaylistAndAdd(const QString& name, const QString
         clean = tr("Neue Playlist");
     auto records = recordsForPaths(paths);
     std::int64_t id = -1;
+    bool added = true;
     withDb([&](LibraryDb& db) {
         id = db.createPlaylist(clean.toStdString());
-        if (id > 0 && !records.empty())
-            db.addToPlaylist(id, records);
+        if (id > 0 && !records.empty()) {
+            added = db.addToPlaylist(id, records);
+            if (!added)
+                db.deletePlaylist(id);
+        }
     });
-    if (id <= 0) {
+    if (id <= 0 || !added) {
         emit notify(tr("Playlist konnte nicht angelegt werden"));
         return -1;
     }
@@ -335,14 +358,21 @@ void PlayerController::duplicatePlaylist(qint64 id) {
         return;
     const QString name = tr("%1 (Kopie)").arg(source.isEmpty() ? tr("Playlist") : source);
     std::int64_t newId = -1;
+    bool added = true;
     withDb([&](LibraryDb& db) {
         newId = db.createPlaylist(name.toStdString());
-        if (newId > 0 && !tracks.empty())
-            db.addToPlaylist(newId, tracks);
+        if (newId > 0 && !tracks.empty()) {
+            added = db.addToPlaylist(newId, tracks);
+            if (!added)
+                db.deletePlaylist(newId);
+        }
     });
     refreshPlaylists();
-    if (newId > 0)
-        emit notify(tr("Playlist dupliziert: %1").arg(name));
+    if (newId <= 0 || !added) {
+        emit notify(tr("Playlist konnte nicht angelegt werden"));
+        return;
+    }
+    emit notify(tr("Playlist dupliziert: %1").arg(name));
 }
 
 QVariantList PlayerController::smartPlaylists() const {

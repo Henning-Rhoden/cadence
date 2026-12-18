@@ -89,7 +89,7 @@ Datei nicht doppelt dekodieren.
 SQLite im WAL-Modus, **eine Verbindung pro Thread**: Auf dem UI-Thread besitzt `LibraryModel`
 die Verbindung und stellt sie über `LibraryModel::db()` bereit (auch `PlayerController` nutzt sie,
 statt eine zweite auf derselben Datei zu öffnen); der Scanner-Thread hat eine eigene. Schema
-(`user_version=5`):
+(`user_version=6`):
 
 ```sql
 tracks(
@@ -109,7 +109,7 @@ smart_playlists(id, name, rules_json, match_all, limit_count, sort_field, sort_d
                 created_ms, updated_ms)
 ```
 
-* Die Schemaversion steht in `PRAGMA user_version` (`kSchemaVersion` = 5). `migrateSchema()`
+* Die Schemaversion steht in `PRAGMA user_version` (`kSchemaVersion` = 6). `migrateSchema()`
   führt alle Schritte aus, solange der Bestand älter ist; jeder Schritt ist idempotent
   (`CREATE … IF NOT EXISTS`, Spaltenprüfung vor `ALTER TABLE … ADD COLUMN`), damit auch eine
   Datenbank ohne Versionsstempel konvergiert. Ist die Version aktuell, wird nur noch geprüft,
@@ -123,6 +123,8 @@ smart_playlists(id, name, rules_json, match_all, limit_count, sort_field, sort_d
   `LIKE` zurück (Trigger werden dann entfernt). Genre, Albuminterpret und Kommentar sind in FTS
   und LIKE enthalten. Beim Wechsel auf `user_version=4` wird der FTS-Index mit den neuen
   Spalten neu aufgebaut, damit bestehende Bibliotheken ohne Rescan durchsuchbar bleiben.
+  Version 6 legt den Ausdrucksindex `idx_tracks_album_artist_title` an, der die
+  `albums()`-Abfrage ohne Tabellenscan bedient.
 * Suchanfragen werden tokenweise gequotet (`"token"*`), damit weder FTS-Syntax noch SQL-Muster
   injizierbar sind.
 * Alben/Künstler sind Aggregatabfragen; sie liefern zusätzlich den Pfad eines repräsentativen
@@ -419,11 +421,13 @@ erwarteten Band, Bass vor Höhen, Auslaufen in Stille) und das Veröffentlichen 
 (`LIMIT/OFFSET`, Wildcard-Escaping), der `removeMissing`-Sweep mit Keep-Liste und ein
 Crossfade-Fall, in dem `setNext` einen laufenden Übergang nicht neu startet. Dazu kommen der
 exakte Album-/Künstler-Drilldown samt Disc-/Track-Reihenfolge, die Albuminterpret-/Kommentar-
-Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 122 Testfälle. Neu sind die Schemamigration (Version wird gestempelt, ein Bestand ohne
+Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 128 Testfälle. Neu sind die Schemamigration (Version wird gestempelt, ein Bestand ohne
 Versionsstempel wird ohne Datenverlust nachgezogen), die Parser-Robustheit (M3U, CUE und Regel-JSON
 mit zufällig abgeschnittenen oder veränderten Bytes), die Verschachtelungsgrenze der
-Smart-Playlist-Regeln, der ListenBrainz-Payload mit `duration_ms`, das MusicBrainz-Escaping und
-der Podcast-Parser (RSS mit verschachteltem HTML sowie Atom). Zeitbasierte Warteschleifen laufen über `tests/wait_until.hpp`, damit
+Smart-Playlist-Regeln, der ListenBrainz-Payload mit `duration_ms`, das MusicBrainz-Escaping,
+der Podcast-Parser (RSS mit verschachteltem HTML sowie Atom), der Sleep-Timer, das
+Cover-Schreiben für AIFF sowie die Schutzfälle für Stream-Waveform, ungültige Podcast-URLs,
+veraltete Tag-Editor-Antworten und fehlende Bibliothekspfade. Zeitbasierte Warteschleifen laufen über `tests/wait_until.hpp`, damit
 Timeouts nicht pro Test anders ausfallen; der Controller-Test wartet auf Zustände statt auf feste
 Schlafzeiten.
 

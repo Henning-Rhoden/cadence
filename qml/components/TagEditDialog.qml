@@ -25,6 +25,7 @@ Popup {
     property string statusText: ""
     property bool coverRemove: false
     property string coverPath: ""
+    property int loadSerial: 0
 
     // Working copies. undefined = mixed / leave alone.
     property var fTitle
@@ -75,8 +76,9 @@ Popup {
         root.fTitle = root.fArtist = root.fAlbum = root.fAlbumArtist = root.fGenre = undefined
         root.fYear = root.fTrack = root.fDisc = undefined
         root.fComment = undefined
+        root.loadSerial += 1
         root.open()
-        Player.tags.loadFields(root.paths)
+        Player.tags.loadFields(root.paths, root.loadSerial)
     }
 
     function fileUrl(path) {
@@ -134,8 +136,8 @@ Popup {
     Connections {
         target: Player.tags
         function onFieldsLoaded(data) {
-            if (!root.visible)
-                return
+            if (!root.visible || data.requestId !== root.loadSerial)
+                return // closed, or the result of an older load request
             root.loading = false
             if (data.count === undefined || data.count < 1) {
                 // Another tag job is still running (or the file could not be read).

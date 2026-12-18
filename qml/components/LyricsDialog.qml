@@ -23,7 +23,14 @@ Popup {
         return at
     }
 
+    function scrollToActive() {
+        if (!root.opened || root.activeLine < 0 || root.activeLine >= lineList.count)
+            return
+        lineList.positionViewAtIndex(root.activeLine, ListView.Center)
+    }
+
     onOpened: lineList.positionViewAtIndex(Math.max(0, activeLine), ListView.Contain)
+    onActiveLineChanged: scrollToActive()
 
     background: Rectangle {
         radius: Theme.radiusXL

@@ -4,6 +4,19 @@
 
 Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuerst.
 
+## 0.9.4
+- **Popups & Kontextmenüs**: Einträge in Kontextmenüs lösen keine Aktion der darunterliegenden
+  Zeile mehr aus. Kontextmenü, Playlist-Auswahl, Sortier- und Geräte-Popup sind modal, schließen
+  mit Escape und blockieren Klicks auf die Seite dahinter. Die Playlist-Auswahl schließt vor
+  dem Hinzufügen und vermeidet damit einen `ReferenceError` beim Neuladen der Playlists.
+- **Bibliothek & Tag-Editor**: QML-Warnungen wegen undefinierter Besitzer-Listen in Titel-,
+  Ordner-, Playlist- und Gruppen-Delegates sowie wegen impliziter Signalparameter im Tag-Editor
+  sind beseitigt. Die Ordneransicht zeigt in Unterordnern die Anzahl Ordner und Titel korrekt an.
+- **Screenshot-Hook**: `CADENCE_START_PAGE=0` wird auch dann beachtet, wenn eine andere Seite
+  gespeichert ist.
+- **Dokumentation**: Alle Screenshots (Deutsch/Englisch) und Thumbs wurden mit einer neuen
+  synthetischen Demo-Bibliothek erstellt.
+
 ## 0.9.3
 - **Stabilität & Datenintegrität**: Crossfade-Startfehler werden sauber verworfen, Decoder mit
   mehr als 8 Kanälen und nach Seek-Fehlern funktionieren zuverlässig, Geräte-Callbacks nutzen

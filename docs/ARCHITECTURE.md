@@ -534,7 +534,7 @@ setzt ein Atomic-Flag die Filterzustände (`z1/z2`) beim nächsten Audioblock zu
 Signalpfadwechsel kein Knacken erzeugt. Die Pegelanzeige in `AudioEngine` wird nach dem Clamping
 gemessen, zeigt also das tatsächlich hörbare Signal.
 
-## Bekannte Grenzen (Stand 0.9.3)
+## Bekannte Grenzen (Stand 0.9.4)
 
 - `PlayerController` bleibt eine breite QML-Fassade (nach Themen in `player_*.cpp` geteilt); die
   vielen `Q_INVOKABLE`-Methoden sind Teil der QML-API.

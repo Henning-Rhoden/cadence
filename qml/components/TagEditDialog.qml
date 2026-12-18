@@ -259,31 +259,31 @@ Popup {
 
                 TagField {
                     id: titleField
-                    onTextEdited: root.fTitle = text
+                    onTextEdited: (text) => root.fTitle = text
                     label: qsTr("Titel")
                                         placeholder: root.fieldPlaceholder(root.fTitle)
                 }
                 TagField {
                     id: artistField
-                    onTextEdited: root.fArtist = text
+                    onTextEdited: (text) => root.fArtist = text
                     label: qsTr("Interpret")
                                         placeholder: root.fieldPlaceholder(root.fArtist)
                 }
                 TagField {
                     id: albumField
-                    onTextEdited: root.fAlbum = text
+                    onTextEdited: (text) => root.fAlbum = text
                     label: qsTr("Album")
                                         placeholder: root.fieldPlaceholder(root.fAlbum)
                 }
                 TagField {
                     id: albumArtistField
-                    onTextEdited: root.fAlbumArtist = text
+                    onTextEdited: (text) => root.fAlbumArtist = text
                     label: qsTr("Albuminterpret")
                                         placeholder: root.fieldPlaceholder(root.fAlbumArtist)
                 }
                 TagField {
                     id: genreField
-                    onTextEdited: root.fGenre = text
+                    onTextEdited: (text) => root.fGenre = text
                     label: qsTr("Genre")
                                         placeholder: root.fieldPlaceholder(root.fGenre)
                 }
@@ -293,21 +293,21 @@ Popup {
                     spacing: Theme.spacingS
                     TagField {
                         id: yearField
-                        onTextEdited: root.fYear = text
+                        onTextEdited: (text) => root.fYear = text
                         Layout.fillWidth: true
                         label: qsTr("Jahr")
                                                 placeholder: root.fieldPlaceholder(root.fYear)
                     }
                     TagField {
                         id: trackField
-                        onTextEdited: root.fTrack = text
+                        onTextEdited: (text) => root.fTrack = text
                         Layout.fillWidth: true
                         label: qsTr("Titel-Nr.")
                                                 placeholder: root.fieldPlaceholder(root.fTrack)
                     }
                     TagField {
                         id: discField
-                        onTextEdited: root.fDisc = text
+                        onTextEdited: (text) => root.fDisc = text
                         Layout.fillWidth: true
                         label: qsTr("Disc")
                                                 placeholder: root.fieldPlaceholder(root.fDisc)
@@ -316,7 +316,7 @@ Popup {
 
                 TagField {
                     id: commentField
-                    onTextEdited: root.fComment = text
+                    onTextEdited: (text) => root.fComment = text
                     label: qsTr("Kommentar")
                                         placeholder: root.fieldPlaceholder(root.fComment)
                 }

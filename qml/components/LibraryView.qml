@@ -20,6 +20,16 @@ Item {
         if (index !== 0)
             root.lib.query = search.text
     }
+    function folderSubtitle() {
+        const folders = Math.max(0, root.lib.count - root.lib.totalCount)
+        const tracks = root.lib.totalCount
+        if (folders > 0 && tracks > 0)
+            return qsTr("%1 Ordner · %2 Titel").arg(folders).arg(tracks)
+        if (folders > 0)
+            return qsTr("%n Ordner", "", folders)
+        return qsTr("%n Titel", "", tracks)
+    }
+
     function openGroup(name, subtitle) {
         if (root.lib.view === 1) {
             root.drilldownFrom = 1
@@ -250,7 +260,7 @@ Item {
                                 : root.lib.view === 3
                                   ? (root.lib.folderPath.length === 0
                                      ? qsTr("%n Ordner", "", root.lib.totalCount)
-                                     : qsTr("%n Titel", "", root.lib.totalCount))
+                                     : root.folderSubtitle())
                                   : qsTr("%n Titel", "", root.lib.totalCount)
             }
             Item { Layout.fillWidth: true }

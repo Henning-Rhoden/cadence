@@ -4,6 +4,18 @@
 
 All released versions of Cadence and their changes, newest first.
 
+## 0.9.4
+- **Popups & context menus**: context-menu entries no longer trigger an action on the row below.
+  The context menu, playlist picker, sort menu and device popup are modal, close with Escape and
+  block clicks on the page behind them. The playlist picker closes before adding and avoids a
+  `ReferenceError` when the playlist list refreshes.
+- **Library & tag editor**: QML warnings about undefined owner lists in track, folder, playlist
+  and group delegates and about implicit signal parameters in the tag editor are gone. The folder
+  view now shows the correct folder and track counts inside subfolders.
+- **Screenshot hook**: `CADENCE_START_PAGE=0` is respected even when another page is stored.
+- **Documentation**: all screenshots (German/English) and thumbnails were recreated with a new
+  synthetic demo library.
+
 ## 0.9.3
 - **Stability & data integrity**: crossfade open failures are consumed cleanly, decoders handle
   more than 8 channels and recover after seek errors, and device callbacks use atomic shared

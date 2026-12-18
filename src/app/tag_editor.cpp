@@ -34,6 +34,8 @@ QString tagErrorText(TagWriteErrorCode code, const std::string& detail) {
         return TagEditor::tr("Datei nicht gefunden: %1").arg(where);
     case TagWriteErrorCode::OpenFailed:
         return TagEditor::tr("Datei kann nicht geöffnet werden: %1").arg(where);
+    case TagWriteErrorCode::TempFailed:
+        return TagEditor::tr("Temporäre Datei kann nicht angelegt werden: %1").arg(where);
     case TagWriteErrorCode::CoverFailed:
         return TagEditor::tr("Cover konnte nicht geschrieben werden: %1").arg(where);
     case TagWriteErrorCode::SaveFailed:

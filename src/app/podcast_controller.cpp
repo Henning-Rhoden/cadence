@@ -1,5 +1,6 @@
 #include "podcast_controller.hpp"
 
+#include "net_util.hpp"
 #include "types.hpp"
 
 #include <QJsonArray>
@@ -16,9 +17,37 @@
 namespace cadence {
 
 namespace {
+/// Removes HTML tags while respecting quoted attributes, so a `>` inside an attribute value
+/// (for example `<a title="a > b">`) does not cut the tag in the wrong place.
+QString stripTags(const QString& html) {
+    QString out;
+    out.reserve(html.size());
+    bool inTag = false;
+    QChar quote;
+    for (const QChar c : html) {
+        if (!inTag) {
+            if (c == u'<') {
+                inTag = true;
+                quote = QChar();
+            } else {
+                out += c;
+            }
+            continue;
+        }
+        if (!quote.isNull()) {
+            if (c == quote)
+                quote = QChar();
+        } else if (c == u'"' || c == u'\'') {
+            quote = c;
+        } else if (c == u'>') {
+            inTag = false;
+        }
+    }
+    return out;
+}
+
 QString plain(const QString& html) {
-    QString out = html;
-    out.remove(QRegularExpression(QStringLiteral("<[^>]*>")));
+    QString out = stripTags(html);
     // Numeric entities first (&#39; / &#x27;), then named ones, &amp; last so "&amp;lt;"
     // does not turn into a tag by accident.
     const QRegularExpression numeric(QStringLiteral("&#(x?[0-9A-Fa-f]+);"));
@@ -109,10 +138,13 @@ void PodcastController::search(const QString& query) {
             emit resultsChanged();
             return;
         }
-        const auto arr = QJsonDocument::fromJson(requestReply->readAll())
-                             .object()
-                             .value(QStringLiteral("results"))
-                             .toArray();
+        const auto body = readBounded(requestReply, kMaxJsonBytes);
+        if (!body) {
+            error_ = tr("Antwort der Podcast-Suche ist zu groß");
+            emit resultsChanged();
+            return;
+        }
+        const auto arr = QJsonDocument::fromJson(*body).object().value(QStringLiteral("results")).toArray();
         results_.clear();
         for (const auto& value : arr) {
             const auto o = value.toObject();
@@ -216,7 +248,16 @@ void PodcastController::openFeedUrl(const QString& feedUrl, const QString& title
             emit failed(tr("Podcast-Feed konnte nicht geladen werden"));
             return;
         }
-        parseFeed(requestReply->readAll());
+        if (!declaredSizeWithin(requestReply, kMaxFeedBytes)) {
+            emit failed(tr("Podcast-Feed ist zu groß"));
+            return;
+        }
+        const auto body = readBounded(requestReply, kMaxFeedBytes);
+        if (!body) {
+            emit failed(tr("Podcast-Feed ist zu groß"));
+            return;
+        }
+        parseFeed(*body);
         emit episodesChanged();
     });
 }

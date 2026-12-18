@@ -4,6 +4,40 @@
 
 Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuerst.
 
+## 0.9.1
+- **Sicheres Tag-Schreiben**: `writeTrackTags` kopiert die Datei zuerst in eine temporäre Datei
+  im selben Ordner, schreibt die Tags dorthin und benennt sie danach atomar um. Ein Absturz,
+  Stromausfall oder eine volle Platte während TagLib schreibt, lässt die Originaldatei intakt.
+  Neuer Fehlercode `TempFailed`, wenn die Kopie nicht angelegt werden kann.
+- **Offline-Scrobbles**: Fehlgeschlagene ListenBrainz-Listens werden mit ihrem Ursprungszeitpunkt
+  in `QSettings` gespeichert (max. 100, älteste zuerst) und später als `imported`-Paket
+  nachgesendet – beim Start, beim Aktivieren oder Token-Setzen, nach dem nächsten erfolgreichen
+  Scrobble und per 10-Minuten-Timer. Der Status zeigt die Anzahl gespeicherter Listens.
+- **Netz-Limits**: Antworten von MusicBrainz, LRCLIB, Radio-Browser, Podcast-Suche, Podcast-Feeds
+  und Cover-Downloads werden größenbegrenzt gelesen (`src/app/net_util.*`); zu große Antworten
+  ergeben eine Meldung statt Speicherlast. Auch lokale Lyrics-Dateien sind begrenzt.
+- **Decoder-Timeout auch lokal**: Der FFmpeg-Interrupt-Callback gilt jetzt für alle Dateien
+  (15 s pro Öffnen/Lesen), damit ein hängender FUSE-/SMB-Mount den Decode-Thread nicht ewig
+  blockiert.
+- **Equalizer & Pegel**: Beim Ein-/Ausschalten des EQ wird der Filterzustand im Audio-Thread
+  zurückgesetzt (kein Knacken); die Pegelanzeige misst das tatsächlich hörbare, geclampte Signal.
+- **Smart Playlists**: Eine ungültige Regel setzt nicht mehr die ganze Abfrage auf 0, sondern nur
+  ihren eigenen Zweig; `peekKey` versteht JSON-Escapes inklusive `\uXXXX`.
+- **MPRIS**: `xesam:url` liefert für Streams die http(s)-Adresse, `OpenUri` spielt http/https-URLs
+  als Stream ab, `SupportedUriSchemes` nennt `file`, `http` und `https`.
+- **Podcasts**: Die HTML-Entfernung beachtet Anführungszeichen in Attributen
+  (`<a title="a > b">`).
+- **QML**: Queue- und Playlist-Drag scrollen automatisch, wenn der Zeiger nahe am oberen oder
+  unteren Rand ist.
+- **Tests und CI**: Der AIFF-Tag-Test nutzt einen eigenen Unterordner (war durch ein `cover.png`
+  aus einem anderen Test rot) und prüft, dass keine temporäre Datei zurückbleibt. Neue Tests für
+  `readBounded`, die Scrobbler-Warteschlange und Smart-Playlist-Regeln (133 Testfälle).
+  ASan/UBSan und TSan bauen jetzt mit `CADENCE_BUILD_APP=ON` und `CADENCE_ENABLE_TEST_HOOKS=ON`,
+  also inklusive App-Schicht.
+- **Doku und About**: README, README.en, ARCHITECTURE und der About-Dialog beschreiben atomares
+  Tag-Schreiben, Offline-Scrobbles, Größengrenzen und die bekannten Wartegrenzen; der englische
+  Katalog wurde aktualisiert.
+
 ## 0.9.0
 - **Stabilität und Daten**: Der Controller teilt sich jetzt die UI-Datenbankverbindung der
   Bibliothek (`LibraryModel::db()`) statt eine zweite auf derselben Datei zu öffnen; doppelte

@@ -74,7 +74,9 @@ Dateien gilt `protocol_whitelist=file,pipe`; nur der explizite Stream-Pfad erlau
 `http,https`, damit eine Playlist oder ein Drag-&-Drop-URL FFmpeg nicht zu beliebigen
 Netzwerk-/Pseudo-Protokollen überredet. Streams erhalten einen User-Agent und werden nach
 Verbindungsabbruch mit begrenztem Backoff neu geöffnet. Allokationen werden geprüft,
-`av_read_frame`-Fehler nicht mehr als EOF verschluckt.
+`av_read_frame`-Fehler nicht mehr als EOF verschluckt. Der Interrupt-Callback gilt für **alle**
+Öffnungs- und Lesevorgänge (15 s ohne Fortschritt): Ein hängender FUSE-/SMB-Mount beendet den
+Versuch mit einem Fehler, statt den Decode-Thread dauerhaft zu blockieren.
 
 Cover kommen aus ID3v2 (MPEG/WAV), FLAC-Pictures, MP4-`covr` und Xiph-Pictures (OGG/Opus). Fehlt
 ein eingebettetes Bild, sucht Cadence im selben Ordner nach `cover.jpg`/`folder.png`/`front.webp`
@@ -174,9 +176,13 @@ nie auf einen Verzeichnisdurchlauf, der bei einem abgezogenen Netzlaufwerk Minut
 
 `writeTrackTags` (TagLib PropertyMap + klassisches Tag-Interface) schreibt nur gesetzte Felder
 zurück und kann Cover ersetzen oder entfernen (ID3v2 APIC, FLAC/Xiph PICTURE, MP4 covr, WAV-ID3;
-das WAV-ID3-Chunk wird beim Speichern angelegt). Es liefert
-`std::expected<void, TagWriteError>` mit Code (`NotFound`, `OpenFailed`, `CoverFailed`,
-`SaveFailed`) und Detailpfad.
+das WAV-ID3-Chunk wird beim Speichern angelegt). Geschrieben wird **atomar**: Die Datei wird in
+eine versteckte temporäre Kopie mit gleicher Endung im selben Ordner kopiert (die Rechte werden
+übernommen), TagLib schreibt in die Kopie, und erst nach erfolgreichem `save()` benennt
+`std::filesystem::rename` sie über das Original. Schlägt ein Schritt fehl, wird die Kopie
+entfernt und das Original bleibt unverändert. Es liefert
+`std::expected<void, TagWriteError>` mit Code (`NotFound`, `OpenFailed`, `TempFailed`,
+`CoverFailed`, `SaveFailed`) und Detailpfad.
 
 `TagEditor` (`src/app/tag_editor.*`) führt Laden und Schreiben im Qt-Thread-Pool aus. Der
 Controller reicht nur Pfade und Felder durch; `fieldsLoaded` liefert gemischte Werte als `null`,
@@ -206,6 +212,10 @@ Der Kommando-Puffer der Engine fasst 256 Einträge, und `AudioEngine::send()` wa
 Jeder Dienst liegt in einem eigenen Controller mit `QNetworkAccessManager` und eigenem
 Reply-Zeiger; ein Wechsel des Titels/Senders bricht den alten Request ab (`disconnect` **vor**
 `abort`/`deleteLater`), damit ein verspätetes `finished` keinen dangling Pointer mehr sieht.
+Antworten werden über `readBounded()` (`src/app/net_util.*`) mit festen Obergrenzen gelesen
+(JSON 2 MB, Feed 8 MB, Cover 12 MB, Lyrics 1 MB); deklariert eine Antwort eine zu große
+`Content-Length` oder überschreitet sie das Limit beim Lesen, wird sie abgelehnt und der Nutzer
+bekommt eine Meldung. So kann ein fehlerhafter oder bösartiger Server den Speicher nicht füllen.
 
 * `LyricsController`: sucht zuerst neben der Audiodatei nach `.lrc`/`.txt`, parst `[mm:ss.xx]`
   und fragt sonst LRCLIB (`/api/get`) mit Titel, Künstler, Album und Dauer. Ein Treffer mit
@@ -219,13 +229,16 @@ Reply-Zeiger; ein Wechsel des Titels/Senders bricht den alten Request ab (`disco
   `radio/favorites`; Sender werden als HTTP(S)-Stream an die Queue gegeben.
 * `PodcastController`: iTunes-Suche, Abos als RSS-URLs in `podcasts/subscriptions`, Laden und
   Parsen des Feeds (RSS 2.0 und Atom) inklusive Episodentitel, Dauer und Enclosure-URL. Der
-  Parser versteht verschachteltes HTML und numerische Entities; Feed-URLs sind auf `http` und
-  `https` begrenzt.
+  Parser versteht verschachteltes HTML und numerische Entities; `stripTags()` beachtet dabei
+  Anführungszeichen in Attributen; Feed-URLs sind auf `http` und `https` begrenzt.
 * `Scrobbler`: ListenBrainz `playing-now` und `single`-Import mit `duration_ms` in
   `additional_info`; der Token liegt im System-Schlüsselbund (QtKeychain, Service „Cadence“),
   ein alter `scrobble/token`-Wert in `QSettings` wird migriert, und ohne Schlüsselbund-Dienst
   greift dieser Fallback. Optionaler Verbindungstest; Fehler landen als Statusmeldung in der
-  UI, nie als Blockade.
+  UI, nie als Blockade. Fehlgeschlagene `single`-Listens landen mit ihrem `listened_at` in der
+  Warteschlange `scrobble/pending` (JSON in `QSettings`, max. 100, älteste fliegen zuerst) und
+  werden als `listen_type: "imported"` nachgesendet – beim Start, beim Aktivieren/Token-Setzen,
+  nach dem nächsten Erfolg und per 10-Minuten-Timer. `playing_now` wird nicht gespeichert.
 * `TrayController`: QSystemTrayIcon mit Menü (Fenster, Wiedergabe, nächster/vorheriger Titel,
   Beenden) und Track-Benachrichtigungen; das Menü gehört dem Controller und wird im Destruktor
   freigegeben. Das Icon kommt aus der Qt-Ressource `:/qt/qml/Cadence/icons/cadence.svg`.
@@ -421,7 +434,11 @@ erwarteten Band, Bass vor Höhen, Auslaufen in Stille) und das Veröffentlichen 
 (`LIMIT/OFFSET`, Wildcard-Escaping), der `removeMissing`-Sweep mit Keep-Liste und ein
 Crossfade-Fall, in dem `setNext` einen laufenden Übergang nicht neu startet. Dazu kommen der
 exakte Album-/Künstler-Drilldown samt Disc-/Track-Reihenfolge, die Albuminterpret-/Kommentar-
-Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 128 Testfälle. Neu sind die Schemamigration (Version wird gestempelt, ein Bestand ohne
+Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 133 Testfälle. Neu in 0.9.1 sind Tests für die Größengrenze von `readBounded`, die
+Scrobbler-Warteschlange (`imported`-Payload, Kappung) und die Smart-Playlist-Regeln (eine
+ungültige Regel wirkt nur auf ihren Zweig, JSON-Escapes in Schlüsseln); der AIFF-Tag-Test nutzt
+einen eigenen Unterordner und prüft, dass keine Temp-Datei zurückbleibt. Neu in 0.9.0 sind die
+Schemamigration (Version wird gestempelt, ein Bestand ohne
 Versionsstempel wird ohne Datenverlust nachgezogen), die Parser-Robustheit (M3U, CUE und Regel-JSON
 mit zufällig abgeschnittenen oder veränderten Bytes), die Verschachtelungsgrenze der
 Smart-Playlist-Regeln, der ListenBrainz-Payload mit `duration_ms`, das MusicBrainz-Escaping,
@@ -431,9 +448,9 @@ veraltete Tag-Editor-Antworten und fehlende Bibliothekspfade. Zeitbasierte Warte
 Timeouts nicht pro Test anders ausfallen; der Controller-Test wartet auf Zustände statt auf feste
 Schlafzeiten.
 
-CI baut mit `-Werror` und prüft clang-format/clang-tidy. Die kernseitigen Fälle laufen zusätzlich
-unter ASan/UBSan und TSan; die App-/QML-Controller-Tests benötigen den normalen Build mit
-`CADENCE_BUILD_APP=ON`.
+CI baut mit `-Werror` und prüft clang-format/clang-tidy. Die ASan/UBSan- und TSan-Jobs bauen mit
+`CADENCE_BUILD_APP=ON` und `CADENCE_ENABLE_TEST_HOOKS=ON`, decken also neben dem Kern auch
+Scanner-Thread, Cover-Palette und Controller-Modelle ab.
 
 Für die Oberfläche gibt es `tests/qml_smoke.sh`: Es startet die App achtmal (eine Seite pro Lauf)
 offscreen, lässt sie über `CADENCE_SCREENSHOT` genau ein Bild rendern, prüft mit Pillow, dass
@@ -458,4 +475,25 @@ Verschachtelte AND/OR-Gruppen, Whitelist für Felder und Sortierung. Bind-Werte 
 Platzhalter-Reihenfolge (`SmartQuery::binds`), LIKE-Metazeichen werden escaped, ungültige Zahlen
 liefern bewusst „kein Treffer“ statt einer Exception. Auswertung über
 `LibraryDb::evaluateSmartPlaylist`. Der QML-Editor (`SmartPlaylistEditor`) bearbeitet beliebig
-verschachtelte Gruppen, Limit und Sortierung; gespeichert wird dasselbe JSON-Format.
+verschachtelte Gruppen, Limit und Sortierung; gespeichert wird dasselbe JSON-Format. Eine
+ungültige Regel setzt nur ihren eigenen Zweig auf `0` (bei AND kein Treffer, bei OR bleiben die
+übrigen Regeln wirksam); die ganze Abfrage wird nur dann `0`, wenn keine Regel gültig ist.
+`peekKey()` erkennt Gruppen auch bei JSON-escapten Schlüsseln (`\uXXXX`).
+
+## Equalizer und Pegel
+
+Der EQ schaltet zwischen Bänken ohne Lock im Audio-Callback (Triple-Buffer). Beim Ein-/Ausschalten
+setzt ein Atomic-Flag die Filterzustände (`z1/z2`) beim nächsten Audioblock zurück, damit der
+Signalpfadwechsel kein Knacken erzeugt. Die Pegelanzeige in `AudioEngine` wird nach dem Clamping
+gemessen, zeigt also das tatsächlich hörbare Signal.
+
+## Bekannte Grenzen (Stand 0.9.1)
+
+- `PlayerController` und `LibraryModel` sind große Klassen; ein Aufteilen in kleinere Einheiten
+  steht aus.
+- Tag-Editor und Bibliothek warten beim Schließen auf laufende Hintergrundarbeit
+  (Tag-Schreiben mit 10-s-Timeout; der Scanner joint seinen Thread).
+- Crossfade richtet sich nach der Container-Dauer; bei ungenauen Angaben können Restframes am
+  Titelende abgeschnitten werden.
+- Blockierendes Warten (`AudioEngine::send` pollt bis ~3 ms auf dem UI-Thread) ist bewusst
+  begrenzt, aber nicht vollständig durch eine Queue ohne Warten ersetzt.

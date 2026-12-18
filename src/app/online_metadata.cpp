@@ -1,5 +1,6 @@
 #include "online_metadata.hpp"
 
+#include "net_util.hpp"
 #include "types.hpp"
 
 #include <QDir>
@@ -98,7 +99,13 @@ void OnlineMetadata::search(const QString& artist, const QString& album) {
             emit resultsChanged();
             return;
         }
-        const auto doc = QJsonDocument::fromJson(requestReply->readAll());
+        const auto body = readBounded(requestReply, kMaxJsonBytes);
+        if (!body) {
+            error_ = tr("Antwort von MusicBrainz ist zu groß");
+            emit resultsChanged();
+            return;
+        }
+        const auto doc = QJsonDocument::fromJson(*body);
         const auto releases = doc.object().value(QStringLiteral("releases")).toArray();
         results_.clear();
         for (const auto& value : releases) {
@@ -143,6 +150,15 @@ void OnlineMetadata::downloadCover(const QString& releaseId) {
             emit failed(tr("Kein Cover gefunden"));
             return;
         }
+        if (!declaredSizeWithin(requestReply, kMaxCoverBytes)) {
+            emit failed(tr("Cover ist zu groß"));
+            return;
+        }
+        const auto coverData = readBounded(requestReply, kMaxCoverBytes);
+        if (!coverData) {
+            emit failed(tr("Cover ist zu groß"));
+            return;
+        }
         const QString dir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
         QDir().mkpath(dir);
         QString safeId = releaseId;
@@ -151,7 +167,7 @@ void OnlineMetadata::downloadCover(const QString& releaseId) {
         if (!lastCoverFile_.isEmpty() && lastCoverFile_ != file)
             QFile::remove(lastCoverFile_);
         QFile f(file);
-        if (!f.open(QIODevice::WriteOnly) || f.write(requestReply->readAll()) <= 0) {
+        if (!f.open(QIODevice::WriteOnly) || f.write(*coverData) <= 0) {
             emit failed(tr("Cover konnte nicht gespeichert werden"));
             return;
         }

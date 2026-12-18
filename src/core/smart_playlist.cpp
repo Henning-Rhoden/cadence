@@ -262,8 +262,51 @@ struct Parser {
             return {};
         ++j;
         std::string key;
-        while (j < s.size() && s[j] != '"')
+        while (j < s.size() && s[j] != '"') {
+            if (s[j] == '\\' && j + 1 < s.size()) {
+                // Decode escapes so an escaped key is classified like its plain form.
+                const char next = s[j + 1];
+                if (next == 'u' && j + 5 < s.size()) {
+                    std::uint32_t cp = 0;
+                    bool ok = true;
+                    for (std::size_t k = 2; k <= 5; ++k) {
+                        const int h = hexDigit(s[j + k]);
+                        if (h < 0) {
+                            ok = false;
+                            break;
+                        }
+                        cp = (cp << 4) | static_cast<std::uint32_t>(h);
+                    }
+                    if (ok && cp < 0x80) {
+                        key += static_cast<char>(cp);
+                        j += 6;
+                        continue;
+                    }
+                }
+                switch (next) {
+                case '"':
+                case '\\':
+                case '/':
+                    key += next;
+                    break;
+                case 'n':
+                    key += '\n';
+                    break;
+                case 'r':
+                    key += '\r';
+                    break;
+                case 't':
+                    key += '\t';
+                    break;
+                default:
+                    key += next; // \uXXXX is not used for schema keys; keep the marker visible
+                    break;
+                }
+                j += 2;
+                continue;
+            }
             key += s[j++];
+        }
         return key;
     }
 
@@ -530,23 +573,36 @@ bool emitGroup(const SmartGroup& g, SmartQuery& q, std::ostringstream& sql, std:
         sql << "1";
         return true;
     }
-    sql << "(";
+    // Build each child separately first: a child that fails must not leave partial SQL or binds
+    // behind. One invalid rule matches nothing, while the rest of the group still works.
+    std::ostringstream body;
+    bool anyValid = false;
     for (std::size_t i = 0; i < g.children.size(); ++i) {
         if (i)
-            sql << (g.matchAll ? " AND " : " OR ");
+            body << (g.matchAll ? " AND " : " OR ");
+        std::ostringstream childSql;
+        SmartQuery childQuery;
         const bool ok = std::visit(
             [&](const auto& node) -> bool {
                 using T = std::decay_t<decltype(node)>;
                 if constexpr (std::is_same_v<T, SmartCondition>)
-                    return emitCondition(node, q, sql, nowMs);
+                    return emitCondition(node, childQuery, childSql, nowMs);
                 else
-                    return emitGroup(node, q, sql, nowMs, depth + 1);
+                    return emitGroup(node, childQuery, childSql, nowMs, depth + 1);
             },
             g.children[i]);
-        if (!ok)
-            return false;
+        if (!ok) {
+            body << " 0";
+            continue;
+        }
+        anyValid = true;
+        body << childSql.str();
+        for (auto& bind : childQuery.binds)
+            q.binds.emplace_back(std::move(bind));
     }
-    sql << ")";
+    if (!anyValid)
+        return false; // nothing in this group is valid: parent treats it like a broken rule
+    sql << "(" << body.str() << ")";
     return true;
 }
 

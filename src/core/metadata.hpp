@@ -70,7 +70,7 @@ std::optional<TrackRecord> readTrackRecord(const std::filesystem::path& file);
 
 /// Why a tag write failed. The UI maps these codes to translated sentences; `detail` stays
 /// technical so the core library contains no user-facing prose.
-enum class TagWriteErrorCode : std::uint8_t { NotFound, OpenFailed, CoverFailed, SaveFailed };
+enum class TagWriteErrorCode : std::uint8_t { NotFound, OpenFailed, TempFailed, CoverFailed, SaveFailed };
 
 struct TagWriteError {
     TagWriteErrorCode code = TagWriteErrorCode::SaveFailed;
@@ -78,7 +78,8 @@ struct TagWriteError {
 };
 
 /// Writes the supplied fields into the file tags. Only non-nullopt fields are changed.
-/// Cover is handled according to coverAction.
+/// Cover is handled according to coverAction. The file is written to a temporary copy in the
+/// same folder and then renamed over the original, so a crash or full disk cannot corrupt it.
 [[nodiscard]] std::expected<void, TagWriteError> writeTrackTags(const std::filesystem::path& file,
                                                                 const TagEditFields& fields);
 

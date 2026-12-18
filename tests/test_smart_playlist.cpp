@@ -123,6 +123,27 @@ TEST_CASE("Smart query supports text ops, between and rejects unknown fields") {
     REQUIRE(buildSmartQuery(bad).whereSql == "0");
 }
 
+TEST_CASE("one invalid smart rule does not wipe the rest of the group") {
+    SmartGroup g;
+    g.matchAll = false;
+    g.children.emplace_back(makeCondition("title", "contains", "Jazz"));
+    g.children.emplace_back(makeCondition("year", "bogus", "2000"));
+    const auto q = buildSmartQuery(g);
+    REQUIRE(q.whereSql.find(" 0") != std::string::npos);
+    REQUIRE(q.binds.size() == 1);
+    REQUIRE(std::get<std::string>(q.binds[0]) == "Jazz");
+}
+
+TEST_CASE("escaped keys still classify groups and conditions") {
+    const std::string json =
+        R"({"matchAll":true,"children":[{"match\u0041ll":false,"children":[{"field":"rating","op":"ge","value":"3"}]}]})";
+    const auto parsed = smartRulesFromJson(json);
+    REQUIRE(parsed.has_value());
+    REQUIRE(parsed->children.size() == 1);
+    REQUIRE(std::holds_alternative<SmartGroup>(parsed->children[0]));
+    REQUIRE(std::get<SmartGroup>(parsed->children[0]).matchAll == false);
+}
+
 TEST_CASE("smartSortColumn whitelists order-by fields") {
     REQUIRE(smartSortColumn("play_count") == "t.play_count");
     REQUIRE(smartSortColumn("title;DROP TABLE tracks") == "t.title");

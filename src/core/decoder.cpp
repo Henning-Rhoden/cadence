@@ -43,23 +43,23 @@ struct Decoder::Impl {
     bool needSkipCalc = false;
     bool network = false;
     std::atomic<std::int64_t> deadlineTicks{0};
-    static constexpr auto kNetworkTimeout = std::chrono::seconds(15);
+    // Applies to every open/read, local files included: a hung network share or FUSE mount
+    // must not block the decode thread forever.
+    static constexpr auto kIoTimeout = std::chrono::seconds(15);
     std::int64_t seekTarget = 0;
     std::int64_t skipRemaining = 0;
     int eagainRetries = 0;
 
     static int interruptCallback(void* opaque) {
         auto* self = static_cast<Impl*>(opaque);
-        if (!self || !self->network)
+        if (!self)
             return 0;
         const auto now = std::chrono::steady_clock::now().time_since_epoch().count();
         return now >= self->deadlineTicks.load(std::memory_order_relaxed) ? 1 : 0;
     }
 
     void touch() {
-        if (!network)
-            return;
-        const auto deadline = std::chrono::steady_clock::now() + kNetworkTimeout;
+        const auto deadline = std::chrono::steady_clock::now() + kIoTimeout;
         deadlineTicks.store(deadline.time_since_epoch().count(), std::memory_order_relaxed);
     }
 
@@ -141,8 +141,9 @@ std::expected<std::unique_ptr<Decoder>, DecodeFailure> Decoder::open(const std::
         av_dict_set(&opts, "reconnect_delay_max", "5", 0);
         const std::string userAgent(kUserAgent);
         av_dict_set(&opts, "user_agent", userAgent.c_str(), 0);
-        impl->touch();
     }
+    // Deadline applies to local opens too, so a stalled mount cannot block the decoder.
+    impl->touch();
     // The interrupt callback must be installed before avformat_open_input: DNS and connect
     // can block inside the protocol layer as well.
     impl->fmt = avformat_alloc_context();

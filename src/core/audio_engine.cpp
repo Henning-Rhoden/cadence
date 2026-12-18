@@ -310,10 +310,11 @@ struct AudioEngine::Impl {
         float peak = 0.0F;
         for (std::size_t i = 0; i < frames; ++i) {
             gain += step;
-            const float l = out[i * 2] * gain;
-            const float r = out[i * 2 + 1] * gain;
-            out[i * 2] = std::clamp(l, -1.0F, 1.0F);
-            out[i * 2 + 1] = std::clamp(r, -1.0F, 1.0F);
+            const float l = std::clamp(out[i * 2] * gain, -1.0F, 1.0F);
+            const float r = std::clamp(out[i * 2 + 1] * gain, -1.0F, 1.0F);
+            out[i * 2] = l;
+            out[i * 2 + 1] = r;
+            // Meter what is actually audible, not the pre-clamp signal.
             peak = std::max({peak, std::abs(l), std::abs(r)});
         }
         gain = target;

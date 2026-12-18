@@ -161,10 +161,10 @@
 | Smart Playlists | Rule engine (nested AND/OR groups), templates, full rule editor, limit and sorting, live evaluation |
 | Up next | Column with the next three tracks, jump straight to the queue |
 | Visualization | Live spectrum from the audio callback: 32 logarithmic bands as a crown of bars around the cover, ambient colours taken from the cover palette |
-| Online | MusicBrainz search + Cover Art Archive, local and LRCLIB lyrics, Radio-Browser with favourites, iTunes podcast search + RSS subscriptions, optional ListenBrainz scrobbling |
+| Online | MusicBrainz search + Cover Art Archive, local and LRCLIB lyrics, Radio-Browser with favourites, iTunes podcast search + RSS subscriptions, optional ListenBrainz scrobbling (failed scrobbles are saved offline, max. 100, and resent automatically) |
 | Import/export | M3U/M3U8 and CUE import, playlist and queue export as M3U8 |
 | Integration | MPRIS, media keys, lock screen, `playerctl`, tray with notifications, single-instance file hand-off |
-| Metadata | TagLib read **and write** (in a worker thread with progress, the UI stays responsive); genre, year, track/disc, comment, album artist; ReplayGain tags; replace/remove cover; artwork from ID3v2, FLAC, MP4, OGG/Opus, WAV and folder files; online suggestions |
+| Metadata | TagLib read **and write** (in a worker thread with progress, the UI stays responsive; atomic via a temporary copy and rename); genre, year, track/disc, comment, album artist; ReplayGain tags; replace/remove cover; artwork from ID3v2, FLAC, MP4, OGG/Opus, WAV and folder files; online suggestions |
 | Interface | Studio Dark theme plus light/contrast, UI scaling, central colour tokens, masked covers, waveform with time preview, animation, context menus (right click), keyboard focus incl. Space/Enter, a11y roles and names, complete English catalogue |
 | Packaging | Desktop file, icon, CMake install, AppImage script, Qt bundle option |
 
@@ -215,8 +215,10 @@ playback.
 - Custom **SPSC ring engine** with segment table, flush protocol and fade-in
 - **Translations** via Qt Linguist: `translations/cadence_en.ts` as the catalogue, `lrelease`
   runs during the build, source strings are German
-- Tests with **Catch2**; CI with `-Werror`, ASan/UBSan **and ThreadSanitizer**, clang-format and
-  clang-tidy
+- Tests with **Catch2**; CI with `-Werror`, ASan/UBSan **and ThreadSanitizer** (both including
+  the app layer), clang-format and clang-tidy
+- **Bounded network reads** via `readBounded()`; FFmpeg aborts reads after 15 s without progress,
+  local files included; tag writes are atomic
 
 More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -322,12 +324,15 @@ Cadence/
 ctest --test-dir build/release --output-on-failure
 
 cmake -S . -B build/asan -G Ninja -DCMAKE_BUILD_TYPE=Debug \
-      -DCADENCE_BUILD_APP=OFF -DCADENCE_ENABLE_SANITIZERS=ON
+      -DCADENCE_BUILD_APP=ON -DCADENCE_ENABLE_TEST_HOOKS=ON -DCADENCE_ENABLE_SANITIZERS=ON
 cmake --build build/asan && ctest --test-dir build/asan
 
-# ThreadSanitizer (covers the EQ bank handshake and the engine queues)
+# ThreadSanitizer (covers EQ bank handshake, engine queues and app/controller threads)
 cmake --preset tsan && cmake --build --preset tsan && ctest --test-dir build/tsan
 ```
+
+There are currently 133 Catch2 test cases; they cover the core, the app layer and QML-facing
+controllers.
 
 The UI can load without a display:
 
@@ -363,6 +368,17 @@ the eight pages differ from each other.
 the system keychain (QtKeychain) and only falls back to `QSettings` without a keychain service.
 - CUE is imported as a playlist that references the album files, not split into sample-accurate
   virtual tracks. Formats such as WMA, APE or DSD depend on the installed FFmpeg codecs.
+- Tag writes are atomic (temporary copy in the same folder, then rename). The tag editor and the
+  library still wait for running background work on shutdown (tag writes with a 10 s timeout, the
+  scanner joins its thread).
+- Network responses (JSON, feeds, covers, lyrics) are size-limited; oversized responses are
+  rejected with a message. FFmpeg aborts reads after 15 s without progress, local network shares
+  included.
+- Failed ListenBrainz listens are stored locally (max. 100, oldest dropped first) and resent once
+  connection and token are available; "playing now" is not stored.
+- Crossfade follows the container duration; with inaccurate headers the remaining frames at the
+  end of a track may be cut. `PlayerController` and `LibraryModel` are still large classes; a
+  split is pending.
 - Only English is translated so far (`translations/cadence_en.ts`); other languages fall back to
   the German source language. New catalogues can be created with `lupdate`.
 - Album and artist views fetch page by page; very large collections still need a full initial

@@ -1,5 +1,6 @@
 #include "radio_controller.hpp"
 
+#include "net_util.hpp"
 #include "types.hpp"
 
 #include <QJsonArray>
@@ -72,7 +73,13 @@ void RadioController::search(const QString& query, const QString& tag) {
             emit stationsChanged();
             return;
         }
-        const auto arr = QJsonDocument::fromJson(requestReply->readAll()).array();
+        const auto body = readBounded(requestReply, kMaxJsonBytes);
+        if (!body) {
+            error_ = tr("Antwort von Radio-Browser ist zu groß");
+            emit stationsChanged();
+            return;
+        }
+        const auto arr = QJsonDocument::fromJson(*body).array();
         for (const auto& value : arr) {
             const auto o = value.toObject();
             const QString stream = o.value(QStringLiteral("url_resolved")).toString();

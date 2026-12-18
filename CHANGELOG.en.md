@@ -4,6 +4,37 @@
 
 All released versions of Cadence and their changes, newest first.
 
+## 0.9.1
+- **Safe tag writing**: `writeTrackTags` copies the file to a temporary sibling in the same folder,
+  writes the tags there and renames it over the original atomically. A crash, power loss or full
+  disk while TagLib writes leaves the original file intact. New error code `TempFailed` when the
+  copy cannot be created.
+- **Offline scrobbles**: failed ListenBrainz listens are stored with their original timestamp in
+  `QSettings` (max. 100, oldest dropped first) and resent later as an `imported` batch – on start,
+  when enabling or setting the token, after the next successful scrobble and via a 10-minute
+  timer. The status shows how many listens are queued.
+- **Network limits**: responses from MusicBrainz, LRCLIB, Radio-Browser, podcast search, podcast
+  feeds and cover downloads are read with size caps (`src/app/net_util.*`); oversized responses
+  show a message instead of using memory. Local lyrics files are capped too.
+- **Decoder timeout for local files too**: the FFmpeg interrupt callback now applies to every
+  file (15 s per open/read), so a hung FUSE/SMB mount cannot block the decode thread forever.
+- **Equalizer and level**: toggling the EQ resets the filter state on the audio thread (no click);
+  the level meter measures the actually audible, clamped signal.
+- **Smart playlists**: an invalid rule no longer zeroes the whole query, only its own branch;
+  `peekKey` understands JSON escapes including `\uXXXX`.
+- **MPRIS**: `xesam:url` returns the http(s) address for streams, `OpenUri` plays http/https URLs
+  as a stream, and `SupportedUriSchemes` lists `file`, `http` and `https`.
+- **Podcasts**: HTML stripping respects quotes inside attributes (`<a title="a > b">`).
+- **QML**: queue and playlist dragging auto-scrolls when the pointer is near the top or bottom
+  edge.
+- **Tests and CI**: the AIFF tag test uses its own subfolder (a `cover.png` from another test had
+  turned it red) and checks that no temporary file is left behind. New tests for `readBounded`,
+  the scrobbler queue and smart-playlist rules (133 test cases). ASan/UBSan and TSan now build
+  with `CADENCE_BUILD_APP=ON` and `CADENCE_ENABLE_TEST_HOOKS=ON`, so the app layer is covered.
+- **Docs and About**: README, README.en, ARCHITECTURE and the About dialog describe atomic tag
+  writing, offline scrobbles, size limits and the remaining wait limits; the English catalogue
+  was updated.
+
 ## 0.9.0
 - **Stability and data**: the controller now shares the library's UI database connection
   (`LibraryModel::db()`) instead of opening a second one on the same file; duplicate rating and

@@ -1,5 +1,6 @@
 #include "lyrics_controller.hpp"
 
+#include "net_util.hpp"
 #include "types.hpp"
 
 #include <QDir>
@@ -67,7 +68,10 @@ void LyricsController::loadLocal(const QString& path) {
         QFile f(candidate);
         if (!f.open(QIODevice::ReadOnly))
             continue;
-        parse(QString::fromUtf8(f.readAll()), true, QFileInfo(candidate).fileName());
+        const auto bytes = readBounded(&f, kMaxLyricsBytes);
+        if (!bytes)
+            continue;
+        parse(QString::fromUtf8(*bytes), true, QFileInfo(candidate).fileName());
         if (hasLyrics())
             return;
     }
@@ -105,7 +109,12 @@ void LyricsController::fetchOnline() {
             finishLoading();
             return;
         }
-        const auto doc = QJsonDocument::fromJson(requestReply->readAll());
+        const auto body = readBounded(requestReply, kMaxJsonBytes);
+        if (!body) {
+            finishLoading();
+            return;
+        }
+        const auto doc = QJsonDocument::fromJson(*body);
         const auto obj = doc.object();
         const QString synced = obj.value(QStringLiteral("syncedLyrics")).toString();
         const QString plain = obj.value(QStringLiteral("plainLyrics")).toString();

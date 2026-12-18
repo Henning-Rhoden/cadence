@@ -76,11 +76,18 @@ Rectangle {
                 }
                 onPositionChanged: {
                     if (!pressed) return
+                    var lv = tRow.ownerList
+                    // Scroll when dragging near an edge so long playlists stay sortable.
+                    var edge = mapToItem(lv, mouse.x, mouse.y).y
+                    if (edge < 36)
+                        lv.contentY = Math.max(0, lv.contentY - 10)
+                    else if (edge > lv.height - 36)
+                        lv.contentY = Math.min(Math.max(0, lv.contentHeight - lv.height), lv.contentY + 10)
                     // indexAt() expects content-item coordinates; mapping to the view itself
                     // would be off by contentY as soon as the list is scrolled.
-                    var p = mapToItem(tRow.ownerList.contentItem, mouse.x, mouse.y)
-                    var target = tRow.ownerList.indexAt(10, p.y)
-                    if (target >= 0) tRow.ownerList.dropIndex = target
+                    var p = mapToItem(lv.contentItem, mouse.x, mouse.y)
+                    var target = lv.indexAt(10, p.y)
+                    if (target >= 0) lv.dropIndex = target
                 }
                 onReleased: {
                     var lv = tRow.ownerList

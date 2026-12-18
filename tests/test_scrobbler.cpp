@@ -34,3 +34,23 @@ TEST_CASE("Scrobbler playing_now omits listened_at and unknown duration") {
     const auto info = track.value(QStringLiteral("additional_info")).toObject();
     REQUIRE_FALSE(info.contains(QStringLiteral("duration_ms")));
 }
+
+TEST_CASE("Scrobbler pending queue keeps the newest listens within the limit") {
+    QJsonArray pending;
+    for (int i = 0; i < 5; ++i)
+        pending = Scrobbler::appendPending(pending, QJsonObject{{"n", i}}, 3);
+    REQUIRE(pending.size() == 3);
+    REQUIRE(pending.at(0).toObject().value("n").toInt() == 2);
+    REQUIRE(pending.at(2).toObject().value("n").toInt() == 4);
+    REQUIRE(Scrobbler::appendPending(pending, QJsonObject{{"n", 9}}, 0).isEmpty());
+}
+
+TEST_CASE("Scrobbler builds an imported payload for queued listens") {
+    const auto listen =
+        Scrobbler::buildListen(QStringLiteral("single"), QStringLiteral("Song"), QStringLiteral("Artist"),
+                               QStringLiteral("Album"), 120000, 1700000000);
+    REQUIRE(listen.value(QStringLiteral("listened_at")).toInteger() == 1700000000);
+    const auto body = Scrobbler::buildPendingPayload(QJsonArray{listen});
+    REQUIRE(body.value(QStringLiteral("listen_type")).toString() == QStringLiteral("imported"));
+    REQUIRE(body.value(QStringLiteral("payload")).toArray().size() == 1);
+}

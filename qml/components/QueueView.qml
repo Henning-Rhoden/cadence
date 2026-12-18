@@ -291,6 +291,12 @@ Item {
                             }
                             onPositionChanged: {
                                 if (!pressed) return
+                                // Scroll when dragging near an edge so long queues stay sortable.
+                                var edge = mapToItem(list, mouse.x, mouse.y).y
+                                if (edge < 36)
+                                    list.contentY = Math.max(0, list.contentY - 10)
+                                else if (edge > list.height - 36)
+                                    list.contentY = Math.min(Math.max(0, list.contentHeight - list.height), list.contentY + 10)
                                 var p = mapToItem(list.contentItem, mouse.x, mouse.y)
                                 var target = list.indexAt(10, p.y)
                                 if (target >= 0) list.dropIndex = target

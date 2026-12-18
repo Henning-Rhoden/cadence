@@ -80,7 +80,11 @@ Equalizer::Equalizer() {
 }
 
 void Equalizer::setEnabled(bool on) noexcept {
-    enabled_.store(on, std::memory_order_relaxed);
+    if (enabled_.exchange(on, std::memory_order_relaxed) == on)
+        return;
+    // Switching the EQ on or off changes the signal path. Clear the filter memory on the next
+    // audio block so stale state from before the toggle cannot produce a click.
+    resetPending_.store(true, std::memory_order_relaxed);
 }
 
 void Equalizer::publish() noexcept {
@@ -188,6 +192,8 @@ void Equalizer::process(float* interleaved, std::size_t frames) noexcept {
         return;
 
     adoptLatest();
+    if (resetPending_.exchange(false, std::memory_order_acquire))
+        resetState();
     const Bank& bank = banks_[static_cast<std::size_t>(front_)];
     const float preamp = bank.preampLinear;
 

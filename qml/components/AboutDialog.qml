@@ -274,7 +274,10 @@ Popup {
                               + "Bibliothek mit Album-/Künstler-Drilldown, Root-Filtern, Mehrfachauswahl und "
                               + "Batch-Tags; Playlists aus M3U und CUE. Optional kommen Online-Metadaten und "
                               + "Cover, Lyrics, Internetradio, Podcasts und ListenBrainz-Scrobbling dazu – "
-                              + "nur wenn du sie öffnest. Warteschlange und Position werden beim Beenden "
+                              + "fehlgeschlagene Scrobbles werden offline gespeichert und später nachgesendet – "
+                              + "nur wenn du sie öffnest. Tags schreibt Cadence atomar über eine temporäre "
+                              + "Datei, damit ein Absturz keine Musikdatei beschädigt. Warteschlange und Position "
+                              + "werden beim Beenden "
                               + "gesichert und beim Start wiederhergestellt. Kein Tracking, keine Cloud, "
                               + "kein Konto nötig – deine Bibliothek bleibt lokal.")
                     wrapMode: Text.WordWrap

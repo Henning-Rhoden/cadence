@@ -155,8 +155,11 @@ TEST_CASE("writeTrackTags writes fields and embeds a cover in WAV") {
 }
 
 TEST_CASE("writeTrackTags embeds and removes a cover in AIFF") {
-    std::filesystem::create_directories(kDir);
-    const auto audio = kDir / "cover.aiff";
+    // Own subfolder: the shared kDir holds cover.png from another test, and readCoverBytes()
+    // falls back to folder artwork, which would hide the removed embedded cover.
+    const auto tagDir = kDir / "aiff-tags";
+    std::filesystem::create_directories(tagDir);
+    const auto audio = tagDir / "cover.aiff";
     writeSineAiff(audio);
 
     TagEditFields replace;
@@ -170,6 +173,12 @@ TEST_CASE("writeTrackTags embeds and removes a cover in AIFF") {
     remove.coverAction = TagEditFields::CoverAction::Remove;
     REQUIRE(writeTrackTags(audio, remove).has_value());
     REQUIRE(readCoverBytes(audio).empty());
+    // The atomic write must not leave its temporary sibling behind.
+    int files = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(tagDir))
+        if (entry.is_regular_file())
+            ++files;
+    REQUIRE(files == 1);
     std::filesystem::remove(audio);
 }
 

@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cctype>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
@@ -613,6 +615,15 @@ bool writeCoverToFile(TagLib::File* f, TagEditFields::CoverAction action,
     return false;
 }
 
+std::filesystem::path tempPathFor(const std::filesystem::path& file) {
+    static std::atomic<unsigned> counter{0};
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    // Hidden sibling that keeps the original extension, so TagLib still detects the format.
+    return file.parent_path() /
+           (".cadence-tmp-" + std::to_string(stamp) + "-" +
+            std::to_string(counter.fetch_add(1, std::memory_order_relaxed)) + "-" + file.filename().string());
+}
+
 } // namespace
 
 std::expected<void, TagWriteError> writeTrackTags(const std::filesystem::path& file,
@@ -621,61 +632,93 @@ std::expected<void, TagWriteError> writeTrackTags(const std::filesystem::path& f
     if (!std::filesystem::is_regular_file(file, ec))
         return std::unexpected(TagWriteError{TagWriteErrorCode::NotFound, file.string()});
 
-    TagLib::FileRef ref(file.c_str());
-    if (ref.isNull() || !ref.file())
-        return std::unexpected(TagWriteError{TagWriteErrorCode::OpenFailed, file.string()});
+    // Work on a copy in the same folder and rename it over the original at the end: a crash,
+    // power loss or full disk while TagLib rewrites the file leaves the original intact.
+    const auto tmp = tempPathFor(file);
+    std::error_code copyEc;
+    std::filesystem::copy_file(file, tmp, std::filesystem::copy_options::overwrite_existing, copyEc);
+    if (copyEc) {
+        std::error_code rmEc;
+        std::filesystem::remove(tmp, rmEc);
+        return std::unexpected(TagWriteError{TagWriteErrorCode::TempFailed, file.string()});
+    }
+    const auto perms = std::filesystem::status(file, copyEc).permissions();
+    if (!copyEc)
+        std::filesystem::permissions(tmp, perms, copyEc);
+    auto cleanup = [&tmp] {
+        std::error_code rmEc;
+        std::filesystem::remove(tmp, rmEc);
+    };
 
-    TagLib::File* f = ref.file();
-    TagLib::PropertyMap props = f->properties();
+    {
+        TagLib::FileRef ref(tmp.c_str());
+        if (ref.isNull() || !ref.file()) {
+            cleanup();
+            return std::unexpected(TagWriteError{TagWriteErrorCode::OpenFailed, file.string()});
+        }
 
-    if (fields.title)
-        setProp(props, "TITLE", *fields.title);
-    if (fields.artist)
-        setProp(props, "ARTIST", *fields.artist);
-    if (fields.album)
-        setProp(props, "ALBUM", *fields.album);
-    if (fields.albumArtist)
-        setProp(props, "ALBUMARTIST", *fields.albumArtist);
-    if (fields.genre)
-        setProp(props, "GENRE", *fields.genre);
-    if (fields.year)
-        setPropInt(props, "DATE", *fields.year);
-    if (fields.track)
-        setPropInt(props, "TRACKNUMBER", *fields.track);
-    if (fields.disc)
-        setPropInt(props, "DISCNUMBER", *fields.disc);
-    if (fields.comment)
-        setProp(props, "COMMENT", *fields.comment);
+        TagLib::File* f = ref.file();
+        TagLib::PropertyMap props = f->properties();
 
-    // Also keep the classic Tag interface in sync for broadest compatibility.
-    if (auto* tag = ref.tag()) {
         if (fields.title)
-            tag->setTitle(toTl(*fields.title));
+            setProp(props, "TITLE", *fields.title);
         if (fields.artist)
-            tag->setArtist(toTl(*fields.artist));
+            setProp(props, "ARTIST", *fields.artist);
         if (fields.album)
-            tag->setAlbum(toTl(*fields.album));
+            setProp(props, "ALBUM", *fields.album);
+        if (fields.albumArtist)
+            setProp(props, "ALBUMARTIST", *fields.albumArtist);
         if (fields.genre)
-            tag->setGenre(toTl(*fields.genre));
+            setProp(props, "GENRE", *fields.genre);
         if (fields.year)
-            tag->setYear(*fields.year > 0 ? static_cast<unsigned int>(*fields.year) : 0);
+            setPropInt(props, "DATE", *fields.year);
         if (fields.track)
-            tag->setTrack(*fields.track > 0 ? static_cast<unsigned int>(*fields.track) : 0);
+            setPropInt(props, "TRACKNUMBER", *fields.track);
+        if (fields.disc)
+            setPropInt(props, "DISCNUMBER", *fields.disc);
         if (fields.comment)
-            tag->setComment(toTl(*fields.comment));
+            setProp(props, "COMMENT", *fields.comment);
+
+        // Also keep the classic Tag interface in sync for broadest compatibility.
+        if (auto* tag = ref.tag()) {
+            if (fields.title)
+                tag->setTitle(toTl(*fields.title));
+            if (fields.artist)
+                tag->setArtist(toTl(*fields.artist));
+            if (fields.album)
+                tag->setAlbum(toTl(*fields.album));
+            if (fields.genre)
+                tag->setGenre(toTl(*fields.genre));
+            if (fields.year)
+                tag->setYear(*fields.year > 0 ? static_cast<unsigned int>(*fields.year) : 0);
+            if (fields.track)
+                tag->setTrack(*fields.track > 0 ? static_cast<unsigned int>(*fields.track) : 0);
+            if (fields.comment)
+                tag->setComment(toTl(*fields.comment));
+        }
+
+        const auto unresolved = f->setProperties(props);
+        if (!unresolved.isEmpty()) {
+            // Some keys may be unsupported for this format; not fatal.
+        }
+
+        if (!writeCoverToFile(f, fields.coverAction, fields.coverBytes, fields.coverMime)) {
+            cleanup();
+            return std::unexpected(TagWriteError{TagWriteErrorCode::CoverFailed, file.string()});
+        }
+
+        if (!ref.save()) {
+            cleanup();
+            return std::unexpected(TagWriteError{TagWriteErrorCode::SaveFailed, file.string()});
+        }
     }
 
-    const auto unresolved = f->setProperties(props);
-    if (!unresolved.isEmpty()) {
-        // Some keys may be unsupported for this format; not fatal.
-    }
-
-    if (!writeCoverToFile(f, fields.coverAction, fields.coverBytes, fields.coverMime))
-        return std::unexpected(TagWriteError{TagWriteErrorCode::CoverFailed, file.string()});
-
-    if (!ref.save())
+    std::error_code renameEc;
+    std::filesystem::rename(tmp, file, renameEc);
+    if (renameEc) {
+        cleanup();
         return std::unexpected(TagWriteError{TagWriteErrorCode::SaveFailed, file.string()});
-
+    }
     return {};
 }
 

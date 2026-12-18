@@ -163,10 +163,10 @@
 | Smart Playlists | Regel-Engine (verschachtelte AND/OR-Gruppen), Vorlagen, vollständiger Regel-Editor, Limit und Sortierung, Live-Auswertung |
 | Up next | Spalte mit den nächsten drei Titeln, direkter Sprung in die Queue |
 | Visualisierung | Live-Spektrum aus dem Audio-Callback: 32 logarithmische Bänder, Krone aus Balken um das Cover, Ambient-Farben aus der Cover-Palette |
-| Online | MusicBrainz-Suche + Cover Art Archive, Lyrics lokal und via LRCLIB, Radio-Browser mit Favoriten, iTunes-Podcastsuche + RSS-Abos, optionales ListenBrainz-Scrobbling |
+| Online | MusicBrainz-Suche + Cover Art Archive, Lyrics lokal und via LRCLIB, Radio-Browser mit Favoriten, iTunes-Podcastsuche + RSS-Abos, optionales ListenBrainz-Scrobbling (fehlgeschlagene Scrobbles werden offline gespeichert, max. 100, und automatisch nachgesendet) |
 | Import/Export | M3U/M3U8- und CUE-Import, Playlist- und Queue-Export als M3U8 |
 | Integration | MPRIS, Media-Tasten, Sperrbildschirm, `playerctl`, Tray mit Benachrichtigungen, Single-Instance-Dateiübergabe |
-| Metadaten | TagLib lesen **und schreiben** (im Hintergrund-Thread mit Fortschritt, die UI bleibt bedienbar); Genre, Jahr, Track/Disc, Kommentar, Albuminterpret; ReplayGain-Tags; Cover ersetzen/entfernen; Cover aus ID3v2, FLAC, MP4, OGG/Opus, WAV und Ordnerdateien; Online-Vorschläge |
+| Metadaten | TagLib lesen **und schreiben** (im Hintergrund-Thread mit Fortschritt, die UI bleibt bedienbar; atomar über eine temporäre Kopie und Umbenennen); Genre, Jahr, Track/Disc, Kommentar, Albuminterpret; ReplayGain-Tags; Cover ersetzen/entfernen; Cover aus ID3v2, FLAC, MP4, OGG/Opus, WAV und Ordnerdateien; Online-Vorschläge |
 | Oberfläche | Studio-Dark-Theme plus Hell/Kontrast, UI-Skalierung, zentrale Farb-Tokens, maskierte Cover, Wellenform mit Zeitvorschau, Animationen, Kontextmenüs (Rechtsklick), frei belegbare Tastenkürzel, Tastaturfokus inkl. Space/Enter, A11y-Rollen/Namen, vollständiger englischer Katalog |
 | Packaging | Desktop-Datei, Icon, CMake-Install, AppImage-Skript, Qt-Bundle-Option |
 
@@ -220,8 +220,10 @@ Online-Funktionen sind optional und blockieren die lokale Wiedergabe nie.
 - Eigene **SPSC-Ring-Engine** mit Segment-Tabelle, Flush-Protokoll und Fade-in
 - **Übersetzungen** über Qt Linguist: `translations/cadence_en.ts` als Katalog, `lrelease` läuft
   im Build, die Quelltexte sind deutsch
-- Tests mit **Catch2**; CI mit `-Werror`, ASan/UBSan **und ThreadSanitizer**, clang-format und
-  clang-tidy
+- Tests mit **Catch2**; CI mit `-Werror`, ASan/UBSan **und ThreadSanitizer** (jeweils inklusive
+  App-Schicht), clang-format und clang-tidy
+- **Begrenzte Netzantworten** über `readBounded()`; FFmpeg bricht Lesevorgänge nach 15 s ohne
+  Fortschritt ab, auch bei lokalen Dateien; Tag-Schreiben arbeitet atomar
 
 Mehr zur Architektur: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -327,12 +329,14 @@ Cadence/
 ctest --test-dir build/release --output-on-failure
 
 cmake -S . -B build/asan -G Ninja -DCMAKE_BUILD_TYPE=Debug \
-      -DCADENCE_BUILD_APP=OFF -DCADENCE_ENABLE_SANITIZERS=ON
+      -DCADENCE_BUILD_APP=ON -DCADENCE_ENABLE_TEST_HOOKS=ON -DCADENCE_ENABLE_SANITIZERS=ON
 cmake --build build/asan && ctest --test-dir build/asan
 
-# ThreadSanitizer (deckt den EQ-Bankwechsel und die Engine-Queues ab)
+# ThreadSanitizer (deckt EQ-Bankwechsel, Engine-Queues und die App-/Controller-Threads ab)
 cmake --preset tsan && cmake --build --preset tsan && ctest --test-dir build/tsan
 ```
+
+Aktuell sind es 133 Catch2-Testfälle; sie decken Kern, App-Schicht und QML-nahe Controller ab.
 
 Die Oberfläche lässt sich ohne Display laden:
 
@@ -371,6 +375,17 @@ liegt im System-Schlüsselbund (QtKeychain) und fällt nur ohne Schlüsselbund-D
 - CUE wird als Playlist mit Verweisen auf die referenzierten Albumdateien importiert, nicht in
   sample-genaue virtuelle Einzeltitel zerlegt. Formate wie WMA, APE oder DSD hängen von den
   FFmpeg-Codecs der Installation ab.
+- Tag-Schreiben arbeitet atomar (temporäre Kopie im selben Ordner, danach Umbenennen). Tag-Editor
+  und Bibliothek warten beim Schließen dennoch auf laufende Hintergrundarbeit (Tag-Schreiben mit
+  10-s-Timeout, der Scanner wartet auf seinen Thread).
+- Netzantworten (JSON, Feeds, Cover, Lyrics) sind größenbegrenzt; zu große Antworten werden mit
+  Meldung abgelehnt. FFmpeg bricht Lesevorgänge nach 15 s ohne Fortschritt ab, auch bei lokalen
+  Netzlaufwerken.
+- Fehlgeschlagene ListenBrainz-Listens werden lokal gespeichert (max. 100, älteste fliegen zuerst)
+  und nachgesendet, sobald Verbindung und Token da sind; „playing now“ wird nicht gespeichert.
+- Crossfade orientiert sich an der Container-Dauer; bei ungenauen Angaben können Restframes am
+  Titelende abgeschnitten werden. `PlayerController` und `LibraryModel` sind weiterhin große
+  Klassen; ein Aufteilen steht aus.
 - Übersetzt ist bisher nur Englisch (`translations/cadence_en.ts`); andere Sprachen fallen auf
   die deutsche Quellsprache zurück. Neue Kataloge lassen sich mit `lupdate` anlegen.
 - Alben- und Künstleransicht laden seitenweise nach; sehr große Sammlungen profitieren, brauchen

@@ -29,7 +29,9 @@ class MprisRootAdaptor : public QDBusAbstractAdaptor {
     bool hasTrackList() const { return false; }
     QString identity() const { return QStringLiteral("Cadence"); }
     QString desktopEntry() const { return QStringLiteral("cadence"); }
-    QStringList schemes() const { return {QStringLiteral("file")}; }
+    QStringList schemes() const {
+        return {QStringLiteral("file"), QStringLiteral("http"), QStringLiteral("https")};
+    }
     QStringList mimes() const {
         return {QStringLiteral("audio/mpeg"),         QStringLiteral("audio/flac"),
                 QStringLiteral("audio/x-flac"),       QStringLiteral("audio/x-wav"),
@@ -101,7 +103,12 @@ class MprisPlayerAdaptor : public QDBusAbstractAdaptor {
             m[QStringLiteral("xesam:artist")] = QStringList{p_->artist()};
             m[QStringLiteral("xesam:album")] = p_->album();
             m[QStringLiteral("mpris:length")] = static_cast<qlonglong>(p_->durationMs() * 1000);
-            m[QStringLiteral("xesam:url")] = QUrl::fromLocalFile(p_->path()).toString();
+            // Streams carry their http(s) URL in path(); only local files need a file URL.
+            const QString path = p_->path();
+            const bool remote =
+                path.startsWith(QLatin1String("http://")) || path.startsWith(QLatin1String("https://"));
+            m[QStringLiteral("xesam:url")] =
+                remote ? QUrl(path).toString() : QUrl::fromLocalFile(path).toString();
         }
         return m;
     }
@@ -122,7 +129,17 @@ class MprisPlayerAdaptor : public QDBusAbstractAdaptor {
             return;
         p_->seekMs(posUs / 1000);
     }
-    void OpenUri(const QString& uri) { p_->openFiles({QUrl(uri)}); }
+    void OpenUri(const QString& uri) {
+        const QUrl url(uri);
+        if (!url.isValid())
+            return;
+        if (url.scheme() == QLatin1String("http") || url.scheme() == QLatin1String("https")) {
+            const QString title = url.fileName().isEmpty() ? url.host() : url.fileName();
+            p_->playStream(title, url.host(), url.toString());
+            return;
+        }
+        p_->openFiles({url});
+    }
 
   signals:
     void Seeked(qlonglong positionUs);

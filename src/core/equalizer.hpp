@@ -73,6 +73,8 @@ class Equalizer {
     std::array<float, kEqBands> bandDb_{};
     float preampDb_ = 0.0F;
     std::atomic<bool> enabled_{false};
+    // Set on every enable/disable toggle; the audio thread clears its filter memory once.
+    std::atomic<bool> resetPending_{false};
 
     std::array<Bank, 3> banks_{};
     std::atomic<std::uint32_t> middle_{0}; // slot index | kNewFlag

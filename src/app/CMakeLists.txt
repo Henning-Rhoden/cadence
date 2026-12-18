@@ -16,6 +16,7 @@ qt_add_library(cadence_app STATIC
     cover_provider.cpp cover_provider.hpp
     cover_palette.cpp cover_palette.hpp
     engine_errors.cpp engine_errors.hpp
+    net_util.cpp net_util.hpp
     playback_settings.cpp playback_settings.hpp
     lyrics_controller.cpp lyrics_controller.hpp
     online_metadata.cpp online_metadata.hpp

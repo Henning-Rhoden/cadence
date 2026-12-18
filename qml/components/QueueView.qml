@@ -520,6 +520,7 @@ Item {
         width: 400
         padding: 24
         modal: true
+        focus: true
         anchors.centerIn: Overlay.overlay
         closePolicy: Popup.CloseOnEscape
         onOpened: UiState.modalCount += 1

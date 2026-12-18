@@ -8,6 +8,7 @@ Popup {
     height: Math.min(620, Overlay.overlay ? Overlay.overlay.height - 48 : 620)
     padding: 22
     modal: true
+    focus: true
     anchors.centerIn: Overlay.overlay
     closePolicy: Popup.CloseOnEscape
 

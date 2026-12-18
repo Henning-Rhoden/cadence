@@ -7,6 +7,7 @@ import QtQuick.Layouts
 Popup {
     id: root
     modal: true
+    focus: true
     onOpened: UiState.modalCount += 1
     onClosed: UiState.modalCount = Math.max(0, UiState.modalCount - 1)
     anchors.centerIn: Overlay.overlay

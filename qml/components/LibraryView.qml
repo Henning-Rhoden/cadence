@@ -755,6 +755,7 @@ Item {
                 width: 400
                 padding: 24
                 modal: true
+                focus: true
                 onOpened: UiState.modalCount += 1
                 onClosed: UiState.modalCount = Math.max(0, UiState.modalCount - 1)
                 anchors.centerIn: Overlay.overlay

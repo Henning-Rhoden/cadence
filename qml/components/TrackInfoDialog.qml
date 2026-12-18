@@ -8,6 +8,7 @@ Popup {
     width: 500
     padding: 22
     modal: true
+    focus: true
     onOpened: UiState.modalCount += 1
     onClosed: UiState.modalCount = Math.max(0, UiState.modalCount - 1)
     anchors.centerIn: Overlay.overlay

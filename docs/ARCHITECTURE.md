@@ -562,7 +562,11 @@ spät im Zeitfenster, Mausbewegung, Druck und Loslassen sind getrennte Schritte,
 folgen nach dem Klick, damit die Eingaben unter xcb zuverlässig ankommen; `CADENCE_SMOKE_KEYS`
 kennt dafür `Pause` (400 ms Pause, etwa für ein Popup, das per Taste öffnet und erst Fokus
 bekommen muss). Pillow prüft, dass sich das Bild sichtbar ändert, und nennt die Pixelzahl je
-Paar, damit die Schwellen nicht knapp werden. Die CI
+Paar, damit die Schwellen nicht knapp werden. Auf dem CI-Renderer (Stand 0.9.11) lagen die Werte
+bei etwa 9.500 (Sammlungskopf), 68.500 (leere Warteschlange), 84.700 (Sortiermenü), 121.300
+(Playlist-Auswahl), 1,17 Mio. (Neue Playlist) und 1,23 Mio. (Smart-Regel, Duplikate-Dialog); das
+Geräte-Popup änderte auf dem Runner ohne Audiogeräte nur rund 290 Pixel (Schwelle 50, sonst
+500). Die CI
 nutzt dasselbe Skript, die Screenshots für die Doku entstehen weiterhin über
 `CADENCE_START_PAGE`, `CADENCE_LIBRARY_VIEW` und `CADENCE_SCREENSHOT`.
 `docs/screenshots` (deutsch) und `docs/screenshots/en` (englisch, `LANG=en_US.UTF-8`) entstehen

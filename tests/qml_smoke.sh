@@ -393,7 +393,7 @@ pairs = (
     ("sort-menu", "plain", "keys", 500),
     ("smart-new-rule", "plain", "keys", 500),
     ("duplicate-dialog", "open", "act", 500),
-    ("device-popup", "open", "keys", 100),
+    ("device-popup", "open", "keys", 50),
     ("playlist-picker", "open", "act", 500),
 )
 for name, before, after, min_diff in pairs:

@@ -27,7 +27,9 @@ All released versions of Cadence and their changes, newest first.
   - Packaging: template `packaging/tool-sums.env.example`; `packaging/tool-sums.env` is in
     `.gitignore`.
   - Docs: removed `readerwriterqueue` from README, architecture and NOTICE; updated architecture,
-    known limits, test count and the About feature list.
+    known limits, test count and the About feature list. All screenshots (German/English, twelve
+    views each plus thumbnails) now show version 0.9.6; the album detail shows the real track
+    list again instead of the album grid.
 
 ## 0.9.5
 - **Bug fixes**:

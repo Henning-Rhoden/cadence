@@ -515,9 +515,11 @@ nutzt dasselbe Skript, die Screenshots für die Doku entstehen weiterhin über
 `docs/screenshots` (deutsch) und `docs/screenshots/en` (englisch, `LANG=en_US.UTF-8`) entstehen
 über den Screenshot-Hook unter Xvfb; eine Demo-Bibliothek mit selbst erzeugten Covern und die
 Hooks `CADENCE_START_PAGE`, `CADENCE_LIBRARY_VIEW`, `CADENCE_OPEN_PLAYLIST` und
-`CADENCE_SHOW_ABOUT` liefern reproduzierbare Bilder. Die Smoke-/Doku-Hooks werden nur mit
-`-DCADENCE_ENABLE_TEST_HOOKS=ON` einkompiliert (die CI setzt das); `CADENCE_OPEN_PLAYLIST`,
-`CADENCE_SCAN_ROOT`, `CADENCE_THEME` und `CADENCE_UI_SCALE` sind immer verfügbar.
+`CADENCE_SHOW_ABOUT` liefern reproduzierbare Bilder; das geöffnete Album (Screenshot
+`album-detail`) entsteht durch einen Klick auf die erste Albumkarte, während der Hook wartet.
+Die Smoke-/Doku-Hooks werden nur mit `-DCADENCE_ENABLE_TEST_HOOKS=ON` einkompiliert (die CI
+setzt das); `CADENCE_OPEN_PLAYLIST`, `CADENCE_SCAN_ROOT`, `CADENCE_THEME` und
+`CADENCE_UI_SCALE` sind immer verfügbar.
 
 
 ## Stabilität und Einzelinstanz (0.9.3)

@@ -121,51 +121,52 @@ int main(int argc, char* argv[]) {
             if (!ipcServer->listen(serverName))
                 cadence::log(cadence::LogLevel::Warning, "single-instance server could not listen");
         }
-        QObject::connect(
-            ipcServer.data(), &QLocalServer::newConnection, &app,
-            [&engine, &player, &pendingIpc, &pendingRaise, ipcServer = ipcServer.data()] {
-                while (auto* socket = ipcServer->nextPendingConnection()) {
-                    auto buffer = std::make_shared<QByteArray>();
-                    QObject::connect(socket, &QLocalSocket::readyRead, socket,
-                                     [socket, buffer] { buffer->append(socket->readAll()); });
-                    QObject::connect(
-                        socket, &QLocalSocket::disconnected, socket,
-                        [socket, buffer, &engine, &player, &pendingIpc, &pendingRaise] {
-                            // A second launch writes all arguments and then disconnects. Wait for
-                            // the full payload: opening partial reads would split long paths/URLs.
-                            buffer->append(socket->readAll());
-                            QList<QUrl> urls;
-                            for (const auto& line : buffer->split('\n')) {
-                                if (line.isEmpty())
-                                    continue;
-                                const QString arg = QString::fromUtf8(QByteArray::fromBase64(line));
-                                if (arg.isEmpty())
-                                    continue;
-                                const QUrl url = urlFromArg(arg);
-                                if (url.isValid() && !url.isEmpty())
-                                    urls << url;
-                            }
-                            if (!urls.isEmpty()) {
-                                if (player)
-                                    player->openFiles(urls);
-                                else {
-                                    pendingIpc += urls;
-                                    pendingRaise = true;
-                                }
-                            }
-                            if (!engine.rootObjects().isEmpty())
-                                if (auto* w =
-                                        qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst())) {
-                                    w->show();
-                                    w->raise();
-                                    w->requestActivate();
-                                }
-                            socket->deleteLater();
-                        });
-                    if (socket->bytesAvailable() > 0)
-                        buffer->append(socket->readAll());
-                }
-            });
+        QObject::connect(ipcServer.data(), &QLocalServer::newConnection, &app,
+                         [&engine, &player, &pendingIpc, &pendingRaise, ipcServer = ipcServer.data()] {
+                             while (auto* socket = ipcServer->nextPendingConnection()) {
+                                 auto buffer = std::make_shared<QByteArray>();
+                                 QObject::connect(socket, &QLocalSocket::readyRead, socket,
+                                                  [socket, buffer] { buffer->append(socket->readAll()); });
+                                 QObject::connect(
+                                     socket, &QLocalSocket::disconnected, socket,
+                                     [socket, buffer, &engine, &player, &pendingIpc, &pendingRaise] {
+                                         // A second launch writes all arguments and then disconnects. Wait
+                                         // for the full payload: opening partial reads would split long
+                                         // paths/URLs.
+                                         buffer->append(socket->readAll());
+                                         QList<QUrl> urls;
+                                         for (const auto& line : buffer->split('\n')) {
+                                             if (line.isEmpty())
+                                                 continue;
+                                             const QString arg =
+                                                 QString::fromUtf8(QByteArray::fromBase64(line));
+                                             if (arg.isEmpty())
+                                                 continue;
+                                             const QUrl url = urlFromArg(arg);
+                                             if (url.isValid() && !url.isEmpty())
+                                                 urls << url;
+                                         }
+                                         if (!urls.isEmpty()) {
+                                             if (player)
+                                                 player->openFiles(urls);
+                                             else {
+                                                 pendingIpc += urls;
+                                                 pendingRaise = true;
+                                             }
+                                         }
+                                         if (!engine.rootObjects().isEmpty())
+                                             if (auto* w = qobject_cast<QQuickWindow*>(
+                                                     engine.rootObjects().constFirst())) {
+                                                 w->show();
+                                                 w->raise();
+                                                 w->requestActivate();
+                                             }
+                                         socket->deleteLater();
+                                     });
+                                 if (socket->bytesAvailable() > 0)
+                                     buffer->append(socket->readAll());
+                             }
+                         });
     }
 
     // Source strings are German. A bundled catalog is only used when the system language is

@@ -69,12 +69,13 @@ Rectangle {
                 anchors.fill: parent
                 enabled: !tRow.filterActive
                 hoverEnabled: true
+                preventStealing: true
                 cursorShape: Qt.OpenHandCursor
                 onPressed: {
                     tRow.ownerList.dragActiveIndex = tRow.index
                     tRow.ownerList.dropIndex = tRow.index
                 }
-                onPositionChanged: {
+                onPositionChanged: (mouse) => {
                     if (!pressed) return
                     var lv = tRow.ownerList
                     // Scroll when dragging near an edge so long playlists stay sortable.

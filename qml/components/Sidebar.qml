@@ -145,6 +145,7 @@ Rectangle {
                         visible: !root.compact
                         Layout.fillWidth: true
                         text: navItem.modelData.label
+                        elide: Text.ElideRight
                         color: navItem.selected ? Theme.textPrimary : Theme.textSecondary
                         font.pixelSize: Theme.fontM - 1
                         font.family: Theme.fontFamily

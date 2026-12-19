@@ -57,6 +57,13 @@ class Scrobbler : public QObject {
     static QJsonArray appendPending(const QJsonArray& pending, const QJsonObject& listen, int maxItems);
     /// Builds the "imported" payload for queued listens.
     static QJsonObject buildPendingPayload(const QJsonArray& pending);
+    /// Result of the ListenBrainz validate-token answer. Public for unit tests.
+    struct TokenValidation {
+        bool valid = false;
+        QString userName;
+    };
+    /// Parses /1/validate-token JSON: HTTP 200 with {"valid": false} is still invalid.
+    static TokenValidation parseTokenValidation(const QByteArray& body);
 
   signals:
     void settingsChanged();

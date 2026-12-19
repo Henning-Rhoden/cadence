@@ -85,12 +85,18 @@ target_link_libraries(cadence_app PUBLIC cadence_core cadence_options
 if(CADENCE_ENABLE_MPRIS AND TARGET Qt6::DBus AND UNIX AND NOT APPLE)
     target_sources(cadence_app PRIVATE mpris.cpp mpris.hpp)
     target_compile_definitions(cadence_app PRIVATE CADENCE_HAS_MPRIS)
+    target_link_libraries(cadence_app PUBLIC Qt6::DBus)
+    set(CADENCE_MPRIS_ENABLED TRUE)
 endif()
 
 qt_add_executable(cadence main.cpp)
 target_compile_definitions(cadence PRIVATE CADENCE_VERSION="${PROJECT_VERSION}")
 if(CADENCE_ENABLE_TEST_HOOKS)
     target_compile_definitions(cadence PRIVATE CADENCE_ENABLE_TEST_HOOKS)
+endif()
+if(CADENCE_MPRIS_ENABLED)
+    # main.cpp owns the MPRIS bridge; without the define the executable skipped registering it.
+    target_compile_definitions(cadence PRIVATE CADENCE_HAS_MPRIS)
 endif()
 target_include_directories(cadence PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 # The QML module lives in a static library, so its plugin and the Q_IMPORT_PLUGIN stub must be

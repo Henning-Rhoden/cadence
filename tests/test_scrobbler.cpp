@@ -45,6 +45,22 @@ TEST_CASE("Scrobbler pending queue keeps the newest listens within the limit") {
     REQUIRE(Scrobbler::appendPending(pending, QJsonObject{{"n", 9}}, 0).isEmpty());
 }
 
+TEST_CASE("Scrobbler validate-token response respects the valid flag") {
+    const auto invalid =
+        Scrobbler::parseTokenValidation(R"({"code":200,"message":"Token invalid.","valid":false})");
+    REQUIRE_FALSE(invalid.valid);
+    REQUIRE(invalid.userName.isEmpty());
+
+    const auto valid = Scrobbler::parseTokenValidation(
+        R"({"code":200,"message":"Token valid.","valid":true,"user_name":"henne"})");
+    REQUIRE(valid.valid);
+    REQUIRE(valid.userName == QStringLiteral("henne"));
+
+    // A malformed or flag-less answer must never count as valid.
+    REQUIRE_FALSE(Scrobbler::parseTokenValidation(R"({"user_name":"henne"})").valid);
+    REQUIRE_FALSE(Scrobbler::parseTokenValidation("not json").valid);
+}
+
 TEST_CASE("Scrobbler builds an imported payload for queued listens") {
     const auto listen =
         Scrobbler::buildListen(QStringLiteral("single"), QStringLiteral("Song"), QStringLiteral("Artist"),

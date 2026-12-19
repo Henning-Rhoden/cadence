@@ -365,8 +365,10 @@ void PlayerController::deleteEqPreset(const QString& name) {
     const bool wasActive = eqPreset_.compare(name, Qt::CaseInsensitive) == 0;
     customEqPresets_.erase(it);
     saveCustomEqPresets();
-    if (wasActive)
+    if (wasActive) {
         eqPreset_.clear();
+        scheduleSettingsSave();
+    }
     emit eqChanged();
 }
 

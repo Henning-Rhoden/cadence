@@ -58,11 +58,11 @@
 - **More than local files** – internet radio from the Radio-Browser directory with search by
   name, genre and country (German country names such as “Deutschland” are recognised),
   favourites to play and remove, and automatic reconnects on dropouts, podcast search via
-  iTunes plus RSS episodes, lyrics from `.lrc`/`.txt` or LRCLIB, and MusicBrainz/Cover Art
-  Archive for metadata and artwork.
-- **Your desktop** – three themes (dark, light, contrast), scalable type, freely assignable
-  keyboard shortcuts, sleep timer, tray menu with notifications, a single instance for file
-  hand-offs and restored window size/position.
+  iTunes with artwork plus RSS episodes, lyrics from `.lrc`/`.txt` or LRCLIB, and
+  MusicBrainz/Cover Art Archive for metadata and artwork.
+- **Your desktop** – three themes (dark, light, contrast), scalable type with a matching
+  sidebar width, freely assignable keyboard shortcuts, sleep timer, tray menu with
+  notifications, a single instance for file hand-offs and restored window size/position.
 - **Pick up where you left off** – the queue, current track and position are stored on exit and
   restored on the next start. `CADENCE_NO_QUEUE_RESTORE=1` turns that off.
 - **Everything in view** – the playing page shows the next tracks in their own column. Queue
@@ -165,11 +165,11 @@
 | Smart Playlists | Rule engine (nested AND/OR groups), templates, full rule editor, limit and sorting, live evaluation |
 | Up next | Column with the next three tracks, jump straight to the queue |
 | Visualization | Live spectrum from the audio callback: 32 logarithmic bands as a crown of bars around the cover, ambient colours taken from the cover palette |
-| Online | MusicBrainz search + Cover Art Archive, local and LRCLIB lyrics, Radio-Browser with name/genre/country search and favourites (max. 200), iTunes podcast search + RSS subscriptions with progress and heard state, optional ListenBrainz scrobbling (failed scrobbles are saved offline, max. 100, and resent automatically) |
+| Online | MusicBrainz search + Cover Art Archive, local and LRCLIB lyrics, Radio-Browser with name/genre/country search and favourites (max. 200), iTunes podcast search with artwork + RSS subscriptions with progress and heard state, optional ListenBrainz scrobbling (failed scrobbles are saved offline, max. 100, and resent automatically) |
 | Import/export | M3U/M3U8 and CUE import, playlist and queue export as M3U8 |
 | Integration | MPRIS, media keys, lock screen, `playerctl`, tray with notifications, single-instance file hand-off |
 | Metadata | TagLib read **and write** (in a worker thread with progress, the UI stays responsive; atomic via a temporary copy and rename); genre, year, track/disc, comment, album artist; ReplayGain tags; replace/remove cover; artwork from ID3v2, FLAC, MP4, OGG/Opus, WAV and folder files; online suggestions |
-| Interface | Studio Dark theme plus light/contrast, UI scaling, central colour tokens, masked covers, waveform with time preview, animation, context menus (right click), keyboard focus incl. Space/Enter, a11y roles and names, complete English catalogue |
+| Interface | Studio Dark theme plus light/contrast, UI scaling with a matching sidebar width, central colour tokens, masked covers, waveform with time preview, animation, context menus (right click), keyboard focus incl. Space/Enter, a11y roles and names, complete English catalogue |
 | Packaging | Desktop file, icon, CMake install, AppImage script, Qt bundle option |
 
 ## Controls
@@ -207,7 +207,8 @@ genre and country (German country names such as “Deutschland” or “Österre
 codes) and falls back to alternative servers when one is unreachable. A station plays directly;
 favourites stay local and can be removed with the “×” in the favourites bar. When a live stream
 drops, Cadence retries up to three times. Podcast subscriptions are stored as RSS URLs in the
-settings. The lyrics button in the player bar opens the lyrics dialog and highlights the current
+settings, and search results show their artwork (a podcast icon remains without a network).
+The lyrics button in the player bar opens the lyrics dialog and highlights the current
 line for timed `.lrc` or LRCLIB text. Online features are optional and never block local
 playback.
 
@@ -338,7 +339,7 @@ cmake --build build/asan && ctest --test-dir build/asan
 cmake --preset tsan && cmake --build --preset tsan && ctest --test-dir build/tsan
 ```
 
-There are currently 157 Catch2 test cases; they cover the core, the app layer and QML-facing
+There are currently 159 Catch2 test cases; they cover the core, the app layer and QML-facing
 controllers.
 
 The UI can load without a display:

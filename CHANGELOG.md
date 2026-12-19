@@ -4,6 +4,36 @@
 
 Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuerst.
 
+## 0.9.8
+- **Fehlerbehebungen**:
+  - MPRIS: Die D-Bus-Schnittstelle wird jetzt auch vom Executable registriert. Dort fehlte
+    `CADENCE_HAS_MPRIS`, deshalb erschien `org.mpris.MediaPlayer2.cadence` nie auf dem
+    Session-Bus und Medien-Tasten blieben wirkungslos. Die Bibliothek und das Executable
+    definieren das Flag jetzt gemeinsam und linken `Qt6::DBus`.
+  - Kontextmenüs: Das Overlay hatte keine eigene Höhe; Einträge lagen ohne Hintergrund über
+    der Seite. Der `contentItem` übernimmt jetzt die Höhe der Spalte, damit stimmen
+    Hintergrund, Klickflächen und das Klemmen am Fensterrand.
+  - Queue und Playlists: Die Drag-Griffe verloren den Zug an die scrollende Liste
+    (`preventStealing` fehlte); Umsortieren per Maus funktioniert wieder. `onPositionChanged`
+    nutzt den deklarierten Parameter `mouse`, die QML-Warnung ist weg.
+  - ListenBrainz: Die Token-Prüfung wertet das Feld `valid` aus. Eine HTTP-200-Antwort mit
+    `{"valid": false}` meldet jetzt „Token ungültig“ statt fälschlich „Token gültig“.
+  - Player-Leiste und Geräte-Popup: Die rechte Steuergruppe ist breiter (268 px, schmal
+    224 px); Lyrics, Queue, Pegel, Mute, Lautstärke, EQ und Geräte bleiben sichtbar, und das
+    Geräte-Popup wird nicht mehr am Fensterrand abgeschnitten.
+  - UI-Skalierung: Die Sidebar wächst mit `Theme.scale`, damit Navigation und Sammlungsbefehle
+    bei 135,6 % nicht mehr abgeschnitten werden; zusätzlich schützt Elide die Texte.
+  - EQ: Beim Löschen des aktiven eigenen Presets wird `audio/eqPreset` über den geplanten
+    Settings-Save sofort geleert; nach einem Neustart ist kein gelöschtes Preset mehr aktiv.
+  - Podcasts: Suchtreffer zeigen jetzt ihr Cover als 52-px-Thumbnail (mit Podcast-Icon als
+    Fallback), statt leere Karten ohne Bild anzuzeigen.
+- **Verbesserungen**:
+  - Tests: neue Fälle für die `valid`-Prüfung der ListenBrainz-Antwort und das Leeren von
+    `audio/eqPreset` beim Löschen; insgesamt 159 Testfälle. MPRIS lief mit Session-Bus, die
+    Oberflächen-Fixes wurden unter Xvfb geprüft.
+  - Doku: README, Architektur, bekannte Grenzen, About (Podcast-Cover, skalierte Sidebar,
+    D-Bus-Pill) und Übersetzungskatalog aktualisiert. Alle Screenshots zeigen 0.9.8.
+
 ## 0.9.7
 - **Fehlerbehebungen**:
   - Radio: Die Genre-Suche schickt Tags jetzt klein geschrieben an Radio-Browser. „Jazz“ und

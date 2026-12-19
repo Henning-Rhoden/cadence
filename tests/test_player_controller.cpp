@@ -138,6 +138,30 @@ TEST_CASE("PlayerController saves, applies and deletes custom EQ presets") {
     REQUIRE(p.eqPresets().contains(QStringLiteral("Flat")));
 }
 
+TEST_CASE("PlayerController deleting the active EQ preset clears the stored preset") {
+    ensureApp();
+    PlayerController p;
+    QSettings settings;
+    settings.remove(QStringLiteral("eq/customPresets"));
+    settings.remove(QStringLiteral("audio/eqPreset"));
+    p.deleteEqPreset(QStringLiteral("DeleteMe"));
+
+    p.setEqBand(0, 3.0);
+    REQUIRE(p.saveEqPreset(QStringLiteral("DeleteMe")));
+    p.applyEqPreset(QStringLiteral("DeleteMe"));
+    REQUIRE(waitFor([&settings] {
+        return settings.value(QStringLiteral("audio/eqPreset")).toString() == QStringLiteral("DeleteMe");
+    }));
+
+    p.deleteEqPreset(QStringLiteral("DeleteMe"));
+    REQUIRE(p.eqPreset().isEmpty());
+    // The debounced settings save must remove the stale preset from disk as well.
+    REQUIRE(waitFor(
+        [&settings] { return settings.value(QStringLiteral("audio/eqPreset")).toString().isEmpty(); }));
+    settings.sync();
+    REQUIRE_FALSE(settings.contains(QStringLiteral("audio/eqPreset")));
+}
+
 TEST_CASE("PlayerController keeps playing while EQ presets are switched") {
     ensureApp();
     PlayerController p;

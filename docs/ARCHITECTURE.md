@@ -251,8 +251,11 @@ bekommt eine Meldung. So kann ein fehlerhafter oder bösartiger Server den Speic
   übernommen werden nur `http(s)`-Sender (`url_resolved`, sonst `url`), getrimmt und mit
   normalisiertem Schema. Favoriten liegen als JSON in `radio/favorites` (max. 200, älteste
   fallen heraus) und lassen sich in der Favoritenleiste direkt entfernen.
-* `PodcastController`: iTunes-Suche, Abos als RSS-URLs in `podcasts/subscriptions`, Laden und
-  Parsen des Feeds (RSS 2.0 und Atom) inklusive Episodentitel, Dauer und Enclosure-URL. Der
+* `PodcastController`: iTunes-Suche (Treffer enthalten `artworkUrl600`, sonst `artworkUrl100`),
+  Abos als RSS-URLs in `podcasts/subscriptions`, Laden und
+  Parsen des Feeds (RSS 2.0 und Atom) inklusive Episodentitel, Dauer und Enclosure-URL. Die
+  Suchkarten in `PodcastView` zeigen das Cover als 52-px-Thumbnail mit Podcast-Icon als
+  Fallback, solange das Bild lädt oder fehlt. Der
   Parser versteht verschachteltes HTML und numerische Entities; `stripTags()` beachtet dabei
   Anführungszeichen in Attributen; Feed-URLs sind auf `http` und `https` begrenzt. Die Dauer
   (`HH:MM:SS`, `MM:SS` oder Sekunden) wird nach `durationMs` umgerechnet. Fortschritt und
@@ -266,7 +269,9 @@ bekommt eine Meldung. So kann ein fehlerhafter oder bösartiger Server den Speic
   2 s bis zu dreimal erneut (`reconnectLiveStream()`), ein stabiler Lauf von 10 s setzt den Zähler
   zurück; danach stoppt Cadence sauber.
 * `Scrobbler`: ListenBrainz `playing-now` und `single`-Import mit `duration_ms` in
-  `additional_info`; der Token liegt im System-Schlüsselbund (QtKeychain, Service „Cadence“),
+  `additional_info`; `validateToken()` wertet die Antwort über `parseTokenValidation()` aus und
+  prüft das Feld `valid` – auch HTTP 200 mit `{"valid": false}` gilt als ungültig. Der Token
+  liegt im System-Schlüsselbund (QtKeychain, Service „Cadence“),
   ein alter `scrobble/token`-Wert in `QSettings` wird migriert, und ohne Schlüsselbund-Dienst
   greift dieser Fallback. Er setzt die QSettings-Datei auf Besitzer-Rechte (0600) und meldet über
   `secureStorage=false` einen Hinweis in den Einstellungen. Optionaler Verbindungstest; Fehler landen als Statusmeldung in der
@@ -362,6 +367,8 @@ ist – Deutsch bleibt die Referenzsprache. Die Engine- und Tag-Fehlercodes werd
 * `MPRIS` veröffentlicht UID-basierte Track-IDs, echte `CanSeek`/`CanGoNext`-Werte und sendet
   `PropertiesChanged` nur bei Änderungen. Die Cover-Datei für `mpris:artUrl` wird pro Pfad und
   Cover-Cache-Stempel zwischengespeichert und nur bei neuer Version atomar (`QSaveFile`) geschrieben.
+  CMake definiert `CADENCE_HAS_MPRIS` und linkt `Qt6::DBus` für Bibliothek **und** Executable;
+  `main.cpp` registriert `MprisService` deshalb auch im ausgelieferten Programm.
 * Design-Tokens (Farben inkl. Alpha-Varianten, Radien, Typo-Skala) liegen ausschließlich in
   `qml/Theme.qml` (Studio Dark: warmes Schwarzbraun, Pergament-Text, Amber/Kupfer); Komponenten
   enthalten keine Farb-Literale mehr, nur `"transparent"` als Keyword und berechnete
@@ -380,7 +387,14 @@ ist – Deutsch bleibt die Referenzsprache. Die Engine- und Tag-Fehlercodes werd
   `LibrarySongRow`, `LibraryGroupCard`), `components/playlists/` (`PlaylistListRow`,
   `PlaylistTrackRow`) und `components/smart/SmartRuleRow`. Die Delegates greifen auf
   `ListView.view`/`GridView.view` erst nach der Konstruktion zu (Guards), weil das Attached
-  Property beim ersten Binden noch `null` ist.
+  Property beim ersten Binden noch `null` ist. `ContextMenu` gibt seinem `contentItem` die
+  Spaltenhöhe als `implicitHeight`, damit Popup-Hintergrund, Klickflächen und Klemmen am
+  Fensterrand zur Eintragsliste passen. Queue- und Playlist-Drag-Griffe setzen
+  `preventStealing: true` und nutzen den formalen `mouse`-Parameter in `onPositionChanged`;
+  sonst stiehlt die Flickable den Zug oder Qt warnt über den undeklarierten Parameter.
+  `Theme.sidebarWidth` wächst mit `Theme.scale` (236 px bei 100 %), Sidebar-Texte eliden;
+  die rechte PlayerBar-Gruppe hat 268 px (schmal 224 px), damit alle Regler sichtbar bleiben
+  und das Geräte-Popup innerhalb des Fensters öffnet.
 * Die acht Seiten (Wiedergabe, Queue, Bibliothek, Playlists, Smart Playlists, Radio, Podcasts,
   Einstellungen) teilen sich Seitenränder, Header-Hierarchie und Hover-/Fokus-Sprache.
   Bibliothek und Playlists nutzen Karten bzw. Listen mit echten Covern; Queue, Bibliothek und
@@ -492,7 +506,7 @@ erwarteten Band, Bass vor Höhen, Auslaufen in Stille) und das Veröffentlichen 
 (`LIMIT/OFFSET`, Wildcard-Escaping), der `removeMissing`-Sweep mit Keep-Liste und ein
 Crossfade-Fall, in dem `setNext` einen laufenden Übergang nicht neu startet. Dazu kommen der
 exakte Album-/Künstler-Drilldown samt Disc-/Track-Reihenfolge, die Albuminterpret-/Kommentar-
-Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 157 Testfälle. Dazu kommen Tests für die Ordnerabfragen und die Ordneransicht des Modells,
+Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 159 Testfälle. Dazu kommen Tests für die Ordnerabfragen und die Ordneransicht des Modells,
 die Dubletten-Gruppierung, Podcast-Dauerformate und Fortschritt/Gehört-Status, eigene EQ-Presets
 (inklusive Neustart-Persistenz) und den Wellenform-Cache auf Datenträger. Neu sind Tests für den `LibraryWatcher` (verschachtelte Ordner,
 Symlink-Schleifen) und den Crossfade-Übergang vor dem Titelende. Neu in 0.9.1 sind Tests für die
@@ -510,7 +524,9 @@ veraltete Tag-Editor-Antworten und fehlende Bibliothekspfade. Zeitbasierte Warte
 Timeouts nicht pro Test anders ausfallen; der Controller-Test wartet auf Zustände statt auf feste
 Schlafzeiten. Neu in 0.9.7 sind Tests für die Radio-Such-URL (Genre klein geschrieben,
 Länderzuordnung, ISO-Codes), die Server-Reihenfolge, das Entfernen und die Grenze der Favoriten
-sowie das Überspringen von Live-Streams in der Sitzung.
+sowie das Überspringen von Live-Streams in der Sitzung. Neu in 0.9.8 sind ein Test für die
+`valid`-Prüfung der ListenBrainz-Token-Antwort (inklusive HTTP 200 mit `valid: false`) und ein
+Test für das sofortige Leeren von `audio/eqPreset` beim Löschen des aktiven EQ-Presets.
 
 CI baut mit `-Werror` und prüft clang-format/clang-tidy. Der ASan/UBSan-Job baut mit
 `CADENCE_BUILD_APP=ON` und `CADENCE_ENABLE_TEST_HOOKS=ON`, deckt also neben dem Kern auch
@@ -569,9 +585,11 @@ ungültige Regel setzt nur ihren eigenen Zweig auf `0` (bei AND kein Treffer, be
 Der EQ schaltet zwischen Bänken ohne Lock im Audio-Callback (Triple-Buffer). Beim Ein-/Ausschalten
 setzt ein Atomic-Flag die Filterzustände (`z1/z2`) beim nächsten Audioblock zurück, damit der
 Signalpfadwechsel kein Knacken erzeugt. Die Pegelanzeige in `AudioEngine` wird nach dem Clamping
-gemessen, zeigt also das tatsächlich hörbare Signal.
+gemessen, zeigt also das tatsächlich hörbare Signal. Wird das aktive eigene Preset gelöscht,
+leert `deleteEqPreset()` `eqPreset_` und plant sofort den Settings-Save, damit
+`audio/eqPreset` nicht veraltet in `QSettings` stehen bleibt.
 
-## Bekannte Grenzen (Stand 0.9.7)
+## Bekannte Grenzen (Stand 0.9.8)
 
 - `PlayerController` bleibt eine breite QML-Fassade (nach Themen in `player_*.cpp` geteilt); die
   vielen `Q_INVOKABLE`-Methoden sind Teil der QML-API.

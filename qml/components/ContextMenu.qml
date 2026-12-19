@@ -72,6 +72,8 @@ Popup {
 
     contentItem: FocusScope {
         id: menuScope
+        implicitHeight: menuColumn.implicitHeight
+        implicitWidth: menuColumn.implicitWidth
         focus: true
         Keys.onUpPressed: (e) => { root.moveCursor(-1); e.accepted = true }
         Keys.onDownPressed: (e) => { root.moveCursor(1); e.accepted = true }
@@ -87,6 +89,8 @@ Popup {
         }
 
         Column {
+        id: menuColumn
+        width: parent.width
         spacing: 2
 
         Repeater {
@@ -95,7 +99,7 @@ Popup {
                 id: entry
                 required property int index
                 required property var modelData
-                width: root.width - 12
+                width: menuColumn.width
 
                 readonly property bool isSep: entry.modelData.type === "sep"
                 readonly property bool isRating: entry.modelData.type === "rating"

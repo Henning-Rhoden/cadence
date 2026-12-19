@@ -65,7 +65,8 @@ QtObject {
     readonly property int spacingM: 14
     readonly property int spacingL: 24
     readonly property int spacingXL: 36
-    readonly property int sidebarWidth: 236
+    // Sidebar grows with the UI scale so navigation labels and actions keep fitting.
+    readonly property int sidebarWidth: Math.round(236 * scale)
     readonly property int sidebarCompactWidth: 76
     readonly property int playerBarHeight: 104
     readonly property int topBarHeight: 54

@@ -10,12 +10,12 @@
     </message>
     <message>
         <location line="+9"/>
-        <location line="+234"/>
+        <location line="+238"/>
         <source>Schließen</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location line="-181"/>
+        <location line="-185"/>
         <source>Henning Rhoden</source>
         <translation>Henning Rhoden</translation>
     </message>
@@ -46,17 +46,17 @@
         <translation>View license</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+29"/>
         <source>WAS CADENCE KANN</source>
         <translation>WHAT CADENCE CAN DO</translation>
     </message>
     <message>
         <location line="+41"/>
-        <source>Cadence ist ein unabhängiges Open-Source-Projekt im Studio-Dark-Look (warmes Schwarzbraun, Pergament, Amber). Gapless-Engine, echte Wellenform, ReplayGain mit Peak-Schutz, 10-Band-Equalizer, Crossfade, Ordner-Cover, Smart Playlists mit verschachtelten Regeln und Sterne-Bewertung. Bibliothek mit Album-/Künstler-Drilldown, Root-Filtern, Mehrfachauswahl und Batch-Tags; Playlists aus M3U und CUE. Optional kommen Online-Metadaten und Cover, Lyrics, Internetradio, Podcasts und ListenBrainz-Scrobbling dazu – fehlgeschlagene Scrobbles werden offline gespeichert und später nachgesendet – nur wenn du sie öffnest. Tags schreibt Cadence atomar über eine temporäre Datei, damit ein Absturz keine Musikdatei beschädigt. Warteschlange und Position werden beim Beenden gesichert und beim Start wiederhergestellt. Ohne System-Schlüsselbund liegt der ListenBrainz-Token nur für den Besitzer lesbar in den Einstellungen. Kein Tracking, keine Cloud, kein Konto nötig – deine Bibliothek bleibt lokal.</source>
-        <translation>Cadence is an independent open-source project in the studio dark look (warm black-brown, parchment, amber). Gapless engine, real waveform, ReplayGain with peak protection, 10-band equalizer, crossfade, folder covers, smart playlists with nested rules and star ratings. Library with album/artist drill-down, root filters, multi-select and batch tags; playlists from M3U and CUE. Optional online metadata and covers, lyrics, internet radio, podcasts and ListenBrainz scrobbling join in – failed scrobbles are saved offline and resent later – only when you open them. Cadence writes tags atomically through a temporary file so a crash cannot damage a music file. Queue and position are saved on exit and restored on start. Without a system keychain, the ListenBrainz token is stored in the settings readable by the owner only. No tracking, no cloud, no account needed – your library stays local.</translation>
+        <source>Cadence ist ein unabhängiges Open-Source-Projekt im Studio-Dark-Look (warmes Schwarzbraun, Pergament, Amber). Gapless-Engine, echte Wellenform, ReplayGain mit Peak-Schutz, 10-Band-Equalizer, Crossfade, Ordner-Cover, Smart Playlists mit verschachtelten Regeln und Sterne-Bewertung. Bibliothek mit Album-/Künstler-Drilldown, Root-Filtern, Mehrfachauswahl und Batch-Tags; Playlists aus M3U und CUE. Optional kommen Online-Metadaten und Cover, Lyrics, Internetradio, Podcasts mit Covern und ListenBrainz-Scrobbling dazu – fehlgeschlagene Scrobbles werden offline gespeichert und später nachgesendet – nur wenn du sie öffnest. Tags schreibt Cadence atomar über eine temporäre Datei, damit ein Absturz keine Musikdatei beschädigt. Warteschlange und Position werden beim Beenden gesichert und beim Start wiederhergestellt. Ohne System-Schlüsselbund liegt der ListenBrainz-Token nur für den Besitzer lesbar in den Einstellungen. Kein Tracking, keine Cloud, kein Konto nötig – deine Bibliothek bleibt lokal.</source>
+        <translation>Cadence is an independent open-source project in the studio dark look (warm black-brown, parchment, amber). Gapless engine, real waveform, ReplayGain with peak protection, 10-band equalizer, crossfade, folder covers, smart playlists with nested rules and star ratings. Library with album/artist drill-down, root filters, multi-select and batch tags; playlists from M3U and CUE. Optional online metadata and covers, lyrics, internet radio, podcasts with artwork and ListenBrainz scrobbling join in – failed scrobbles are saved offline and resent later – only when you open them. Cadence writes tags atomically through a temporary file so a crash cannot damage a music file. Queue and position are saved on exit and restored on start. Without a system keychain, the ListenBrainz token is stored in the settings readable by the owner only. No tracking, no cloud, no account needed – your library stays local.</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+40"/>
         <source>%1 öffnet diesen Dialog</source>
         <translation>%1 opens this dialog</translation>
     </message>
@@ -917,7 +917,7 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="+198"/>
+        <location filename="../qml/Main.qml" line="+197"/>
         <source>Zum Abspielen loslassen</source>
         <translation>Drop to play</translation>
     </message>
@@ -1258,7 +1258,7 @@
 <context>
     <name>PlaylistTrackRow</name>
     <message>
-        <location filename="../qml/components/playlists/PlaylistTrackRow.qml" line="+105"/>
+        <location filename="../qml/components/playlists/PlaylistTrackRow.qml" line="+106"/>
         <source>Titel verschieben</source>
         <translation>Move track</translation>
     </message>
@@ -1550,7 +1550,7 @@
         <translation>No subscriptions yet</translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="+85"/>
         <location line="+262"/>
         <source>Öffnen</source>
         <translation>Open</translation>
@@ -1658,12 +1658,12 @@
     </message>
     <message>
         <location line="+5"/>
-        <location line="+498"/>
+        <location line="+499"/>
         <source>Leeren</source>
         <translation>Clear</translation>
     </message>
     <message>
-        <location line="-451"/>
+        <location line="-452"/>
         <source>LÄUFT JETZT</source>
         <translation>NOW PLAYING</translation>
     </message>
@@ -1688,7 +1688,7 @@
         <translation>DURATION</translation>
     </message>
     <message>
-        <location line="+131"/>
+        <location line="+132"/>
         <source>Titel verschieben</source>
         <translation>Move track</translation>
     </message>
@@ -1760,7 +1760,7 @@
 <context>
     <name>RadioView</name>
     <message>
-        <location filename="../qml/components/RadioView.qml" line="+24"/>
+        <location filename="../qml/components/RadioView.qml" line="+29"/>
         <source>Online</source>
         <translation>Online</translation>
     </message>
@@ -1785,7 +1785,7 @@
         <translation>Genre (optional)</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+18"/>
         <source>Land (z. B. Deutschland)</source>
         <translation>Country (e.g. Germany)</translation>
     </message>
@@ -1800,7 +1800,7 @@
         <translation>Favorites</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+64"/>
         <source>Favorit abspielen: %1</source>
         <translation>Play favorite: %1</translation>
     </message>
@@ -1810,7 +1810,7 @@
         <translation>No favorites yet</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+27"/>
         <source>Sender suchen – nach Name, Genre oder Land (z. B. „Jazz“, „Klassik“, „Deutschland“).</source>
         <translation>Search stations – by name, genre or country (e.g. “jazz”, “classical”, “Germany”).</translation>
     </message>
@@ -1830,7 +1830,8 @@
         <translation>Searching stations …</translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="-63"/>
+        <location line="+135"/>
         <source>Aus Favoriten entfernen</source>
         <translation>Remove from favorites</translation>
     </message>
@@ -2022,11 +2023,12 @@
         <translation>Enter the API token from your ListenBrainz settings. The token is stored in the system keychain (QtKeychain); without a token everything stays offline.</translation>
     </message>
     <message>
+        <location line="+43"/>
         <source>Kein System-Schlüsselbund verfügbar: Der Token liegt im Klartext in der Konfigurationsdatei (nur für den Besitzer lesbar).</source>
         <translation>No system keychain available: the token is stored in plain text in the settings file (readable by the owner only).</translation>
     </message>
     <message>
-        <location line="-315"/>
+        <location line="-358"/>
         <source>Klangwelle</source>
         <translation>Sound wave</translation>
     </message>
@@ -2159,7 +2161,7 @@
         <translation>Verify</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+13"/>
         <source>Status: nicht verbunden</source>
         <translation>Status: not connected</translation>
     </message>
@@ -2286,7 +2288,7 @@
         <translation>Settings</translation>
     </message>
     <message>
-        <location line="+99"/>
+        <location line="+100"/>
         <source>SAMMLUNG</source>
         <translation>COLLECTION</translation>
     </message>
@@ -3025,7 +3027,7 @@
         <translation>Folders</translation>
     </message>
     <message>
-        <location line="+263"/>
+        <location line="+301"/>
         <source>Ordner ist nicht lesbar: %1</source>
         <translation>Folder is not readable: %1</translation>
     </message>
@@ -3072,17 +3074,17 @@
 <context>
     <name>cadence::PlayerController</name>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="+86"/>
+        <location filename="../src/app/player_controller.cpp" line="+91"/>
         <source>%1 Titel aktualisiert</source>
         <translation>%1 tracks updated</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+56"/>
         <source>Sleep-Timer: Wiedergabe gestoppt</source>
         <translation>Sleep timer: playback stopped</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+28"/>
         <location filename="../src/app/player_queue.cpp" line="+52"/>
         <source>Keine unterstützten Audiodateien gefunden</source>
         <translation>No supported audio files found</translation>
@@ -3174,11 +3176,16 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>Podcasts per iTunes-Suche und RSS/Atom</source>
-        <translation>Podcasts via iTunes search and RSS/Atom</translation>
+        <source>Podcasts per iTunes-Suche (mit Covern) und RSS/Atom</source>
+        <translation>Podcasts via iTunes search (with artwork) and RSS/Atom</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+13"/>
+        <source>Dunkel, Hell und Kontrast, mitwachsende Sidebar</source>
+        <translation>Dark, light and contrast, sidebar scales with the UI</translation>
+    </message>
+    <message>
+        <location line="-12"/>
         <source>ListenBrainz-Scrobbling (Token im Schlüsselbund, sonst QSettings)</source>
         <translation>ListenBrainz scrobbling (token in the keychain, QSettings otherwise)</translation>
     </message>
@@ -3238,12 +3245,7 @@
         <translation>Sleep timer, tray &amp; notifications</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Dunkel, Hell und Kontrast</source>
-        <translation>Dark, light and contrast</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Große Bibliotheken bleiben flüssig</source>
         <translation>Large libraries stay smooth</translation>
     </message>
@@ -3258,7 +3260,7 @@
         <translation>Local, no account &amp; cloud</translation>
     </message>
     <message>
-        <location filename="../src/app/player_settings.cpp" line="+142"/>
+        <location filename="../src/app/player_settings.cpp" line="+165"/>
         <source>Sleep-Timer: %1 Minuten</source>
         <translation>Sleep timer: %1 minutes</translation>
     </message>
@@ -3275,12 +3277,12 @@
     <message>
         <location filename="../src/app/player_playlists.cpp" line="+238"/>
         <location filename="../src/app/player_queue.cpp" line="-7"/>
-        <location line="+19"/>
+        <location filename="../src/app/player_transport.cpp" line="+537"/>
         <source>%1 Titel zur Warteschlange hinzugefügt</source>
         <translation>%1 tracks added to the queue</translation>
     </message>
     <message>
-        <location filename="../src/app/player_controller.cpp" line="-121"/>
+        <location filename="../src/app/player_controller.cpp" line="-143"/>
         <source>Bibliothek aktualisiert: %1 neu oder geändert, %2 entfernt</source>
         <translation>Library updated: %1 new or changed, %2 removed</translation>
     </message>
@@ -3290,7 +3292,7 @@
         <translation>Library updated: %1 new or changed</translation>
     </message>
     <message>
-        <location filename="../src/app/player_queue.cpp" line="-26"/>
+        <location filename="../src/app/player_queue.cpp" line="-7"/>
         <source>Als Nächstes: %1</source>
         <translation>Play next: %1</translation>
     </message>
@@ -3305,38 +3307,37 @@
         <translation>Rating removed for %1 tracks</translation>
     </message>
     <message>
-        <location filename="../src/app/player_transport.cpp" line="+478"/>
+        <location filename="../src/app/player_transport.cpp" line="+5"/>
         <source>Keine Titel im Ordner</source>
         <translation>No tracks in folder</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+43"/>
         <source>Ungültige Stream-Adresse</source>
         <translation>Invalid stream address</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+40"/>
         <source>Stream nicht erreichbar</source>
         <translation>Stream is not reachable</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+5"/>
         <source>Stream-Verbindung verloren – versuche erneut (%1/%2)</source>
         <translation>Stream connection lost – retrying (%1/%2)</translation>
     </message>
     <message>
-        <location filename="../src/app/player_library.cpp" line="+81"/>
-        <location filename="../src/app/player_transport.cpp" line="+7"/>
+        <location line="-55"/>
         <source>Stream</source>
         <translation>Stream</translation>
     </message>
     <message>
-        <location filename="../src/app/player_transport.cpp" line="+7"/>
+        <location line="+22"/>
         <source>Stream: %1</source>
         <translation>Stream: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/player_library.cpp" line="-13"/>
+        <location filename="../src/app/player_library.cpp" line="+68"/>
         <source>1 Titel aus der Bibliothek entfernt</source>
         <translation>1 track removed from the library</translation>
     </message>
@@ -3346,7 +3347,7 @@
         <translation>%1 tracks removed from the library</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+11"/>
         <source>Stream eingereiht: %1</source>
         <translation>Stream enqueued: %1</translation>
     </message>
@@ -3631,22 +3632,23 @@
 <context>
     <name>cadence::RadioController</name>
     <message>
-        <location filename="../src/app/radio_controller.cpp" line="+76"/>
+        <location filename="../src/app/radio_controller.cpp" line="+210"/>
+        <location line="+25"/>
         <source>Radio-Browser nicht erreichbar</source>
         <translation>Radio-Browser is not reachable</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Antwort von Radio-Browser ist zu groß</source>
         <translation>Radio-Browser response is too large</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+13"/>
         <source>Ungültige Antwort von Radio-Browser</source>
         <translation>Invalid response from Radio-Browser</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+25"/>
         <source>Keine Sender gefunden</source>
         <translation>No stations found</translation>
     </message>
@@ -3654,7 +3656,7 @@
 <context>
     <name>cadence::Scrobbler</name>
     <message>
-        <location filename="../src/app/scrobbler.cpp" line="+231"/>
+        <location filename="../src/app/scrobbler.cpp" line="+249"/>
         <source>Sende gerade …</source>
         <translation>Scrobbling now …</translation>
     </message>
@@ -3690,17 +3692,22 @@
     </message>
     <message>
         <location line="+16"/>
-        <location line="+6"/>
+        <location line="+9"/>
         <source>Token ungültig oder Dienst nicht erreichbar</source>
         <translation>Token invalid or service unreachable</translation>
     </message>
     <message>
-        <location line="-2"/>
+        <location line="-5"/>
+        <source>Token ungültig</source>
+        <translation>Invalid token</translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Token gültig</source>
         <translation>Token valid</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+1"/>
         <source>Verbunden als %1</source>
         <translation>Connected as %1</translation>
     </message>
@@ -3708,7 +3715,7 @@
 <context>
     <name>cadence::TagEditor</name>
     <message>
-        <location filename="../src/app/tag_editor.cpp" line="+34"/>
+        <location filename="../src/app/tag_editor.cpp" line="+46"/>
         <source>Datei nicht gefunden: %1</source>
         <translation>File not found: %1</translation>
     </message>
@@ -3733,7 +3740,7 @@
         <translation>Saving failed: %1</translation>
     </message>
     <message>
-        <location line="+121"/>
+        <location line="+130"/>
         <source>Eine Tag-Aktion läuft bereits</source>
         <translation>A tag operation is already running</translation>
     </message>

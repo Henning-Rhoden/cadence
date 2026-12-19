@@ -219,6 +219,7 @@ Popup {
                     Pill { text: "TagLib" }
                     Pill { text: "QtKeychain" }
                     Pill { text: "Qt Network" }
+                    Pill { text: "D-Bus" }
                 }
             }
 
@@ -275,7 +276,8 @@ Popup {
                               + "Smart Playlists mit verschachtelten Regeln und Sterne-Bewertung. "
                               + "Bibliothek mit Album-/Künstler-Drilldown, Root-Filtern, Mehrfachauswahl und "
                               + "Batch-Tags; Playlists aus M3U und CUE. Optional kommen Online-Metadaten und "
-                              + "Cover, Lyrics, Internetradio, Podcasts und ListenBrainz-Scrobbling dazu – "
+                              + "Cover, Lyrics, Internetradio, Podcasts mit Covern und "
+                              + "ListenBrainz-Scrobbling dazu – "
                               + "fehlgeschlagene Scrobbles werden offline gespeichert und später nachgesendet – "
                               + "nur wenn du sie öffnest. Tags schreibt Cadence atomar über eine temporäre "
                               + "Datei, damit ein Absturz keine Musikdatei beschädigt. Warteschlange und Position "

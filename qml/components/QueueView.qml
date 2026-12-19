@@ -284,12 +284,13 @@ Item {
                             id: dragArea
                             anchors.fill: parent
                             hoverEnabled: true
+                            preventStealing: true
                             cursorShape: Qt.OpenHandCursor
                             onPressed: {
                                 list.dragActiveIndex = row.index
                                 list.dropIndex = row.index
                             }
-                            onPositionChanged: {
+                            onPositionChanged: (mouse) => {
                                 if (!pressed) return
                                 // Scroll when dragging near an edge so long queues stay sortable.
                                 var edge = mapToItem(list, mouse.x, mouse.y).y

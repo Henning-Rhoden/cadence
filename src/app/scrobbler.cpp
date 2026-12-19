@@ -329,14 +329,26 @@ void Scrobbler::validateToken() {
         if (reply->error() != QNetworkReply::NoError) {
             status_ = tr("Token ungültig oder Dienst nicht erreichbar");
         } else if (const auto body = readBounded(reply, kMaxJsonBytes)) {
-            const auto obj = QJsonDocument::fromJson(*body).object();
-            const QString user = obj.value(QStringLiteral("user_name")).toString();
-            status_ = user.isEmpty() ? tr("Token gültig") : tr("Verbunden als %1").arg(user);
+            const auto validation = parseTokenValidation(*body);
+            if (!validation.valid)
+                status_ = tr("Token ungültig");
+            else
+                status_ = validation.userName.isEmpty() ? tr("Token gültig")
+                                                        : tr("Verbunden als %1").arg(validation.userName);
         } else {
             status_ = tr("Token ungültig oder Dienst nicht erreichbar");
         }
         emit statusChanged();
     });
+}
+
+Scrobbler::TokenValidation Scrobbler::parseTokenValidation(const QByteArray& body) {
+    const auto obj = QJsonDocument::fromJson(body).object();
+    TokenValidation result;
+    result.valid = obj.value(QStringLiteral("valid")).toBool(false);
+    if (result.valid)
+        result.userName = obj.value(QStringLiteral("user_name")).toString();
+    return result;
 }
 
 } // namespace cadence

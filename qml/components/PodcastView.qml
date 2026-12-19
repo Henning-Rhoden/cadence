@@ -114,24 +114,51 @@ Item {
                         anchors.fill: parent
                         anchors.margins: 12
                         spacing: 4
-                        Text {
+                        RowLayout {
                             Layout.fillWidth: true
-                            text: modelData.title
-                            wrapMode: Text.WordWrap
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
-                            color: Theme.textPrimary
-                            font.pixelSize: Theme.fontM
-                            font.weight: Font.Medium
-                            font.family: Theme.fontFamily
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: modelData.author
-                            elide: Text.ElideRight
-                            color: Theme.textTertiary
-                            font.pixelSize: Theme.fontXS
-                            font.family: Theme.fontFamily
+                            spacing: 10
+                            Item {
+                                Layout.preferredWidth: 52
+                                Layout.preferredHeight: 52
+                                RoundedImage {
+                                    id: resultArt
+                                    anchors.fill: parent
+                                    radius: Theme.radiusS
+                                    source: modelData.artwork || ""
+                                    sourceSize: Qt.size(104, 104)
+                                    fallback: Theme.bg3
+                                }
+                                Icon {
+                                    anchors.centerIn: parent
+                                    visible: resultArt.status !== Image.Ready
+                                    name: "podcast"
+                                    size: 20
+                                    color: Theme.textTertiary
+                                }
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: modelData.title
+                                    wrapMode: Text.WordWrap
+                                    maximumLineCount: 2
+                                    elide: Text.ElideRight
+                                    color: Theme.textPrimary
+                                    font.pixelSize: Theme.fontM
+                                    font.weight: Font.Medium
+                                    font.family: Theme.fontFamily
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: modelData.author
+                                    elide: Text.ElideRight
+                                    color: Theme.textTertiary
+                                    font.pixelSize: Theme.fontXS
+                                    font.family: Theme.fontFamily
+                                }
+                            }
                         }
                         Item { Layout.fillHeight: true }
                         RowLayout {

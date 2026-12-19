@@ -4,6 +4,35 @@
 
 All released versions of Cadence and their changes, newest first.
 
+## 0.9.8
+- **Bug fixes**:
+  - MPRIS: the executable now registers the D-Bus interface too. `CADENCE_HAS_MPRIS` was
+    missing there, so `org.mpris.MediaPlayer2.cadence` never appeared on the session bus and
+    media keys did nothing. Library and executable now share the define and link `Qt6::DBus`.
+  - Context menus: the overlay had no height of its own, so entries were drawn over the page
+    without a background. The `contentItem` now takes the column height, making the
+    background, click areas and window-edge clamping line up again.
+  - Queue and playlists: drag handles lost the drag to the scrolling list (missing
+    `preventStealing`); mouse reordering works again. `onPositionChanged` uses the declared
+    `mouse` parameter, so the QML warning is gone.
+  - ListenBrainz: token validation checks the `valid` field. An HTTP 200 answer with
+    `{"valid": false}` now reports “Token ungültig” instead of wrongly saying “Token gültig”.
+  - Player bar and device popup: the right-hand control group is wider (268 px, 224 px in
+    narrow mode); lyrics, queue, level, mute, volume, EQ and device stay visible, and the
+    device popup is no longer clipped at the window edge.
+  - UI scaling: the sidebar grows with `Theme.scale`, so navigation and collection actions
+    are no longer cut off at 135.6 %; elide protects the labels as well.
+  - EQ: deleting the active custom preset clears `audio/eqPreset` through the scheduled
+    settings save; after a restart no deleted preset is active any more.
+  - Podcasts: search results now show artwork as a 52 px thumbnail (podcast icon as fallback)
+    instead of empty cards.
+- **Improvements**:
+  - Tests: new cases for the ListenBrainz `valid` check and clearing `audio/eqPreset` on
+    delete; 159 test cases in total. MPRIS was checked against a session bus, the UI fixes
+    under Xvfb.
+  - Docs: updated README, architecture, known limits, About (podcast artwork, scaled sidebar,
+    D-Bus pill) and translation catalogue. All screenshots show 0.9.8.
+
 ## 0.9.7
 - **Bug fixes**:
   - Radio: the genre search now sends tags in lower case to Radio-Browser. “Jazz” and

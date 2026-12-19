@@ -228,8 +228,8 @@ Rectangle {
 
         // ------------------------------------------------ queue / volume / device
         RowLayout {
-            Layout.preferredWidth: root.narrow ? 208 : 226
-            Layout.maximumWidth: root.narrow ? 208 : 226
+            Layout.preferredWidth: root.narrow ? 224 : 268
+            Layout.maximumWidth: root.narrow ? 224 : 268
             spacing: 1
 
             IconButton {

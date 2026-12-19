@@ -59,11 +59,12 @@
 - **Mehr als lokale Dateien** – Internetradio aus dem Radio-Browser-Verzeichnis mit Suche nach
   Name, Genre und Land (deutsche Ländernamen wie „Deutschland“ werden erkannt), Favoriten zum
   Abspielen und Entfernen und automatischem Neuverbinden bei Abbrüchen, Podcast-Suche über
-  iTunes plus RSS-Folgen, Lyrics aus `.lrc`/`.txt` oder LRCLIB und MusicBrainz/Cover Art
-  Archive für Metadaten und Cover.
-- **Dein Desktop** – Drei Themes (Dunkel, Hell, Kontrast), skalierbare Schrift, frei belegbare
-  Tastenkürzel, Sleep-Timer, Tray-Menü mit Benachrichtigungen, eine einzige Instanz für alle
-  Dateiübergaben und wiederhergestellte Fenstergröße und -position.
+  iTunes mit Covern plus RSS-Folgen, Lyrics aus `.lrc`/`.txt` oder LRCLIB und
+  MusicBrainz/Cover Art Archive für Metadaten und Cover.
+- **Dein Desktop** – Drei Themes (Dunkel, Hell, Kontrast), skalierbare Schrift mit
+  mitwachsender Sidebar, frei belegbare Tastenkürzel, Sleep-Timer, Tray-Menü mit
+  Benachrichtigungen, eine einzige Instanz für alle Dateiübergaben und wiederhergestellte
+  Fenstergröße und -position.
 - **Weiter, wo du aufgehört hast** – Warteschlange, aktueller Titel und Position werden beim
   Beenden gesichert und beim nächsten Start wiederhergestellt. `CADENCE_NO_QUEUE_RESTORE=1`
   schaltet das ab.
@@ -167,11 +168,11 @@
 | Smart Playlists | Regel-Engine (verschachtelte AND/OR-Gruppen), Vorlagen, vollständiger Regel-Editor, Limit und Sortierung, Live-Auswertung |
 | Up next | Spalte mit den nächsten drei Titeln, direkter Sprung in die Queue |
 | Visualisierung | Live-Spektrum aus dem Audio-Callback: 32 logarithmische Bänder, Krone aus Balken um das Cover, Ambient-Farben aus der Cover-Palette |
-| Online | MusicBrainz-Suche + Cover Art Archive, Lyrics lokal und via LRCLIB, Radio-Browser mit Name-/Genre-/Ländersuche und Favoriten (max. 200), iTunes-Podcastsuche + RSS-Abos mit Fortschritt und Gehört-Markierung, optionales ListenBrainz-Scrobbling (fehlgeschlagene Scrobbles werden offline gespeichert, max. 100, und automatisch nachgesendet) |
+| Online | MusicBrainz-Suche + Cover Art Archive, Lyrics lokal und via LRCLIB, Radio-Browser mit Name-/Genre-/Ländersuche und Favoriten (max. 200), iTunes-Podcastsuche mit Covern + RSS-Abos mit Fortschritt und Gehört-Markierung, optionales ListenBrainz-Scrobbling (fehlgeschlagene Scrobbles werden offline gespeichert, max. 100, und automatisch nachgesendet) |
 | Import/Export | M3U/M3U8- und CUE-Import, Playlist- und Queue-Export als M3U8 |
 | Integration | MPRIS, Media-Tasten, Sperrbildschirm, `playerctl`, Tray mit Benachrichtigungen, Single-Instance-Dateiübergabe |
 | Metadaten | TagLib lesen **und schreiben** (im Hintergrund-Thread mit Fortschritt, die UI bleibt bedienbar; atomar über eine temporäre Kopie und Umbenennen); Genre, Jahr, Track/Disc, Kommentar, Albuminterpret; ReplayGain-Tags; Cover ersetzen/entfernen; Cover aus ID3v2, FLAC, MP4, OGG/Opus, WAV und Ordnerdateien; Online-Vorschläge |
-| Oberfläche | Studio-Dark-Theme plus Hell/Kontrast, UI-Skalierung, zentrale Farb-Tokens, maskierte Cover, Wellenform mit Zeitvorschau, Animationen, Kontextmenüs (Rechtsklick), frei belegbare Tastenkürzel, Tastaturfokus inkl. Space/Enter, A11y-Rollen/Namen, vollständiger englischer Katalog |
+| Oberfläche | Studio-Dark-Theme plus Hell/Kontrast, UI-Skalierung mit mitwachsender Sidebar, zentrale Farb-Tokens, maskierte Cover, Wellenform mit Zeitvorschau, Animationen, Kontextmenüs (Rechtsklick), frei belegbare Tastenkürzel, Tastaturfokus inkl. Space/Enter, A11y-Rollen/Namen, vollständiger englischer Katalog |
 | Packaging | Desktop-Datei, Icon, CMake-Install, AppImage-Skript, Qt-Bundle-Option |
 
 ## Bedienung
@@ -212,7 +213,8 @@ nach Name, Genre und Land (deutsche Ländernamen wie „Deutschland“ oder „�
 ISO-Codes abgebildet) und weicht bei Serverproblemen auf Ausweichserver aus. Ein Sender lässt
 sich direkt abspielen; Favoriten bleiben lokal gespeichert und lassen sich in der Favoritenleiste
 über das „×“ wieder entfernen. Bricht ein Live-Stream ab, versucht Cadence es bis zu dreimal
-erneut. Podcast-Abos werden als RSS-URLs in den Einstellungen gehalten. Die Lyrics-Schaltfläche in der Player-Leiste öffnet den
+erneut. Podcast-Abos werden als RSS-URLs in den Einstellungen gehalten, und die Suchtreffer
+zeigen ihre Cover (ohne Netz bleibt ein Podcast-Symbol). Die Lyrics-Schaltfläche in der Player-Leiste öffnet den
 Lyrics-Dialog und markiert bei zeitgesteuerten `.lrc`- oder LRCLIB-Texten die aktuelle Zeile.
 Online-Funktionen sind optional und blockieren die lokale Wiedergabe nie.
 
@@ -344,7 +346,7 @@ cmake --build build/asan && ctest --test-dir build/asan
 cmake --preset tsan && cmake --build --preset tsan && ctest --test-dir build/tsan
 ```
 
-Aktuell sind es 157 Catch2-Testfälle; sie decken Kern, App-Schicht und QML-nahe Controller ab.
+Aktuell sind es 159 Catch2-Testfälle; sie decken Kern, App-Schicht und QML-nahe Controller ab.
 
 Die Oberfläche lässt sich ohne Display laden:
 

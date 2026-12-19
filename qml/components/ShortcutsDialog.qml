@@ -122,6 +122,7 @@ Popup {
                         horizontalAlignment: Text.AlignHCenter
                     }
 
+                    property bool acceptsSpaceKey: true
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("%1 ändern").arg(row.modelData.label)
                     Accessible.onPressAction: root.beginCapture(row.modelData.id)

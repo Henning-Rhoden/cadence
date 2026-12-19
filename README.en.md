@@ -162,11 +162,11 @@
 | Queue | Shuffle without repeats, repeat off/all/one, history, drag reordering, clear with confirmation, restored across restarts, total and remaining duration, highlighted current track |
 | Library | FTS5 search (incl. genre, album artist and comment), albums/artists with drill-down, folder view (subfolders with covers, play a whole folder), duplicate finder, root filters, multi-select, batch tags/rating, properties, sort menu (title, artist, album, duration, date added, rating, play count, year), watcher, scan progress/cancel, cleanup, SQL-side pagination |
 | Playlists | Create, rename, duplicate, delete, drag reordering, add/remove tracks, search, M3U/M3U8 and CUE import, M3U8 export |
-| Smart Playlists | Rule engine (nested AND/OR groups), templates, full rule editor, limit and sorting, live evaluation |
+| Smart Playlists | Rule engine (nested AND/OR groups), templates, full rule editor, limit and sorting, live evaluation, JSON import/export |
 | Up next | Column with the next three tracks, jump straight to the queue |
 | Visualization | Live spectrum from the audio callback: 32 logarithmic bands as a crown of bars around the cover, ambient colours taken from the cover palette |
 | Online | MusicBrainz search + Cover Art Archive, local and LRCLIB lyrics, Radio-Browser with name/genre/country search and favourites (max. 200), iTunes podcast search with artwork + RSS subscriptions with progress and heard state, optional ListenBrainz scrobbling (failed scrobbles are saved offline, max. 100, and resent automatically) |
-| Import/export | M3U/M3U8 and CUE import, playlist and queue export as M3U8 |
+| Import/export | M3U/M3U8 and CUE import, playlist and queue export as M3U8, smart-playlist import/export as JSON |
 | Integration | MPRIS, media keys, lock screen, `playerctl`, tray with notifications, single-instance file hand-off |
 | Metadata | TagLib read **and write** (in a worker thread with progress, the UI stays responsive; atomic via a temporary copy and rename); genre, year, track/disc, comment, album artist; ReplayGain tags; replace/remove cover; artwork from ID3v2, FLAC, MP4, OGG/Opus, WAV and folder files; online suggestions |
 | Interface | Studio Dark theme plus light/contrast, UI scaling with a matching sidebar width, central colour tokens, masked covers, waveform with time preview, animation, context menus (right click), keyboard focus incl. Space/Enter, a11y roles and names, complete English catalogue; collapsible collection actions, shared empty states, sticky settings navigation with active section, slider end values, volume percentage |

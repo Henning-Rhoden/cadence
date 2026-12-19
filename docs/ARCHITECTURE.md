@@ -466,7 +466,7 @@ Fenster genau die Taste abfangen, die zugewiesen werden soll.
 derselben Datei mitwachsen:
 
 * `src/app/player_playlists.cpp` – dieselbe Klasse, andere Übersetzungseinheit: Playlists,
-  Smart Playlists und der M3U/CUE-Import.
+  Smart Playlists (inklusive JSON-Import/-Export) und der M3U/CUE-Import.
 * `src/app/player_transport.cpp` – Wiedergabe: `tick()`, Engine-Events, Gapless-Preload,
   Play/Pause/Stop/Seek, Lautstärke, Shuffle/Repeat, Streams und die Warteschlangen-Navigation
   (`canGoNext`/`canGoPrevious`).
@@ -506,7 +506,7 @@ erwarteten Band, Bass vor Höhen, Auslaufen in Stille) und das Veröffentlichen 
 (`LIMIT/OFFSET`, Wildcard-Escaping), der `removeMissing`-Sweep mit Keep-Liste und ein
 Crossfade-Fall, in dem `setNext` einen laufenden Übergang nicht neu startet. Dazu kommen der
 exakte Album-/Künstler-Drilldown samt Disc-/Track-Reihenfolge, die Albuminterpret-/Kommentar-
-Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 161 Testfälle. Dazu kommen Tests für die Ordnerabfragen und die Ordneransicht des Modells,
+Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 162 Testfälle. Dazu kommen Tests für die Ordnerabfragen und die Ordneransicht des Modells,
 die Dubletten-Gruppierung, Podcast-Dauerformate und Fortschritt/Gehört-Status, eigene EQ-Presets
 (inklusive Neustart-Persistenz) und den Wellenform-Cache auf Datenträger. Neu sind Tests für den `LibraryWatcher` (verschachtelte Ordner,
 Symlink-Schleifen) und den Crossfade-Übergang vor dem Titelende. Neu in 0.9.1 sind Tests für die
@@ -527,7 +527,7 @@ Länderzuordnung, ISO-Codes), die Server-Reihenfolge, das Entfernen und die Gren
 sowie das Überspringen von Live-Streams in der Sitzung. Neu in 0.9.8 sind ein Test für die
 `valid`-Prüfung der ListenBrainz-Token-Antwort (inklusive HTTP 200 mit `valid: false`) und ein
 Test für das sofortige Leeren von `audio/eqPreset` beim Löschen des aktiven EQ-Presets.
-Neu in 0.9.9 sind Tests für die Restdauer der Warteschlange ab dem aktuellen Titel sowie ohne aktuellen Titel und mit geklemmter Position.
+Neu in 0.9.9 sind Tests für die Restdauer der Warteschlange ab dem aktuellen Titel sowie ohne aktuellen Titel und mit geklemmter Position, außerdem der JSON-Roundtrip für Smart Playlists (einzeln und als Sammlung) sowie ungültige Dateien.
 
 CI baut mit `-Werror` und prüft clang-format/clang-tidy. Der ASan/UBSan-Job baut mit
 `CADENCE_BUILD_APP=ON` und `CADENCE_ENABLE_TEST_HOOKS=ON`, deckt also neben dem Kern auch
@@ -583,6 +583,13 @@ verschachtelte Gruppen, Limit und Sortierung; gespeichert wird dasselbe JSON-For
 ungültige Regel setzt nur ihren eigenen Zweig auf `0` (bei AND kein Treffer, bei OR bleiben die
 übrigen Regeln wirksam); die ganze Abfrage wird nur dann `0`, wenn keine Regel gültig ist.
 `peekKey()` erkennt Gruppen auch bei JSON-escapten Schlüsseln (`\uXXXX`).
+
+Für den Austausch exportiert `PlayerController` eine Smart Playlist als JSON-Objekt
+(`format`, `version`, `name`, `rules`, `limit`, `sortField`, `sortDesc`) oder alle zusammen
+in einem Objekt mit `playlists`-Liste. Der Import akzeptiert auch ein einzelnes Objekt oder
+eine rohe Liste, prüft Name und Regeln über `smartRulesFromJson`, begrenzt Dateien auf 1 MiB
+und Limits auf 1 000 000; unbekannte Sortierfelder fallen auf `title` zurück. Gültige Einträge
+werden angelegt, ungültige gezählt und übersprungen.
 
 ## Equalizer und Pegel
 

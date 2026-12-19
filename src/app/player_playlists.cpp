@@ -12,15 +12,78 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonParseError>
 #include <QSaveFile>
+#include <QStringList>
 #include <QUrl>
 
+#include <algorithm>
 #include <filesystem>
+#include <optional>
 #include <utility>
 
 namespace fs = std::filesystem;
 
 namespace cadence {
+
+namespace {
+
+constexpr qint64 kMaxSmartPlaylistBytes = 1024 * 1024;
+constexpr int kMaxSmartPlaylistLimit = 1000000;
+
+QJsonObject smartPlaylistToJson(const SmartPlaylistDef& sp) {
+    const auto rules = QJsonDocument::fromJson(QByteArray::fromStdString(smartRulesToJson(sp.root))).object();
+    QJsonObject obj;
+    obj.insert(QStringLiteral("format"), QStringLiteral("cadence-smart-playlist"));
+    obj.insert(QStringLiteral("version"), 1);
+    obj.insert(QStringLiteral("name"), QString::fromStdString(sp.name));
+    obj.insert(QStringLiteral("rules"), rules);
+    obj.insert(QStringLiteral("limit"), sp.limitCount);
+    obj.insert(QStringLiteral("sortField"), QString::fromStdString(sp.sortField));
+    obj.insert(QStringLiteral("sortDesc"), sp.sortDesc);
+    return obj;
+}
+
+std::optional<SmartPlaylistDef> smartPlaylistFromJson(const QJsonValue& value) {
+    if (!value.isObject())
+        return std::nullopt;
+    const QJsonObject obj = value.toObject();
+    SmartPlaylistDef sp;
+    sp.name = obj.value(QStringLiteral("name")).toString().trimmed().toStdString();
+    if (sp.name.empty())
+        return std::nullopt;
+    const QJsonValue rulesValue = obj.value(QStringLiteral("rules"));
+    if (!rulesValue.isObject())
+        return std::nullopt;
+    const QByteArray rulesBytes = QJsonDocument(rulesValue.toObject()).toJson(QJsonDocument::Compact);
+    auto group = smartRulesFromJson(rulesBytes.toStdString());
+    if (!group)
+        return std::nullopt;
+    sp.root = std::move(*group);
+    sp.limitCount = std::clamp(obj.value(QStringLiteral("limit")).toInt(0), 0, kMaxSmartPlaylistLimit);
+    static const QStringList allowedSortFields = {
+        QStringLiteral("title"),          QStringLiteral("artist"),     QStringLiteral("album"),
+        QStringLiteral("genre"),          QStringLiteral("year"),       QStringLiteral("duration_ms"),
+        QStringLiteral("rating"),         QStringLiteral("play_count"), QStringLiteral("added_ms"),
+        QStringLiteral("last_played_ms"), QStringLiteral("bitrate"),    QStringLiteral("format")};
+    const QString sort = obj.value(QStringLiteral("sortField")).toString();
+    sp.sortField = allowedSortFields.contains(sort) ? sort.toStdString() : std::string("title");
+    sp.sortDesc = obj.value(QStringLiteral("sortDesc")).toBool(false);
+    return sp;
+}
+
+bool writeSmartPlaylistJson(const QUrl& file, const QJsonDocument& doc) {
+    QSaveFile f(file.toLocalFile());
+    if (!f.open(QIODevice::WriteOnly))
+        return false;
+    const QByteArray data = doc.toJson(QJsonDocument::Indented);
+    return f.write(data) == data.size() && f.commit();
+}
+
+} // namespace
 
 void PlayerController::importPlaylist(const QUrl& file) {
     QFile f(file.toLocalFile());
@@ -440,6 +503,100 @@ bool PlayerController::deleteSmartPlaylist(qint64 id) {
         emit notify(tr("Smart Playlist gelöscht"));
     }
     return ok;
+}
+
+bool PlayerController::exportSmartPlaylist(qint64 id, const QUrl& file) {
+    if (id <= 0 || !db())
+        return false;
+    const auto all = db()->smartPlaylists();
+    const auto it =
+        std::find_if(all.begin(), all.end(), [id](const SmartPlaylistDef& sp) { return sp.id == id; });
+    if (it == all.end()) {
+        emit notify(tr("Smart Playlist nicht gefunden"));
+        return false;
+    }
+    if (!writeSmartPlaylistJson(file, QJsonDocument(smartPlaylistToJson(*it)))) {
+        emit notify(tr("Export fehlgeschlagen"));
+        return false;
+    }
+    emit notify(tr("Smart Playlist exportiert"));
+    return true;
+}
+
+bool PlayerController::exportSmartPlaylists(const QUrl& file) {
+    if (!db())
+        return false;
+    const auto all = db()->smartPlaylists();
+    if (all.empty()) {
+        emit notify(tr("Keine Smart Playlists zum Exportieren"));
+        return false;
+    }
+    QJsonArray playlists;
+    for (const auto& sp : all)
+        playlists.append(smartPlaylistToJson(sp));
+    QJsonObject root;
+    root.insert(QStringLiteral("format"), QStringLiteral("cadence-smart-playlists"));
+    root.insert(QStringLiteral("version"), 1);
+    root.insert(QStringLiteral("playlists"), playlists);
+    if (!writeSmartPlaylistJson(file, QJsonDocument(root))) {
+        emit notify(tr("Export fehlgeschlagen"));
+        return false;
+    }
+    emit notify(tr("Smart Playlists exportiert"));
+    return true;
+}
+
+int PlayerController::importSmartPlaylists(const QUrl& file) {
+    if (!db())
+        return 0;
+    QFile f(file.toLocalFile());
+    if (!f.open(QIODevice::ReadOnly) || f.size() > kMaxSmartPlaylistBytes) {
+        emit notify(tr("Smart-Playlist-Datei konnte nicht gelesen werden"));
+        return 0;
+    }
+    QJsonParseError error;
+    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &error);
+    if (error.error != QJsonParseError::NoError) {
+        emit notify(tr("Smart-Playlist-Datei ist ungültig"));
+        return 0;
+    }
+    QJsonArray entries;
+    if (doc.isArray()) {
+        entries = doc.array();
+    } else if (doc.isObject()) {
+        const QJsonObject root = doc.object();
+        if (root.value(QStringLiteral("playlists")).isArray())
+            entries = root.value(QStringLiteral("playlists")).toArray();
+        else
+            entries.append(root);
+    }
+    if (entries.isEmpty()) {
+        emit notify(tr("Keine gültigen Smart Playlists in der Datei"));
+        return 0;
+    }
+    int imported = 0;
+    int skipped = 0;
+    for (const QJsonValue& entry : entries) {
+        const auto sp = smartPlaylistFromJson(entry);
+        if (!sp ||
+            db()->createSmartPlaylist(sp->name, sp->root, sp->limitCount, sp->sortField, sp->sortDesc) <= 0) {
+            ++skipped;
+            continue;
+        }
+        ++imported;
+    }
+    if (imported > 0)
+        emit smartPlaylistsChanged();
+    if (imported == 0) {
+        emit notify(tr("Keine gültigen Smart Playlists in der Datei"));
+    } else if (skipped > 0) {
+        emit notify(tr("%1 importiert, %2 übersprungen").arg(imported).arg(skipped));
+    } else if (imported == 1) {
+        emit notify(tr("1 Smart Playlist importiert"));
+    } else {
+        emit notify(tr("%1 Smart Playlists importiert").arg(imported));
+    }
+    return imported;
 }
 
 void PlayerController::playSmartPlaylist(qint64 id) {

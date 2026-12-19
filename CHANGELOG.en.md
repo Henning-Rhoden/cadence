@@ -23,10 +23,16 @@ All released versions of Cadence and their changes, newest first.
     Space (collapsed by default). Empty lists read “No playlists” and “No smart playlists”
     instead of “0 …”.
   - Font sizes increased by 1 px; sidebar widened to 252 px.
+  - Keyboard: custom controls (buttons, icon buttons, sort and focus surfaces) keep the Space
+    key; the global play/pause shortcut no longer intercepts it. The focus order through the
+    sidebar and empty-state actions was checked under Xvfb.
 - **Improvements**:
-  - Tests: 161 cases including the queue's remaining duration; the QML smoke test covers all
-    eight pages plus clicks on the collection header and empty-state actions. Screenshots
-    show 0.9.9.
+  - Smart playlists: JSON import and export (single playlist from the context menu or all via
+    “Export”), with validation and a 1 MiB limit. Name, rules, limit and sorting are kept;
+    invalid entries are skipped.
+  - Tests: 162 cases including the queue's remaining duration and the smart-playlist JSON
+    round trip; the QML smoke test covers all eight pages plus clicks on the collection header
+    and empty-state actions. Screenshots show 0.9.9.
 
 ## 0.9.8
 - **Bug fixes**:

@@ -6,6 +6,7 @@ import QtQuick
 /// tone: 0 = primary (accent), 1 = ghost, 2 = danger, 3 = neutral (raised surface)
 Rectangle {
     id: root
+    property bool acceptsSpaceKey: true
     property string text: ""
     property string icon: ""
     property int tone: 0

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 
 // Smart-playlist manager: templates, saved rules, play / enqueue / edit / delete.
@@ -35,6 +36,19 @@ Item {
                 subtitle: qsTr("Regelbasiert aus deiner Bibliothek berechnet")
             }
             Item { Layout.fillWidth: true }
+            AppButton {
+                text: qsTr("Importieren")
+                tone: 1
+                buttonHeight: 38
+                onClicked: importDialog.open()
+            }
+            AppButton {
+                text: qsTr("Exportieren")
+                tone: 1
+                buttonHeight: 38
+                enabled: root.list.length > 0
+                onClicked: exportAllDialog.open()
+            }
             Rectangle {
                 implicitHeight: 38
                 implicitWidth: newLabel.implicitWidth + 34
@@ -294,6 +308,11 @@ Item {
                             { type: "sep" },
                             { type: "item", label: qsTr("Regeln bearbeiten"), icon: "edit",
                               action: () => editor.openFor(row.modelData.id) },
+                            { type: "item", label: qsTr("Als JSON exportieren…"), icon: "playlist",
+                              action: () => {
+                                  exportOneDialog.targetId = row.modelData.id
+                                  exportOneDialog.open()
+                              } },
                             { type: "sep" },
                             { type: "item", label: qsTr("Löschen"), icon: "close", danger: true,
                               action: () => {
@@ -330,6 +349,30 @@ Item {
     }
 
     ContextMenu { id: contextMenu }
+
+    FileDialog {
+        id: importDialog
+        title: qsTr("Smart Playlists importieren")
+        nameFilters: [qsTr("JSON-Dateien (*.json)")]
+        onAccepted: Player.importSmartPlaylists(selectedFile)
+    }
+    FileDialog {
+        id: exportAllDialog
+        title: qsTr("Smart Playlists exportieren")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "json"
+        nameFilters: [qsTr("JSON-Dateien (*.json)")]
+        onAccepted: Player.exportSmartPlaylists(selectedFile)
+    }
+    FileDialog {
+        id: exportOneDialog
+        property int targetId: 0
+        title: qsTr("Smart Playlist exportieren")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "json"
+        nameFilters: [qsTr("JSON-Dateien (*.json)")]
+        onAccepted: Player.exportSmartPlaylist(targetId, selectedFile)
+    }
 
     SmartPlaylistEditor {
         id: editor

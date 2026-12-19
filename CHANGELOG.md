@@ -24,10 +24,16 @@ Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuer
     per Klick oder Leertaste ein- und ausklappen (standardmäßig eingeklappt). Leere Listen
     heißen „Keine Playlists“ bzw. „Keine Smart Playlists“ statt „0 …“.
   - Schriftgrößen um 1 px erhöht; die Seitenleiste ist auf 252 px verbreitert.
+  - Tastatur: Eigene Steuerelemente (Buttons, Icon-Buttons, Sortier- und Fokusflächen) behalten
+    die Leertaste; das globale Play/Pause-Kürzel greift nicht mehr dazwischen. Die
+    Fokusreihenfolge durch Seitenleiste und Leerzustand-Aktionen wurde unter Xvfb geprüft.
 - **Verbesserungen**:
-  - Tests: 161 Testfälle inklusive Restdauer der Warteschlange; der QML-Smoke-Test deckt alle
-    acht Seiten sowie Klicks auf Sammlungskopf und Leerzustand-Aktionen ab. Die Screenshots
-    zeigen 0.9.9.
+  - Smart Playlists: Import und Export als JSON (einzeln per Kontextmenü oder alle über
+    „Exportieren“). Die Regeldatei wird geprüft und auf 1 MiB begrenzt; Name, Regeln, Limit und
+    Sortierung bleiben erhalten, ungültige Einträge werden übersprungen.
+  - Tests: 162 Testfälle inklusive Restdauer der Warteschlange und JSON-Roundtrip für Smart
+    Playlists; der QML-Smoke-Test deckt alle acht Seiten sowie Klicks auf Sammlungskopf und
+    Leerzustand-Aktionen ab. Die Screenshots zeigen 0.9.9.
 
 ## 0.9.8
 - **Fehlerbehebungen**:

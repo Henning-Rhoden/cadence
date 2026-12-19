@@ -4,6 +4,7 @@ import QtQuick.Controls
 // Round icon button with hover glow + press squash micro-interaction.
 Item {
     id: root
+    property bool acceptsSpaceKey: true
     property string icon: "play"
     property int iconSize: 20
     property int buttonSize: 40

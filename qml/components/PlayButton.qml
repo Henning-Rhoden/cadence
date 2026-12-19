@@ -3,6 +3,7 @@ import QtQuick
 // Primary transport button: amber→copper gradient disc with a restrained glow.
 Item {
     id: root
+    property bool acceptsSpaceKey: true
     property bool playing: false
     property int buttonSize: 56
     property int iconSize: 22

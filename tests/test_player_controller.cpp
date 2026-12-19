@@ -1,5 +1,6 @@
 #include "player_controller.hpp"
 #include "playlist_model.hpp"
+#include "smart_playlist.hpp"
 #include "test_wav.hpp"
 
 #include <functional>
@@ -7,7 +8,10 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QEventLoop>
+#include <QFile>
+#include <QFileInfo>
 #include <QSettings>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <QUrl>
 
@@ -18,6 +22,7 @@
 #include <filesystem>
 #include <fstream>
 #include <random>
+#include <variant>
 
 using namespace cadence;
 
@@ -362,4 +367,62 @@ TEST_CASE("PlayerController removeQueueRow of the current track continues with t
     REQUIRE_FALSE(p.hasTrack());
     std::filesystem::remove(a);
     std::filesystem::remove(b);
+}
+
+TEST_CASE("PlayerController exports and imports smart playlists as JSON") {
+    ensureApp();
+    PlayerController p;
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    const QString rules =
+        QStringLiteral(R"({"matchAll":true,"children":[{"field":"genre","op":"contains","value":"Jazz"}]})");
+    const qint64 id =
+        p.createSmartPlaylist(QStringLiteral("Jazz Favoriten"), rules, 5, QStringLiteral("rating"), true);
+    REQUIRE(id > 0);
+
+    const QUrl singleUrl = QUrl::fromLocalFile(dir.filePath(QStringLiteral("one.json")));
+    REQUIRE(p.exportSmartPlaylist(id, singleUrl));
+    REQUIRE(QFileInfo::exists(singleUrl.toLocalFile()));
+    REQUIRE(p.deleteSmartPlaylist(id));
+    REQUIRE(p.importSmartPlaylists(singleUrl) == 1);
+
+    auto list = p.smartPlaylists();
+    REQUIRE(list.size() == 1);
+    const auto map = list.first().toMap();
+    REQUIRE(map.value(QStringLiteral("name")).toString() == QStringLiteral("Jazz Favoriten"));
+    REQUIRE(map.value(QStringLiteral("limit")).toInt() == 5);
+    REQUIRE(map.value(QStringLiteral("sortField")).toString() == QStringLiteral("rating"));
+    REQUIRE(map.value(QStringLiteral("sortDesc")).toBool());
+    auto group = smartRulesFromJson(map.value(QStringLiteral("rulesJson")).toString().toStdString());
+    REQUIRE(group.has_value());
+    REQUIRE(group->matchAll);
+    REQUIRE(group->children.size() == 1);
+    REQUIRE(std::holds_alternative<SmartCondition>(group->children[0]));
+    const auto& condition = std::get<SmartCondition>(group->children[0]);
+    REQUIRE(condition.field == "genre");
+    REQUIRE(condition.op == "contains");
+    REQUIRE(condition.value == "Jazz");
+
+    // The all-playlists export uses an envelope and restores the entry again.
+    const QUrl allUrl = QUrl::fromLocalFile(dir.filePath(QStringLiteral("all.json")));
+    REQUIRE(p.exportSmartPlaylists(allUrl));
+    REQUIRE(p.deleteSmartPlaylist(map.value(QStringLiteral("id")).toLongLong()));
+    REQUIRE(p.importSmartPlaylists(allUrl) == 1);
+    REQUIRE(p.smartPlaylists().size() == 1);
+
+    // Malformed JSON and invalid entries create nothing.
+    QFile bad(dir.filePath(QStringLiteral("bad.json")));
+    REQUIRE(bad.open(QIODevice::WriteOnly));
+    bad.write("{ not json");
+    bad.close();
+    REQUIRE(p.importSmartPlaylists(QUrl::fromLocalFile(bad.fileName())) == 0);
+    QFile badEntry(dir.filePath(QStringLiteral("bad-entry.json")));
+    REQUIRE(badEntry.open(QIODevice::WriteOnly));
+    badEntry.write(R"({"format":"cadence-smart-playlist","name":"Ohne Regeln","rules":"nope"})");
+    badEntry.close();
+    REQUIRE(p.importSmartPlaylists(QUrl::fromLocalFile(badEntry.fileName())) == 0);
+    list = p.smartPlaylists();
+    REQUIRE(list.size() == 1);
+    for (const QVariant& entry : list)
+        p.deleteSmartPlaylist(entry.toMap().value(QStringLiteral("id")).toLongLong());
 }

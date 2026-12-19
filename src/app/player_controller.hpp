@@ -276,6 +276,9 @@ class PlayerController : public QObject {
     Q_INVOKABLE void enqueueSmartPlaylist(qint64 id);
     Q_INVOKABLE QString smartPlaylistTemplate(const QString& key) const;
     Q_INVOKABLE QVariantMap smartPlaylistInfo(qint64 id) const;
+    Q_INVOKABLE bool exportSmartPlaylist(qint64 id, const QUrl& file);
+    Q_INVOKABLE bool exportSmartPlaylists(const QUrl& file);
+    Q_INVOKABLE int importSmartPlaylists(const QUrl& file);
     Q_INVOKABLE int trackRating() const;
     Q_INVOKABLE void setTrackRating(int rating);
     /// Whether MPRIS/next actually has a target under the current repeat/shuffle mode.

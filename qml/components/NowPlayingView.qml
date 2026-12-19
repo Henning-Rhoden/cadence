@@ -505,6 +505,7 @@ Item {
 
                 Rectangle {
                     id: queueLink
+                    property bool acceptsSpaceKey: true
                     readonly property string label: Player.queue.count > 0
                                                     ? qsTr("Warteschlange öffnen (%1)").arg(Player.queue.count)
                                                     : qsTr("Warteschlange öffnen")

@@ -533,7 +533,7 @@
 <context>
     <name>LibrarySortMenu</name>
     <message>
-        <location filename="../qml/components/library/LibrarySortMenu.qml" line="+13"/>
+        <location filename="../qml/components/library/LibrarySortMenu.qml" line="+14"/>
         <source>Titel</source>
         <translation>Title</translation>
     </message>
@@ -717,7 +717,7 @@
     <message>
         <location line="-239"/>
         <source>%1 Ordner · %2 Titel</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 folders · %2 tracks</translation>
     </message>
     <message>
         <location line="+249"/>
@@ -922,7 +922,7 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="+197"/>
+        <location filename="../qml/Main.qml" line="+199"/>
         <source>Zum Abspielen loslassen</source>
         <translation>Drop to play</translation>
     </message>
@@ -1026,7 +1026,7 @@
         <translation>Nothing else in the queue</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+18"/>
         <source>Warteschlange öffnen (%1)</source>
         <translation>Open queue (%1)</translation>
     </message>
@@ -1118,7 +1118,7 @@
 <context>
     <name>PlayButton</name>
     <message>
-        <location filename="../qml/components/PlayButton.qml" line="+14"/>
+        <location filename="../qml/components/PlayButton.qml" line="+15"/>
         <source>Pause</source>
         <translation>Pause</translation>
     </message>
@@ -2254,7 +2254,7 @@
         <translation>Close</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+54"/>
         <source>%1 ändern</source>
         <translation>Change %1</translation>
     </message>
@@ -2337,12 +2337,12 @@
         <translation>Settings</translation>
     </message>
     <message>
-        <location line="+116"/>
+        <location line="+118"/>
         <source>SAMMLUNG</source>
         <translation>COLLECTION</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+16"/>
         <source>Sammlung</source>
         <translation>Collection</translation>
     </message>
@@ -2377,7 +2377,7 @@
         <translation>Export queue</translation>
     </message>
     <message>
-        <location line="+101"/>
+        <location line="+103"/>
         <location line="+11"/>
         <location line="+18"/>
         <source>Bibliothek neu einlesen</source>
@@ -2595,7 +2595,7 @@
 <context>
     <name>SmartPlaylistsPanel</name>
     <message>
-        <location filename="../qml/components/SmartPlaylistsPanel.qml" line="+33"/>
+        <location filename="../qml/components/SmartPlaylistsPanel.qml" line="+34"/>
         <source>Dynamisch</source>
         <translation>Dynamic</translation>
     </message>
@@ -2610,7 +2610,17 @@
         <translation>Computed from rules over your library</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+4"/>
+        <source>Importieren</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Exportieren</source>
+        <translation>Export</translation>
+    </message>
+    <message>
+        <location line="+19"/>
         <source>Neue Regel</source>
         <translation>New rule</translation>
     </message>
@@ -2704,12 +2714,17 @@
     </message>
     <message>
         <location line="-19"/>
-        <location line="+22"/>
+        <location line="+27"/>
         <source>Löschen</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="-6"/>
+        <source>Als JSON exportieren…</source>
+        <translation>Export as JSON…</translation>
+    </message>
+    <message>
+        <location line="+24"/>
         <source>Noch keine Smart Playlist</source>
         <translation>No smart playlist yet</translation>
     </message>
@@ -2717,6 +2732,28 @@
         <location line="+7"/>
         <source>Wähle oben eine Vorlage oder lege eine eigene Regel an.</source>
         <translation>Pick a template above or create your own rule.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Smart Playlists importieren</source>
+        <translation>Import smart playlists</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+8"/>
+        <location line="+9"/>
+        <source>JSON-Dateien (*.json)</source>
+        <translation>JSON files (*.json)</translation>
+    </message>
+    <message>
+        <location line="-12"/>
+        <source>Smart Playlists exportieren</source>
+        <translation>Export smart playlists</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Smart Playlist exportieren</source>
+        <translation>Export smart playlist</translation>
     </message>
 </context>
 <context>
@@ -3344,7 +3381,7 @@
         <translation>Added to queue: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/player_playlists.cpp" line="+238"/>
+        <location filename="../src/app/player_playlists.cpp" line="+301"/>
         <location filename="../src/app/player_queue.cpp" line="-7"/>
         <location filename="../src/app/player_transport.cpp" line="+537"/>
         <source>%1 Titel zur Warteschlange hinzugefügt</source>
@@ -3470,11 +3507,13 @@
     <message>
         <location line="+6"/>
         <location line="+23"/>
+        <location line="+350"/>
+        <location line="+23"/>
         <source>Export fehlgeschlagen</source>
         <translation>Export failed</translation>
     </message>
     <message>
-        <location line="-17"/>
+        <location line="-390"/>
         <location line="+23"/>
         <source>Export unvollständig</source>
         <translation>Export incomplete</translation>
@@ -3566,6 +3605,57 @@
         <location line="+28"/>
         <source>Smart Playlist gelöscht</source>
         <translation>Smart playlist deleted</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Smart Playlist nicht gefunden</source>
+        <translation>Smart playlist not found</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Smart Playlist exportiert</source>
+        <translation>Smart playlist exported</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Keine Smart Playlists zum Exportieren</source>
+        <translation>No smart playlists to export</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Smart Playlists exportiert</source>
+        <translation>Smart playlists exported</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Smart-Playlist-Datei konnte nicht gelesen werden</source>
+        <translation>Could not read smart playlist file</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Smart-Playlist-Datei ist ungültig</source>
+        <translation>Smart playlist file is invalid</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <location line="+16"/>
+        <source>Keine gültigen Smart Playlists in der Datei</source>
+        <translation>No valid smart playlists in the file</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 importiert, %2 übersprungen</source>
+        <translation>%1 imported, %2 skipped</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>1 Smart Playlist importiert</source>
+        <translation>1 smart playlist imported</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 Smart Playlists importiert</source>
+        <translation>%1 smart playlists imported</translation>
     </message>
     <message>
         <location line="+10"/>

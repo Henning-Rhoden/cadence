@@ -4,6 +4,7 @@ import QtQuick.Controls
 // Library sort button with its popup. The owning view decides when to show it.
 Rectangle {
     id: sortButton
+    property bool acceptsSpaceKey: true
     property int sortKey: 0
     property bool descending: false
     property bool narrow: false

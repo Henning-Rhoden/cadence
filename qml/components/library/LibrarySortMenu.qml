@@ -8,8 +8,28 @@ Rectangle {
     property int sortKey: 0
     property bool descending: false
     property bool narrow: false
+    property int currentIndex: -1
     signal sortKeyPicked(int key)
     signal descendingToggled()
+
+    // Keyboard cursor: one entry per sort field, the last entry toggles the direction.
+    function moveCursor(delta) {
+        const count = labels.length + 1
+        if (currentIndex < 0)
+            currentIndex = delta > 0 ? 0 : count - 1
+        else
+            currentIndex = (currentIndex + delta + count) % count
+    }
+    function activateCurrent() {
+        if (currentIndex < 0 || currentIndex > labels.length)
+            return
+        if (currentIndex === labels.length) {
+            sortButton.descendingToggled()
+        } else {
+            sortButton.sortKeyPicked(currentIndex)
+            sortPopup.close()
+        }
+    }
 
     readonly property var labels: [qsTr("Titel"), qsTr("Künstler"), qsTr("Album"), qsTr("Dauer"),
                                     qsTr("Zuletzt"), qsTr("Bewertung"), qsTr("Wiedergaben"),
@@ -69,6 +89,7 @@ Rectangle {
         modal: true
         focus: true
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        onOpened: sortButton.currentIndex = sortButton.sortKey
         Overlay.modal: Rectangle { anchors.fill: parent; color: "transparent" }
         background: Rectangle {
             radius: Theme.radiusM + 2
@@ -76,7 +97,18 @@ Rectangle {
             border.width: 1
             border.color: Theme.strokeStrong
         }
-        contentItem: Column {
+        contentItem: FocusScope {
+            implicitWidth: sortColumn.implicitWidth
+            implicitHeight: sortColumn.implicitHeight
+            focus: true
+            Keys.onUpPressed: (e) => { sortButton.moveCursor(-1); e.accepted = true }
+            Keys.onDownPressed: (e) => { sortButton.moveCursor(1); e.accepted = true }
+            Keys.onReturnPressed: (e) => { sortButton.activateCurrent(); e.accepted = true }
+            Keys.onEnterPressed: (e) => { sortButton.activateCurrent(); e.accepted = true }
+            Keys.onSpacePressed: (e) => { sortButton.activateCurrent(); e.accepted = true }
+            Column {
+            id: sortColumn
+            width: parent.width
             spacing: 2
             Text {
                 text: qsTr("SORTIEREN")
@@ -98,8 +130,8 @@ Rectangle {
                     width: sortPopup.width - 12
                     height: 34
                     radius: Theme.radiusS
-                    color: sortButton.sortKey === index ? Theme.accentSoft
-                           : (sortItemHover.hovered ? Theme.bg3 : "transparent")
+                    color: sortButton.sortKey === index && sortButton.currentIndex !== index ? Theme.accentSoft
+                           : ((sortItemHover.hovered || sortButton.currentIndex === index) ? Theme.bg3 : "transparent")
                     Behavior on color { ColorAnimation { duration: Theme.durFast } }
                     Row {
                         anchors.fill: parent
@@ -145,7 +177,8 @@ Rectangle {
                 width: sortPopup.width - 12
                 height: 36
                 radius: Theme.radiusS
-                color: directionHover.hovered ? Theme.bg3 : "transparent"
+                color: (directionHover.hovered || sortButton.currentIndex === sortButton.labels.length)
+                       ? Theme.bg3 : "transparent"
                 Row {
                     anchors.fill: parent
                     anchors.leftMargin: 10
@@ -173,6 +206,7 @@ Rectangle {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: sortButton.descendingToggled()
                 }
+            }
             }
         }
     }

@@ -50,10 +50,19 @@ Item {
                 onClicked: exportAllDialog.open()
             }
             Rectangle {
+                id: newRule
+                property bool acceptsSpaceKey: true
+                function activate() { editor.openFor(0) }
                 implicitHeight: 38
                 implicitWidth: newLabel.implicitWidth + 34
                 radius: 19
                 color: newHover.hovered ? Theme.accentHover : Theme.accent
+                border.width: newRule.activeFocus ? 2 : 0
+                border.color: Theme.accentAlt
+                activeFocusOnTab: true
+                Keys.onSpacePressed: (e) => { newRule.activate(); e.accepted = true }
+                Keys.onReturnPressed: (e) => { newRule.activate(); e.accepted = true }
+                Keys.onEnterPressed: (e) => { newRule.activate(); e.accepted = true }
                 Behavior on color { ColorAnimation { duration: Theme.durFast } }
                 Row {
                     anchors.centerIn: parent
@@ -72,9 +81,9 @@ Item {
                 }
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Neue Smart Playlist")
-                Accessible.onPressAction: editor.openFor(0)
+                Accessible.onPressAction: newRule.activate()
                 HoverHandler { id: newHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: editor.openFor(0) }
+                TapHandler { onTapped: newRule.activate() }
             }
         }
 
@@ -103,14 +112,26 @@ Item {
                     { key: "jazz", label: qsTr("Genre: Jazz"), icon: "disc" }
                 ]
                 delegate: Rectangle {
+                    id: chip
                     required property int index
                     required property var modelData
+                    property bool acceptsSpaceKey: true
+                    function useTemplate() {
+                        const rules = Player.smartPlaylistTemplate(modelData.key)
+                        const id = Player.createSmartPlaylist(modelData.label, rules, 0, "title", false)
+                        if (id > 0) root.reload()
+                    }
                     Layout.fillWidth: true
                     Layout.preferredHeight: 54
                     radius: Theme.radiusM
                     color: chipHh.hovered ? Theme.bg3 : Theme.bg2
-                    border.width: 1
-                    border.color: chipHh.hovered ? Theme.strokeStrong : Theme.stroke
+                    border.width: chip.activeFocus ? 2 : 1
+                    border.color: chip.activeFocus ? Theme.accent
+                                  : (chipHh.hovered ? Theme.strokeStrong : Theme.stroke)
+                    activeFocusOnTab: true
+                    Keys.onSpacePressed: (e) => { chip.useTemplate(); e.accepted = true }
+                    Keys.onReturnPressed: (e) => { chip.useTemplate(); e.accepted = true }
+                    Keys.onEnterPressed: (e) => { chip.useTemplate(); e.accepted = true }
                     Behavior on color { ColorAnimation { duration: Theme.durFast } }
                     RowLayout {
                         anchors.fill: parent
@@ -138,19 +159,9 @@ Item {
                     }
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Vorlage %1 verwenden").arg(modelData.label)
-                    Accessible.onPressAction: {
-                        const rules = Player.smartPlaylistTemplate(modelData.key)
-                        const id = Player.createSmartPlaylist(modelData.label, rules, 0, "title", false)
-                        if (id > 0) root.reload()
-                    }
+                    Accessible.onPressAction: chip.useTemplate()
                     HoverHandler { id: chipHh; cursorShape: Qt.PointingHandCursor }
-                    TapHandler {
-                        onTapped: {
-                            const rules = Player.smartPlaylistTemplate(modelData.key)
-                            const id = Player.createSmartPlaylist(modelData.label, rules, 0, "title", false)
-                            if (id > 0) root.reload()
-                        }
-                    }
+                    TapHandler { onTapped: chip.useTemplate() }
                 }
             }
         }
@@ -248,12 +259,19 @@ Item {
                     }
 
                     Rectangle {
+                        id: playPill
+                        property bool acceptsSpaceKey: true
+                        function activate() { Player.playSmartPlaylist(row.modelData.id) }
                         implicitHeight: 30
                         implicitWidth: playRow.implicitWidth + 22
                         radius: 15
                         color: playHh.hovered ? Theme.accent : Theme.bgGlass
-                        border.width: 1
-                        border.color: playHh.hovered ? Theme.accent : Theme.stroke
+                        border.width: playPill.activeFocus ? 2 : 1
+                        border.color: playPill.activeFocus || playHh.hovered ? Theme.accent : Theme.stroke
+                        activeFocusOnTab: true
+                        Keys.onSpacePressed: (e) => { playPill.activate(); e.accepted = true }
+                        Keys.onReturnPressed: (e) => { playPill.activate(); e.accepted = true }
+                        Keys.onEnterPressed: (e) => { playPill.activate(); e.accepted = true }
                         Behavior on color { ColorAnimation { duration: Theme.durFast } }
                         Row {
                             id: playRow
@@ -273,7 +291,7 @@ Item {
                             }
                         }
                         HoverHandler { id: playHh; cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: Player.playSmartPlaylist(row.modelData.id) }
+                        TapHandler { onTapped: playPill.activate() }
                     }
                     IconButton {
                         icon: "plus"; iconSize: 15; buttonSize: 30

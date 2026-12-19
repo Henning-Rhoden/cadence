@@ -21,12 +21,19 @@ Item {
         visible: ruleRow.modelData.kind === "group"
 
         Rectangle {
+            id: andToggle
+            property bool acceptsSpaceKey: true
+            function activate() { ruleRow.editor.toggleGroup(ruleRow.modelData.path) }
             implicitHeight: 28
             implicitWidth: andLabel.implicitWidth + 20
             radius: 14
             color: ruleRow.modelData.matchAll ? Theme.accentSoft : Theme.bg3
-            border.width: 1
-            border.color: ruleRow.modelData.matchAll ? Theme.accent : Theme.stroke
+            border.width: andToggle.activeFocus ? 2 : 1
+            border.color: andToggle.activeFocus || ruleRow.modelData.matchAll ? Theme.accent : Theme.stroke
+            activeFocusOnTab: true
+            Keys.onSpacePressed: (e) => { andToggle.activate(); e.accepted = true }
+            Keys.onReturnPressed: (e) => { andToggle.activate(); e.accepted = true }
+            Keys.onEnterPressed: (e) => { andToggle.activate(); e.accepted = true }
             Text {
                 id: andLabel
                 anchors.centerIn: parent
@@ -38,9 +45,9 @@ Item {
             }
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Verknüpfung umschalten")
-            Accessible.onPressAction: ruleRow.editor.toggleGroup(ruleRow.modelData.path)
+            Accessible.onPressAction: andToggle.activate()
             HoverHandler { cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: ruleRow.editor.toggleGroup(ruleRow.modelData.path) }
+            TapHandler { onTapped: andToggle.activate() }
         }
         Text {
             text: qsTr("Gruppe")

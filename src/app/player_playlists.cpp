@@ -32,7 +32,25 @@ namespace cadence {
 namespace {
 
 constexpr qint64 kMaxSmartPlaylistBytes = 1024 * 1024;
+constexpr qint64 kMaxPlaylistBytes = 8 * 1024 * 1024;
 constexpr int kMaxSmartPlaylistLimit = 1000000;
+
+const QStringList& allowedSmartSortFields() {
+    static const QStringList fields = {
+        QStringLiteral("title"),          QStringLiteral("artist"),     QStringLiteral("album"),
+        QStringLiteral("genre"),          QStringLiteral("year"),       QStringLiteral("duration_ms"),
+        QStringLiteral("rating"),         QStringLiteral("play_count"), QStringLiteral("added_ms"),
+        QStringLiteral("last_played_ms"), QStringLiteral("bitrate"),    QStringLiteral("format")};
+    return fields;
+}
+
+int clampSmartPlaylistLimit(int limit) {
+    return std::clamp(limit, 0, kMaxSmartPlaylistLimit);
+}
+
+std::string smartSortFieldOrTitle(const QString& sort) {
+    return allowedSmartSortFields().contains(sort) ? sort.toStdString() : std::string("title");
+}
 
 QJsonObject smartPlaylistToJson(const SmartPlaylistDef& sp) {
     const auto rules = QJsonDocument::fromJson(QByteArray::fromStdString(smartRulesToJson(sp.root))).object();
@@ -63,14 +81,8 @@ std::optional<SmartPlaylistDef> smartPlaylistFromJson(const QJsonValue& value) {
     if (!group)
         return std::nullopt;
     sp.root = std::move(*group);
-    sp.limitCount = std::clamp(obj.value(QStringLiteral("limit")).toInt(0), 0, kMaxSmartPlaylistLimit);
-    static const QStringList allowedSortFields = {
-        QStringLiteral("title"),          QStringLiteral("artist"),     QStringLiteral("album"),
-        QStringLiteral("genre"),          QStringLiteral("year"),       QStringLiteral("duration_ms"),
-        QStringLiteral("rating"),         QStringLiteral("play_count"), QStringLiteral("added_ms"),
-        QStringLiteral("last_played_ms"), QStringLiteral("bitrate"),    QStringLiteral("format")};
-    const QString sort = obj.value(QStringLiteral("sortField")).toString();
-    sp.sortField = allowedSortFields.contains(sort) ? sort.toStdString() : std::string("title");
+    sp.limitCount = clampSmartPlaylistLimit(obj.value(QStringLiteral("limit")).toInt(0));
+    sp.sortField = smartSortFieldOrTitle(obj.value(QStringLiteral("sortField")).toString());
     sp.sortDesc = obj.value(QStringLiteral("sortDesc")).toBool(false);
     return sp;
 }
@@ -87,7 +99,13 @@ bool writeSmartPlaylistJson(const QUrl& file, const QJsonDocument& doc) {
 
 void PlayerController::importPlaylist(const QUrl& file) {
     QFile f(file.toLocalFile());
-    if (!f.open(QIODevice::ReadOnly) || f.size() > 8 * 1024 * 1024) {
+    // Read with a hard cap instead of trusting size(): pipes and special files report 0.
+    if (!f.open(QIODevice::ReadOnly)) {
+        emit notify(tr("Playlist konnte nicht gelesen werden"));
+        return;
+    }
+    const QByteArray bytes = f.read(kMaxPlaylistBytes + 1);
+    if (bytes.size() > kMaxPlaylistBytes) {
         emit notify(tr("Playlist konnte nicht gelesen werden"));
         return;
     }
@@ -99,7 +117,7 @@ void PlayerController::importPlaylist(const QUrl& file) {
         cueName = QString::fromStdString(cue.title);
         items = cue.files;
     } else {
-        items = parseM3u(f.readAll().toStdString(), fs::path(QFileInfo(f).absolutePath().toStdString()));
+        items = parseM3u(bytes.toStdString(), fs::path(QFileInfo(f).absolutePath().toStdString()));
     }
     if (items.empty()) {
         emit notify(tr("Playlist enthält keine Titel"));
@@ -468,8 +486,8 @@ qint64 PlayerController::createSmartPlaylist(const QString& name, const QString&
     auto group = smartRulesFromJson(rulesJson.toStdString());
     if (!group)
         return -1;
-    const auto id =
-        db()->createSmartPlaylist(clean.toStdString(), *group, limit, sortField.toStdString(), sortDesc);
+    const auto id = db()->createSmartPlaylist(clean.toStdString(), *group, clampSmartPlaylistLimit(limit),
+                                              smartSortFieldOrTitle(sortField), sortDesc);
     if (id > 0) {
         emit smartPlaylistsChanged();
         emit notify(tr("Smart Playlist angelegt: %1").arg(clean));
@@ -487,8 +505,8 @@ bool PlayerController::updateSmartPlaylist(qint64 id, const QString& name, const
     auto group = smartRulesFromJson(rulesJson.toStdString());
     if (!group)
         return false;
-    const bool ok =
-        db()->updateSmartPlaylist(id, clean.toStdString(), *group, limit, sortField.toStdString(), sortDesc);
+    const bool ok = db()->updateSmartPlaylist(id, clean.toStdString(), *group, clampSmartPlaylistLimit(limit),
+                                              smartSortFieldOrTitle(sortField), sortDesc);
     if (ok)
         emit smartPlaylistsChanged();
     return ok;
@@ -550,12 +568,18 @@ int PlayerController::importSmartPlaylists(const QUrl& file) {
     if (!db())
         return 0;
     QFile f(file.toLocalFile());
-    if (!f.open(QIODevice::ReadOnly) || f.size() > kMaxSmartPlaylistBytes) {
+    // Read with a hard cap instead of trusting size(): pipes and special files report 0.
+    if (!f.open(QIODevice::ReadOnly)) {
+        emit notify(tr("Smart-Playlist-Datei konnte nicht gelesen werden"));
+        return 0;
+    }
+    const QByteArray bytes = f.read(kMaxSmartPlaylistBytes + 1);
+    if (bytes.size() > kMaxSmartPlaylistBytes) {
         emit notify(tr("Smart-Playlist-Datei konnte nicht gelesen werden"));
         return 0;
     }
     QJsonParseError error;
-    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &error);
+    const QJsonDocument doc = QJsonDocument::fromJson(bytes, &error);
     if (error.error != QJsonParseError::NoError) {
         emit notify(tr("Smart-Playlist-Datei ist ungültig"));
         return 0;

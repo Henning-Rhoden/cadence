@@ -421,6 +421,23 @@ TEST_CASE("PlayerController exports and imports smart playlists as JSON") {
     badEntry.write(R"({"format":"cadence-smart-playlist","name":"Ohne Regeln","rules":"nope"})");
     badEntry.close();
     REQUIRE(p.importSmartPlaylists(QUrl::fromLocalFile(badEntry.fileName())) == 0);
+
+    // Created entries are clamped and unknown sort fields fall back to title.
+    const qint64 clampedId =
+        p.createSmartPlaylist(QStringLiteral("Grenzen"), rules, 5000000, QStringLiteral("bogus"), false);
+    REQUIRE(clampedId > 0);
+    const auto clamped = p.smartPlaylistInfo(clampedId);
+    REQUIRE(clamped.value(QStringLiteral("limit")).toInt() == 1000000);
+    REQUIRE(clamped.value(QStringLiteral("sortField")).toString() == QStringLiteral("title"));
+    REQUIRE(p.deleteSmartPlaylist(clampedId));
+
+    // A file above the 1 MiB read limit is rejected.
+    QFile big(dir.filePath(QStringLiteral("big.json")));
+    REQUIRE(big.open(QIODevice::WriteOnly));
+    big.write(QByteArray(1024 * 1024 + 1, ' '));
+    big.close();
+    REQUIRE(p.importSmartPlaylists(QUrl::fromLocalFile(big.fileName())) == 0);
+
     list = p.smartPlaylists();
     REQUIRE(list.size() == 1);
     for (const QVariant& entry : list)

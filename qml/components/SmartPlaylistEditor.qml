@@ -402,12 +402,19 @@ Popup {
                 onActivated: (index) => root.sortField = root.sortKeys[index]
             }
             Rectangle {
+                id: sortDirToggle
+                property bool acceptsSpaceKey: true
+                function activate() { root.sortDesc = !root.sortDesc }
                 implicitHeight: 28
                 implicitWidth: descLabel.implicitWidth + 20
                 radius: 14
                 color: root.sortDesc ? Theme.accentSoft : Theme.bg3
-                border.width: 1
-                border.color: root.sortDesc ? Theme.accent : Theme.stroke
+                border.width: sortDirToggle.activeFocus ? 2 : 1
+                border.color: sortDirToggle.activeFocus || root.sortDesc ? Theme.accent : Theme.stroke
+                activeFocusOnTab: true
+                Keys.onSpacePressed: (e) => { sortDirToggle.activate(); e.accepted = true }
+                Keys.onReturnPressed: (e) => { sortDirToggle.activate(); e.accepted = true }
+                Keys.onEnterPressed: (e) => { sortDirToggle.activate(); e.accepted = true }
                 Text {
                     id: descLabel
                     anchors.centerIn: parent
@@ -418,9 +425,9 @@ Popup {
                 }
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Sortierrichtung umschalten")
-                Accessible.onPressAction: root.sortDesc = !root.sortDesc
+                Accessible.onPressAction: sortDirToggle.activate()
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: root.sortDesc = !root.sortDesc }
+                TapHandler { onTapped: sortDirToggle.activate() }
             }
         }
 

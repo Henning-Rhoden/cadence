@@ -17,17 +17,21 @@ Item {
         anchors.margins: Theme.pagePadding
         spacing: Theme.spacingM
 
+        PageTitle {
+            Layout.fillWidth: true
+            eyebrow: qsTr("Online")
+            title: qsTr("Podcasts")
+            subtitle: qsTr("Abos und Folgen aus öffentlichen RSS-Feeds")
+        }
+
         RowLayout {
             Layout.fillWidth: true
-            PageTitle {
-                eyebrow: qsTr("Online")
-                title: qsTr("Podcasts")
-                subtitle: qsTr("Abos und Folgen aus öffentlichen RSS-Feeds")
-            }
-            Item { Layout.fillWidth: true }
+            spacing: Theme.spacingS
             SearchField {
                 id: searchField
-                Layout.preferredWidth: Math.min(320, root.width * 0.3)
+                Layout.fillWidth: true
+                Layout.minimumWidth: 150
+                Layout.maximumWidth: 420
                 placeholder: qsTr("Podcast suchen …")
                 onAccepted: root.search()
             }
@@ -37,6 +41,7 @@ Item {
                 enabled: searchField.text.trim().length > 0
                 onClicked: root.search()
             }
+            Item { Layout.fillWidth: true }
         }
 
         RowLayout {

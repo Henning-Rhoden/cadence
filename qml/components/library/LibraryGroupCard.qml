@@ -12,15 +12,45 @@ Item {
     property int viewMode: 1
 
     signal groupRequested(string name, string subtitle)
+    signal playRequested(string name, string subtitle)
     signal contextRequested(string name, string subtitle, string path, real x, real y)
 
     // GridView.view is assigned after construction; guard and let the binding re-evaluate.
     readonly property var ownerGrid: GridView.view
     readonly property bool keyboardCurrent: GridView.isCurrentItem && !!ownerGrid
                                              && ownerGrid.activeFocus
+    readonly property bool activeGroup: {
+        if (!Player.hasTrack)
+            return false
+        if (card.viewMode === 1)
+            return Player.album === card.title && Player.artist === card.subtitle
+        if (card.viewMode === 2)
+            return Player.artist === card.title
+        return false
+    }
 
     width: ownerGrid ? ownerGrid.cellWidth : 0
     height: ownerGrid ? ownerGrid.cellHeight : 0
+
+    MouseArea {
+        id: cardMouse
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: (mouse) => {
+            // The hover play button sits above the card area; keep its click from
+            // also opening the group detail.
+            const p = cardMouse.mapToItem(playBadge, mouse.x, mouse.y)
+            if (p.x >= 0 && p.x <= playBadge.width && p.y >= 0 && p.y <= playBadge.height)
+                return
+            if (card.ownerGrid) {
+                card.ownerGrid.forceActiveFocus()
+                card.ownerGrid.currentIndex = card.index
+            }
+            card.groupRequested(card.title, card.subtitle)
+        }
+    }
 
     Rectangle {
         id: artwork
@@ -83,12 +113,49 @@ Item {
             opacity: cardHover.hovered ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.durFast } }
             Rectangle {
+                id: playBadge
                 anchors.centerIn: parent
                 width: 44
                 height: 44
                 radius: 22
                 color: Theme.accent
                 Icon { anchors.centerIn: parent; name: "play"; size: 17; color: Theme.textOnAccent }
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: cardHover.hovered
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: card.playRequested(card.title, card.subtitle)
+                }
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Abspielen")
+                Accessible.onPressAction: card.playRequested(card.title, card.subtitle)
+            }
+        }
+        Rectangle {
+            visible: card.activeGroup
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.topMargin: 10
+            anchors.rightMargin: 10
+            width: 28
+            height: 28
+            radius: 14
+            color: Theme.bg2
+            border.width: 1
+            border.color: Theme.accentBorder
+            EqBars {
+                anchors.centerIn: parent
+                visible: Player.playing
+                running: Player.playing
+                color: Theme.accent
+            }
+            Icon {
+                anchors.centerIn: parent
+                visible: !Player.playing
+                name: "pause"
+                size: 12
+                color: Theme.accent
             }
         }
     }
@@ -133,15 +200,6 @@ Item {
     Accessible.name: card.title
     Accessible.onPressAction: card.groupRequested(card.title, card.subtitle)
     HoverHandler { id: cardHover; cursorShape: Qt.PointingHandCursor }
-    TapHandler {
-        onTapped: {
-            if (card.ownerGrid) {
-                card.ownerGrid.forceActiveFocus()
-                card.ownerGrid.currentIndex = card.index
-            }
-            card.groupRequested(card.title, card.subtitle)
-        }
-    }
     TapHandler {
         acceptedButtons: Qt.RightButton
         onSingleTapped: (point) => {

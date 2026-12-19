@@ -477,8 +477,13 @@
 </context>
 <context>
     <name>LibraryGroupCard</name>
-    <message numerus="yes">
+    <message>
         <location filename="../qml/components/library/LibraryGroupCard.qml" line="+125"/>
+        <source>Abspielen</source>
+        <translation>Play</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+53"/>
         <source>%n Titel</source>
         <translation>
             <numerusform>%n track</numerusform>
@@ -586,7 +591,7 @@
 <context>
     <name>LibraryView</name>
     <message>
-        <location filename="../qml/components/LibraryView.qml" line="+247"/>
+        <location filename="../qml/components/LibraryView.qml" line="+251"/>
         <source>Sammlung</source>
         <translation>Collection</translation>
     </message>
@@ -619,8 +624,8 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location line="-229"/>
-        <location line="+234"/>
+        <location line="-233"/>
+        <location line="+238"/>
         <source>%n Titel</source>
         <translation>
             <numerusform>%n track</numerusform>
@@ -701,8 +706,8 @@
         <translation>Folders</translation>
     </message>
     <message numerus="yes">
-        <location line="-385"/>
-        <location line="+233"/>
+        <location line="-389"/>
+        <location line="+237"/>
         <source>%n Ordner</source>
         <translation>
             <numerusform>%n folder</numerusform>
@@ -710,12 +715,12 @@
         </translation>
     </message>
     <message>
-        <location line="-235"/>
+        <location line="-239"/>
         <source>%1 Ordner · %2 Titel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+245"/>
+        <location line="+249"/>
         <source>Im Album suchen …</source>
         <translation>Search in album …</translation>
     </message>
@@ -818,7 +823,7 @@
         <translation>Enqueue</translation>
     </message>
     <message>
-        <location line="+203"/>
+        <location line="+204"/>
         <source>Keine Treffer in diesem Ordner.</source>
         <translation>No matches in this folder.</translation>
     </message>
@@ -848,7 +853,7 @@
         <translation>Remove</translation>
     </message>
     <message>
-        <location line="-695"/>
+        <location line="-696"/>
         <location line="+37"/>
         <location line="+53"/>
         <location line="+320"/>
@@ -1510,7 +1515,7 @@
 <context>
     <name>PodcastView</name>
     <message>
-        <location filename="../qml/components/PodcastView.qml" line="+23"/>
+        <location filename="../qml/components/PodcastView.qml" line="+22"/>
         <source>Online</source>
         <translation>Online</translation>
     </message>
@@ -1525,7 +1530,7 @@
         <translation>Subscriptions and episodes from public RSS feeds</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+11"/>
         <source>Podcast suchen …</source>
         <translation>Search podcasts …</translation>
     </message>
@@ -1535,7 +1540,7 @@
         <translation>Search</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>ABOS</source>
         <translation>SUBSCRIPTIONS</translation>
     </message>
@@ -1760,7 +1765,7 @@
 <context>
     <name>RadioView</name>
     <message>
-        <location filename="../qml/components/RadioView.qml" line="+29"/>
+        <location filename="../qml/components/RadioView.qml" line="+28"/>
         <source>Online</source>
         <translation>Online</translation>
     </message>
@@ -1775,37 +1780,64 @@
         <translation>Stations from the Radio-Browser directory</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+9"/>
+        <source>Sender</source>
+        <translation>Station</translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Sender suchen …</source>
         <translation>Search stations …</translation>
     </message>
     <message>
         <location line="+7"/>
+        <source>Genre</source>
+        <translation>Genre</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+6"/>
         <source>Genre (optional)</source>
         <translation>Genre (optional)</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+13"/>
+        <source>Land</source>
+        <translation>Country</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+6"/>
         <source>Land (z. B. Deutschland)</source>
         <translation>Country (e.g. Germany)</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>Suchen</source>
         <translation>Search</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>Favoriten</source>
         <translation>Favorites</translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+66"/>
         <source>Favorit abspielen: %1</source>
         <translation>Play favorite: %1</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+24"/>
+        <source>Zurück</source>
+        <translation>Previous</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Weiter</source>
+        <translation>Next</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>Noch keine Favoriten</source>
         <translation>No favorites yet</translation>
     </message>
@@ -1830,8 +1862,8 @@
         <translation>Searching stations …</translation>
     </message>
     <message>
-        <location line="-63"/>
-        <location line="+135"/>
+        <location line="-105"/>
+        <location line="+177"/>
         <source>Aus Favoriten entfernen</source>
         <translation>Remove from favorites</translation>
     </message>

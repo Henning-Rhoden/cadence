@@ -44,6 +44,10 @@ Item {
             root.lib.query = name
         }
     }
+    function playGroup(name, subtitle) {
+        root.openGroup(name, subtitle)
+        Player.playLibraryRow(0)
+    }
     function drilldownDetail() {
         var parts = []
         if (root.lib.drilldownSubtitle.length > 0)
@@ -154,7 +158,7 @@ Item {
               action: () => root.openGroup(name, subtitle) },
             { type: "sep" },
             { type: "item", label: qsTr("Abspielen"), icon: "play",
-              action: () => { root.openGroup(name, subtitle); Player.playLibraryRow(0) } },
+              action: () => root.playGroup(name, subtitle) },
             { type: "item", label: qsTr("Zufällig abspielen"), icon: "shuffle",
               action: () => {
                   root.openGroup(name, subtitle)
@@ -714,7 +718,7 @@ Item {
                 clip: true
                 model: root.lib
                 cellWidth: width / root.gridColumns
-                cellHeight: cellWidth + 62
+                cellHeight: cellWidth + 68
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar {
                     policy: groupGrid.count > 0 ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
@@ -725,6 +729,7 @@ Item {
                 delegate: LibraryGroupCard {
                     viewMode: root.lib.view
                     onGroupRequested: (name, subtitle) => root.openGroup(name, subtitle)
+                    onPlayRequested: (name, subtitle) => root.playGroup(name, subtitle)
                     onContextRequested: (name, subtitle, path, x, y) =>
                         root.showGroupMenu(name, subtitle, path, x, y)
                 }

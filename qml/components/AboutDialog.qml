@@ -5,6 +5,8 @@ import QtQuick.Layouts
 Popup {
     id: root
     width: Math.min(820, Overlay.overlay ? Overlay.overlay.width - 48 : 820)
+    height: Math.min(contentColumn.implicitHeight,
+                     Overlay.overlay ? Overlay.overlay.height - 24 : 856)
     padding: 0
     modal: true
     onOpened: UiState.modalCount += 1
@@ -25,6 +27,7 @@ Popup {
     }
 
     contentItem: ColumnLayout {
+        id: contentColumn
         spacing: 0
 
         Rectangle {
@@ -85,10 +88,26 @@ Popup {
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.stroke }
 
         // ------------------------------------------------------------ body
-        RowLayout {
+        Flickable {
+            id: bodyFlick
             Layout.fillWidth: true
-            Layout.margins: Theme.spacingL
-            spacing: Theme.spacingL
+            Layout.fillHeight: true
+            Layout.preferredHeight: bodyRow.implicitHeight + Theme.spacingL * 2
+            contentWidth: width
+            contentHeight: bodyRow.implicitHeight + Theme.spacingL * 2
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {
+                policy: ScrollBar.AsNeeded
+                contentItem: Rectangle { implicitWidth: 6; radius: 3; color: Theme.strokeStrong }
+            }
+
+            RowLayout {
+                id: bodyRow
+                x: Theme.spacingL
+                y: Theme.spacingL
+                width: bodyFlick.width - Theme.spacingL * 2
+                spacing: Theme.spacingL
 
             ColumnLayout {
                 Layout.preferredWidth: 230
@@ -292,6 +311,7 @@ Popup {
                     lineHeight: 1.35
                     font.family: Theme.fontFamily
                 }
+            }
             }
         }
 

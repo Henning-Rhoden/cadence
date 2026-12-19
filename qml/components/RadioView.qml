@@ -23,60 +23,103 @@ Item {
         anchors.margins: Theme.pagePadding
         spacing: Theme.spacingM
 
-        RowLayout {
+        PageTitle {
             Layout.fillWidth: true
-            PageTitle {
-                eyebrow: qsTr("Online")
-                title: qsTr("Radio")
-                subtitle: qsTr("Sender aus dem Radio-Browser-Verzeichnis")
-            }
-            Item { Layout.fillWidth: true }
-            SearchField {
-                id: searchField
-                Layout.preferredWidth: Math.min(250, root.width * 0.24)
-                placeholder: qsTr("Sender suchen …")
-                onAccepted: root.search()
-            }
-            TextField {
-                id: genreField
-                Layout.preferredWidth: 125
-                height: 38
-                placeholderText: qsTr("Genre (optional)")
-                color: Theme.textPrimary
-                placeholderTextColor: Theme.textTertiary
-                font.pixelSize: Theme.fontS
-                font.family: Theme.fontFamily
-                selectByMouse: true
-                background: Rectangle {
-                    radius: Theme.radiusM
-                    color: Theme.bgGlass
-                    border.width: genreField.activeFocus ? 2 : 1
-                    border.color: genreField.activeFocus ? Theme.accent : Theme.stroke
+            eyebrow: qsTr("Online")
+            title: qsTr("Radio")
+            subtitle: qsTr("Sender aus dem Radio-Browser-Verzeichnis")
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: Theme.spacingS
+            Column {
+                spacing: 4
+                Text {
+                    text: qsTr("Sender")
+                    height: 16
+                    verticalAlignment: Text.AlignVCenter
+                    color: Theme.textTertiary
+                    font.pixelSize: Theme.fontXS
+                    font.family: Theme.fontFamily
                 }
-                onAccepted: root.search()
-            }
-            TextField {
-                id: countryField
-                Layout.preferredWidth: 175
-                height: 38
-                placeholderText: qsTr("Land (z. B. Deutschland)")
-                color: Theme.textPrimary
-                placeholderTextColor: Theme.textTertiary
-                font.pixelSize: Theme.fontS
-                font.family: Theme.fontFamily
-                selectByMouse: true
-                background: Rectangle {
-                    radius: Theme.radiusM
-                    color: Theme.bgGlass
-                    border.width: countryField.activeFocus ? 2 : 1
-                    border.color: countryField.activeFocus ? Theme.accent : Theme.stroke
+                SearchField {
+                    id: searchField
+                    width: Math.min(300, Math.max(200, root.width * 0.24))
+                    placeholder: qsTr("Sender suchen …")
+                    onAccepted: root.search()
                 }
-                onAccepted: root.search()
             }
-            AppButton {
-                text: qsTr("Suchen")
-                icon: "search"
-                onClicked: root.search()
+            Column {
+                spacing: 4
+                Text {
+                    text: qsTr("Genre")
+                    height: 16
+                    verticalAlignment: Text.AlignVCenter
+                    color: Theme.textTertiary
+                    font.pixelSize: Theme.fontXS
+                    font.family: Theme.fontFamily
+                }
+                TextField {
+                    id: genreField
+                    width: Math.round(165 * Math.max(1, Theme.scale))
+                    height: 38
+                    placeholderText: qsTr("Genre (optional)")
+                    color: Theme.textPrimary
+                    placeholderTextColor: Theme.textTertiary
+                    font.pixelSize: Theme.fontS
+                    font.family: Theme.fontFamily
+                    selectByMouse: true
+                    Accessible.name: qsTr("Genre (optional)")
+                    background: Rectangle {
+                        radius: Theme.radiusM
+                        color: Theme.bgGlass
+                        border.width: genreField.activeFocus ? 2 : 1
+                        border.color: genreField.activeFocus ? Theme.accent : Theme.stroke
+                    }
+                    onAccepted: root.search()
+                }
+            }
+            Column {
+                spacing: 4
+                Text {
+                    text: qsTr("Land")
+                    height: 16
+                    verticalAlignment: Text.AlignVCenter
+                    color: Theme.textTertiary
+                    font.pixelSize: Theme.fontXS
+                    font.family: Theme.fontFamily
+                }
+                TextField {
+                    id: countryField
+                    width: Math.round(215 * Math.max(1, Theme.scale))
+                    height: 38
+                    placeholderText: qsTr("Land (z. B. Deutschland)")
+                    color: Theme.textPrimary
+                    placeholderTextColor: Theme.textTertiary
+                    font.pixelSize: Theme.fontS
+                    font.family: Theme.fontFamily
+                    selectByMouse: true
+                    Accessible.name: qsTr("Land (z. B. Deutschland)")
+                    background: Rectangle {
+                        radius: Theme.radiusM
+                        color: Theme.bgGlass
+                        border.width: countryField.activeFocus ? 2 : 1
+                        border.color: countryField.activeFocus ? Theme.accent : Theme.stroke
+                    }
+                    onAccepted: root.search()
+                }
+            }
+            Item {
+                width: searchButton.implicitWidth
+                height: 58
+                AppButton {
+                    id: searchButton
+                    anchors.bottom: parent.bottom
+                    text: qsTr("Suchen")
+                    icon: "search"
+                    onClicked: root.search()
+                }
             }
         }
 
@@ -91,69 +134,113 @@ Item {
                 font.family: Theme.fontFamily
                 Layout.alignment: Qt.AlignVCenter
             }
-            Flickable {
-                id: favFlick
+            Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 36
                 visible: radio.favorites.length > 0
-                contentWidth: favRow.width
-                contentHeight: height
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.horizontal: ScrollBar { policy: ScrollBar.AsNeeded }
-                Row {
-                    id: favRow
-                    spacing: 6
-                    y: (favFlick.height - height) / 2
-                    Repeater {
-                        model: radio.favorites
-                        Rectangle {
-                            required property var modelData
-                            height: 28
-                            width: Math.min(favLabel.implicitWidth, 150) + 46
-                            radius: 14
-                            color: favHover.hovered ? Theme.bg3 : Theme.bgGlass
-                            border.width: 1
-                            border.color: Theme.stroke
-                            MouseArea {
-                                anchors.fill: parent
-                                anchors.rightMargin: 26
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: Player.playRadioStream(modelData.name,
-                                                                  modelData.country || "Radio",
-                                                                  modelData.url)
-                            }
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 4
-                                spacing: 2
-                                Text {
-                                    id: favLabel
-                                    Layout.fillWidth: true
-                                    Layout.maximumWidth: 150
-                                    text: modelData.name
-                                    color: Theme.textSecondary
-                                    font.pixelSize: Theme.fontXS
-                                    font.family: Theme.fontFamily
-                                    elide: Text.ElideRight
+                Flickable {
+                    id: favFlick
+                    anchors.fill: parent
+                    contentWidth: favRow.width + 30
+                    contentHeight: height
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.horizontal: ScrollBar { policy: ScrollBar.AsNeeded }
+                    Row {
+                        id: favRow
+                        spacing: 6
+                        y: (favFlick.height - height) / 2
+                        Repeater {
+                            model: radio.favorites
+                            Rectangle {
+                                required property var modelData
+                                height: 28
+                                width: Math.min(favLabel.implicitWidth, 150) + 46
+                                radius: 14
+                                color: favHover.hovered ? Theme.bg3 : Theme.bgGlass
+                                border.width: 1
+                                border.color: Theme.stroke
+                                MouseArea {
+                                    anchors.fill: parent
+                                    anchors.rightMargin: 26
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Player.playRadioStream(modelData.name,
+                                                                      modelData.country || "Radio",
+                                                                      modelData.url)
                                 }
-                                IconButton {
-                                    icon: "close"
-                                    iconSize: 10
-                                    buttonSize: 22
-                                    tooltip: qsTr("Aus Favoriten entfernen")
-                                    onClicked: Player.radio.toggleFavorite(modelData)
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 4
+                                    spacing: 2
+                                    Text {
+                                        id: favLabel
+                                        Layout.fillWidth: true
+                                        Layout.maximumWidth: 150
+                                        text: modelData.name
+                                        color: Theme.textSecondary
+                                        font.pixelSize: Theme.fontXS
+                                        font.family: Theme.fontFamily
+                                        elide: Text.ElideRight
+                                    }
+                                    IconButton {
+                                        icon: "close"
+                                        iconSize: 10
+                                        buttonSize: 22
+                                        tooltip: qsTr("Aus Favoriten entfernen")
+                                        onClicked: Player.radio.toggleFavorite(modelData)
+                                    }
                                 }
+                                Accessible.role: Accessible.Button
+                                Accessible.name: qsTr("Favorit abspielen: %1").arg(modelData.name)
+                                Accessible.onPressAction: Player.playRadioStream(modelData.name,
+                                                                                 modelData.country || "Radio",
+                                                                                 modelData.url)
+                                HoverHandler { id: favHover; cursorShape: Qt.PointingHandCursor }
                             }
-                            Accessible.role: Accessible.Button
-                            Accessible.name: qsTr("Favorit abspielen: %1").arg(modelData.name)
-                            Accessible.onPressAction: Player.playRadioStream(modelData.name,
-                                                                             modelData.country || "Radio",
-                                                                             modelData.url)
-                            HoverHandler { id: favHover; cursorShape: Qt.PointingHandCursor }
                         }
+                    }
+                }
+                Rectangle {
+                    visible: favFlick.contentX > 1
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 28
+                    height: 28
+                    radius: 14
+                    color: Theme.bg2
+                    border.width: 1
+                    border.color: Theme.stroke
+                    IconButton {
+                        anchors.fill: parent
+                        icon: "back"
+                        iconSize: 14
+                        buttonSize: 28
+                        tooltip: qsTr("Zurück")
+                        onClicked: favFlick.contentX = Math.max(0, favFlick.contentX
+                                                                  - Math.max(120, favFlick.width * 0.6))
+                    }
+                }
+                Rectangle {
+                    visible: favFlick.contentX + favFlick.width < favFlick.contentWidth - 1
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 28
+                    height: 28
+                    radius: 14
+                    color: Theme.bg2
+                    border.width: 1
+                    border.color: Theme.stroke
+                    IconButton {
+                        anchors.fill: parent
+                        icon: "next"
+                        iconSize: 14
+                        buttonSize: 28
+                        tooltip: qsTr("Weiter")
+                        onClicked: favFlick.contentX = Math.min(favFlick.contentWidth - favFlick.width,
+                                                                 favFlick.contentX
+                                                                 + Math.max(120, favFlick.width * 0.6))
                     }
                 }
             }

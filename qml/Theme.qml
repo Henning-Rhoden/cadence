@@ -66,7 +66,7 @@ QtObject {
     readonly property int spacingL: 24
     readonly property int spacingXL: 36
     // Sidebar grows with the UI scale so navigation labels and actions keep fitting.
-    readonly property int sidebarWidth: Math.round(236 * scale)
+    readonly property int sidebarWidth: Math.round(252 * scale)
     readonly property int sidebarCompactWidth: 76
     readonly property int playerBarHeight: 104
     readonly property int topBarHeight: 54
@@ -84,13 +84,13 @@ QtObject {
         return Qt.application.font.family
     }
     readonly property real scale: Player.uiScale
-    readonly property int fontXS: Math.round(11 * scale)
-    readonly property int fontS: Math.round(12 * scale)
-    readonly property int fontM: Math.round(14 * scale)
-    readonly property int fontL: Math.round(16 * scale)
-    readonly property int fontXL: Math.round(26 * scale)
-    readonly property int fontXXL: Math.round(34 * scale)
-    readonly property int fontDisplay: Math.round(48 * scale)
+    readonly property int fontXS: Math.round(12 * scale)
+    readonly property int fontS: Math.round(13 * scale)
+    readonly property int fontM: Math.round(15 * scale)
+    readonly property int fontL: Math.round(17 * scale)
+    readonly property int fontXL: Math.round(27 * scale)
+    readonly property int fontXXL: Math.round(35 * scale)
+    readonly property int fontDisplay: Math.round(49 * scale)
 
     // ---- motion ----
     readonly property int durFast: 110

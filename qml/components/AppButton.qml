@@ -53,7 +53,7 @@ Rectangle {
         Text {
             text: root.text
             color: root.labelColor
-            font.pixelSize: 12
+            font.pixelSize: Theme.fontS
             font.family: Theme.fontFamily
             font.weight: root.tone === 0 || root.tone === 2 ? Font.DemiBold : Font.Normal
             anchors.verticalCenter: parent.verticalCenter

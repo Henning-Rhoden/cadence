@@ -155,8 +155,9 @@ Item {
             }
             Item { Layout.fillWidth: true }
             Text {
-                text: root.list.length === 1 ? qsTr("1 Smart Playlist")
-                                            : qsTr("%1 Smart Playlists").arg(root.list.length)
+                text: root.list.length === 0 ? qsTr("Keine Smart Playlists")
+                      : root.list.length === 1 ? qsTr("1 Smart Playlist")
+                      : qsTr("%1 Smart Playlists").arg(root.list.length)
                 color: Theme.textTertiary
                 font.pixelSize: Theme.fontXS
                 font.family: Theme.fontFamily

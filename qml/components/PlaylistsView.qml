@@ -154,8 +154,9 @@ Item {
             PageTitle {
                 eyebrow: qsTr("Sammlungen")
                 title: qsTr("Playlists")
-                subtitle: root.playlists.count === 1
-                          ? qsTr("1 Playlist") : qsTr("%1 Playlists").arg(root.playlists.count)
+                subtitle: root.playlists.count === 0 ? qsTr("Keine Playlists")
+                          : root.playlists.count === 1 ? qsTr("1 Playlist")
+                          : qsTr("%1 Playlists").arg(root.playlists.count)
             }
             SearchField {
                 id: search

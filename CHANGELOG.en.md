@@ -19,12 +19,14 @@ All released versions of Cadence and their changes, newest first.
     Sliders show their end values; the About dialog scrolls when space is short so the close
     button stays visible.
   - Shared empty states for radio, podcasts, playlists and queue with icon, title, text and
-    actions. The sidebar's collection actions expand and collapse via “Sammlung” (collapsed by
-    default).
+    actions. The sidebar's collection actions expand and collapse via “Sammlung” by click or
+    Space (collapsed by default). Empty lists read “No playlists” and “No smart playlists”
+    instead of “0 …”.
   - Font sizes increased by 1 px; sidebar widened to 252 px.
 - **Improvements**:
-  - Tests: 160 cases including the queue's remaining duration; the QML smoke test still covers
-    all eight pages. Screenshots show 0.9.9.
+  - Tests: 161 cases including the queue's remaining duration; the QML smoke test covers all
+    eight pages plus clicks on the collection header and empty-state actions. Screenshots
+    show 0.9.9.
 
 ## 0.9.8
 - **Bug fixes**:

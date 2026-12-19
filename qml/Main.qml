@@ -22,6 +22,8 @@ ApplicationWindow {
     readonly property bool typing: activeFocusItem !== null
                                   && (activeFocusItem instanceof TextInput
                                       || activeFocusItem instanceof TextEdit)
+    readonly property bool focusedControlTakesSpace: activeFocusItem !== null
+                                                     && activeFocusItem.acceptsSpaceKey === true
     readonly property bool shortcutsEnabled: !typing && !UiState.capturingKeys && UiState.modalCount === 0
 
     Settings {
@@ -259,7 +261,12 @@ ApplicationWindow {
 
     // ------------------------------------------------------------ shortcuts
     // Sequences come from the Keymap singleton, so the shortcuts dialog can reassign them.
-    Shortcut { sequence: Keymap.sequence("play"); enabled: win.shortcutsEnabled; onActivated: Player.togglePlay() }
+    Shortcut {
+        sequence: Keymap.sequence("play")
+        enabled: win.shortcutsEnabled
+                 && !(win.focusedControlTakesSpace && Keymap.sequence("play") === "Space")
+        onActivated: Player.togglePlay()
+    }
     Shortcut {
         sequence: Keymap.sequence("seekBack")
         enabled: win.shortcutsEnabled && !libraryView.gridFocused

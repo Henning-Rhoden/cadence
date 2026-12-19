@@ -17,6 +17,7 @@
 #include <QLocalSocket>
 #include <QLocale>
 #include <QLockFile>
+#include <QMouseEvent>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
@@ -27,6 +28,7 @@
 #include <QTranslator>
 #include <QWindow>
 
+#include <algorithm>
 #include <cstdlib>
 #include <memory>
 
@@ -238,6 +240,28 @@ int main(int argc, char* argv[]) {
         int delay = qEnvironmentVariableIntValue("CADENCE_SCREENSHOT_DELAY");
         if (delay <= 0)
             delay = 1600;
+        const QStringList clickParts = qEnvironmentVariable("CADENCE_SMOKE_CLICK").split(',');
+        bool okX = false;
+        bool okY = false;
+        const qreal clickX = clickParts.value(0).trimmed().toDouble(&okX);
+        const qreal clickY = clickParts.value(1).trimmed().toDouble(&okY);
+        if (clickParts.size() == 2 && okX && okY) {
+            QTimer::singleShot(std::max(100, delay / 2), &app, [&engine, clickX, clickY] {
+                if (engine.rootObjects().isEmpty())
+                    return;
+                auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
+                if (!window)
+                    return;
+                const QPointF local(clickX, clickY);
+                const QPointF global = window->mapToGlobal(local);
+                QMouseEvent press(QEvent::MouseButtonPress, local, global, Qt::LeftButton, Qt::LeftButton,
+                                  Qt::NoModifier);
+                QCoreApplication::sendEvent(window, &press);
+                QMouseEvent release(QEvent::MouseButtonRelease, local, global, Qt::LeftButton, Qt::NoButton,
+                                    Qt::NoModifier);
+                QCoreApplication::sendEvent(window, &release);
+            });
+        }
         QTimer::singleShot(delay, &app, [&app, &engine, shotPath] {
             if (engine.rootObjects().isEmpty()) {
                 cadence::log(cadence::LogLevel::Error, "screenshot: no root window");

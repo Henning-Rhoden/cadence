@@ -112,6 +112,7 @@ Rectangle {
                 id: navItem
                 required property int index
                 required property var modelData
+                property bool acceptsSpaceKey: true
                 readonly property bool selected: root.page === index
                 readonly property int badgeCount: index === 1 ? Player.queue.count : 0
                 Layout.fillWidth: true
@@ -206,6 +207,7 @@ Rectangle {
 
         Rectangle {
             id: collectionHeader
+            property bool acceptsSpaceKey: true
             visible: !root.compact
             Layout.fillWidth: true
             Layout.preferredHeight: 34
@@ -241,8 +243,9 @@ Rectangle {
             Accessible.name: qsTr("Sammlung")
             Accessible.description: root.actionsExpanded ? qsTr("Aktionen ausblenden") : qsTr("Aktionen einblenden")
             Accessible.onPressAction: root.actionsExpanded = !root.actionsExpanded
-            Keys.onReturnPressed: root.actionsExpanded = !root.actionsExpanded
-            Keys.onEnterPressed: root.actionsExpanded = !root.actionsExpanded
+            Keys.onReturnPressed: (e) => { root.actionsExpanded = !root.actionsExpanded; e.accepted = true }
+            Keys.onEnterPressed: (e) => { root.actionsExpanded = !root.actionsExpanded; e.accepted = true }
+            Keys.onSpacePressed: (e) => { root.actionsExpanded = !root.actionsExpanded; e.accepted = true }
             HoverHandler { id: collectionHover; cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: root.actionsExpanded = !root.actionsExpanded }
         }
@@ -256,6 +259,7 @@ Rectangle {
             delegate: Rectangle {
                 id: act
                 required property var modelData
+                property bool acceptsSpaceKey: true
                 visible: root.compact || root.actionsExpanded
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
@@ -286,8 +290,9 @@ Rectangle {
                     }
                     Item { Layout.fillWidth: root.compact; visible: root.compact }
                 }
-                Keys.onReturnPressed: act.activate()
-                Keys.onEnterPressed: act.activate()
+                Keys.onReturnPressed: (e) => { act.activate(); e.accepted = true }
+                Keys.onEnterPressed: (e) => { act.activate(); e.accepted = true }
+                Keys.onSpacePressed: (e) => { act.activate(); e.accepted = true }
                 Accessible.role: Accessible.Button
                 Accessible.name: act.modelData.label
                 Accessible.onPressAction: act.activate()
@@ -334,6 +339,7 @@ Rectangle {
 
         Rectangle {
             id: rescanItem
+            property bool acceptsSpaceKey: true
             visible: root.compact || root.actionsExpanded
             Layout.fillWidth: true
             Layout.preferredHeight: 34
@@ -358,8 +364,9 @@ Rectangle {
                 }
                 Item { Layout.fillWidth: root.compact; visible: root.compact }
             }
-            Keys.onReturnPressed: root.rescan()
-            Keys.onEnterPressed: root.rescan()
+            Keys.onReturnPressed: (e) => { root.rescan(); e.accepted = true }
+            Keys.onEnterPressed: (e) => { root.rescan(); e.accepted = true }
+            Keys.onSpacePressed: (e) => { root.rescan(); e.accepted = true }
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Bibliothek neu einlesen")
             Accessible.onPressAction: root.rescan()

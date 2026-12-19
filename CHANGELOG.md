@@ -21,11 +21,13 @@ Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuer
     damit der Schließen-Knopf sichtbar bleibt.
   - Einheitliche Leerzustände für Radio, Podcasts, Playlists und Warteschlange mit Icon, Titel,
     Text und Aktionen. Die Sammlungsaktionen der Seitenleiste lassen sich über „Sammlung“
-    ein- und ausklappen (standardmäßig eingeklappt).
+    per Klick oder Leertaste ein- und ausklappen (standardmäßig eingeklappt). Leere Listen
+    heißen „Keine Playlists“ bzw. „Keine Smart Playlists“ statt „0 …“.
   - Schriftgrößen um 1 px erhöht; die Seitenleiste ist auf 252 px verbreitert.
 - **Verbesserungen**:
-  - Tests: 160 Testfälle inklusive Restdauer der Warteschlange; der QML-Smoke-Test deckt weiter
-    alle acht Seiten ab. Die Screenshots zeigen 0.9.9.
+  - Tests: 161 Testfälle inklusive Restdauer der Warteschlange; der QML-Smoke-Test deckt alle
+    acht Seiten sowie Klicks auf Sammlungskopf und Leerzustand-Aktionen ab. Die Screenshots
+    zeigen 0.9.9.
 
 ## 0.9.8
 - **Fehlerbehebungen**:

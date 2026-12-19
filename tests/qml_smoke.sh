@@ -59,6 +59,53 @@ for page in 0 1 2 3 4 5 6 7; do
     echo "qml-smoke: page $page ok"
 done
 
+run_interaction() {
+    name="$1"
+    page="$2"
+    click="$3"
+    for variant in plain click; do
+        log="$tmp/interaction-$name-$variant.log"
+        shot="$tmp/interaction-$name-$variant.png"
+        extra=""
+        [ "$variant" = click ] && extra="$click"
+        XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" \
+            CADENCE_START_PAGE="$page" \
+            CADENCE_SCREENSHOT="$shot" \
+            CADENCE_SCREENSHOT_DELAY=1400 \
+            CADENCE_SMOKE_CLICK="$extra" \
+            CADENCE_NO_AUTO_SCAN=1 \
+            CADENCE_NO_QUEUE_RESTORE=1 \
+            QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-offscreen}" \
+            "$app" >"$log" 2>&1
+        code=$?
+        if [ "$code" -ne 0 ]; then
+            echo "qml-smoke: interaction $name ($variant) exited with code $code" >&2
+            sed -n '1,40p' "$log" >&2
+            failed=1
+            return
+        fi
+        if [ ! -s "$shot" ]; then
+            echo "qml-smoke: interaction $name ($variant) produced no screenshot" >&2
+            sed -n '1,40p' "$log" >&2
+            failed=1
+            return
+        fi
+        if grep -Eq "$pattern" "$log"; then
+            echo "qml-smoke: interaction $name ($variant) logged QML errors:" >&2
+            grep -E "$pattern" "$log" >&2
+            failed=1
+            return
+        fi
+    done
+    [ -n "$outdir" ] && cp "$tmp/interaction-$name-click.png" "$outdir/interaction-$name.png"
+    echo "qml-smoke: interaction $name ok"
+}
+
+# A click on the collection header must expand its actions; the empty-state buttons must react.
+run_interaction "collection" 2 "120,821"
+run_interaction "empty-playlist" 3 "426,554"
+run_interaction "empty-queue" 1 "828,529"
+
 if [ "$failed" -eq 0 ]; then
     # CI installs python3-pil for the system interpreter; another python3 earlier in PATH
     # (for example from a tool cache) may not have Pillow. Fall back to /usr/bin/python3.
@@ -94,6 +141,21 @@ for page in range(8):
     except Exception as exc:
         print(f"qml-smoke: page {page} screenshot invalid: {exc}", file=sys.stderr)
         sys.exit(1)
+
+for name in ("collection", "empty-playlist", "empty-queue"):
+    try:
+        with Image.open(tmp / f"interaction-{name}-plain.png") as img:
+            plain = img.convert("RGB")
+        with Image.open(tmp / f"interaction-{name}-click.png") as img:
+            clicked = img.convert("RGB")
+        if plain.size != clicked.size:
+            raise ValueError(f"size changed: {plain.size} -> {clicked.size}")
+        diff = sum(1 for a, b in zip(plain.getdata(), clicked.getdata()) if a != b)
+        if diff < 500:
+            raise ValueError(f"click did not change the screen ({diff} pixels)")
+    except Exception as exc:
+        print(f"qml-smoke: interaction {name} invalid: {exc}", file=sys.stderr)
+        sys.exit(1)
 PY
 fi
 
@@ -101,4 +163,4 @@ if [ "$failed" -ne 0 ]; then
     echo "qml-smoke: FAILED" >&2
     exit 1
 fi
-echo "qml-smoke: all 8 pages ok"
+echo "qml-smoke: all 8 pages and 3 interactions ok"

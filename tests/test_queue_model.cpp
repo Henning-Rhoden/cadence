@@ -58,6 +58,27 @@ TEST_CASE("QueueModel remaining duration counts from the current entry") {
     REQUIRE(q.remainingDurationMs(999999) == 3000);
 }
 
+TEST_CASE("QueueModel remaining duration without current entry and clamped positions") {
+    ensureApp();
+    QueueModel q;
+    REQUIRE(q.remainingDurationMs() == 0);
+    REQUIRE(q.remainingDurationMs(5000) == 0);
+    const auto a = q.append(rec("A", "/a.flac", 1000));
+    const auto b = q.append(rec("B", "/b.flac", 2000));
+    REQUIRE(q.remainingDurationMs() == 3000);
+    REQUIRE(q.remainingDurationMs(500) == 3000);
+    q.setCurrentUid(a);
+    REQUIRE(q.remainingDurationMs(-400) == 3000);
+    REQUIRE(q.remainingDurationMs(400) == 2600);
+    REQUIRE(q.remainingDurationMs(999999) == 2000);
+    q.setCurrentUid(b);
+    REQUIRE(q.remainingDurationMs(0) == 2000);
+    REQUIRE(q.remainingDurationMs(500) == 1500);
+    REQUIRE(q.remainingDurationMs(5000) == 0);
+    q.clear();
+    REQUIRE(q.remainingDurationMs() == 0);
+}
+
 TEST_CASE("QueueModel move and remove keep the current uid") {
     ensureApp();
     QueueModel q;

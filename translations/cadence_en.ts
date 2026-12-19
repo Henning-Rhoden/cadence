@@ -1316,7 +1316,7 @@
         <translation>1 playlist</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+1"/>
         <source>%1 Playlists</source>
         <translation>%1 playlists</translation>
     </message>
@@ -1377,13 +1377,18 @@
         <translation>Playlist to queue</translation>
     </message>
     <message>
-        <location line="-278"/>
-        <location line="+300"/>
+        <location line="-279"/>
+        <location line="+301"/>
         <source>Umbenennen</source>
         <translation>Rename</translation>
     </message>
     <message>
-        <location line="-106"/>
+        <location line="-254"/>
+        <source>Keine Playlists</source>
+        <translation>No playlists</translation>
+    </message>
+    <message>
+        <location line="+148"/>
         <source>Erstelle eine neue Playlist oder speichere die Warteschlange.</source>
         <translation>Create a new playlist or save the queue.</translation>
     </message>
@@ -1476,13 +1481,13 @@
         <translation>The files themselves stay untouched.</translation>
     </message>
     <message>
-        <location line="-531"/>
-        <location line="+541"/>
+        <location line="-532"/>
+        <location line="+542"/>
         <source>Löschen</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location line="-559"/>
+        <location line="-560"/>
         <source>Öffnen</source>
         <translation>Open</translation>
     </message>
@@ -1957,7 +1962,7 @@
     <message>
         <location line="+3"/>
         <location line="+22"/>
-        <location line="+115"/>
+        <location line="+121"/>
         <location line="+27"/>
         <location line="+10"/>
         <location line="+13"/>
@@ -1966,7 +1971,7 @@
         <translation>Off</translation>
     </message>
     <message>
-        <location line="-207"/>
+        <location line="-213"/>
         <source>Titel</source>
         <translation>Track</translation>
     </message>
@@ -1992,7 +1997,7 @@
     </message>
     <message>
         <location line="+2"/>
-        <location line="+115"/>
+        <location line="+121"/>
         <location line="+27"/>
         <location line="+10"/>
         <location line="+33"/>
@@ -2000,28 +2005,28 @@
         <translation>On</translation>
     </message>
     <message>
-        <location line="-174"/>
+        <location line="-180"/>
         <source>Crossfade-Dauer</source>
         <translation>Crossfade duration</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>%1 s</source>
         <translation>%1 s</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Equalizer</source>
         <translation>Equalizer</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+160"/>
+        <location line="+163"/>
         <source>Aktiv</source>
         <translation>Active</translation>
     </message>
     <message>
-        <location line="-160"/>
+        <location line="-163"/>
         <source>Öffnen</source>
         <translation>Open</translation>
     </message>
@@ -2031,8 +2036,8 @@
         <translation>10-band equalizer with presets; applies immediately.</translation>
     </message>
     <message>
-        <location line="-106"/>
-        <location line="+112"/>
+        <location line="-109"/>
+        <location line="+115"/>
         <source>Darstellung</source>
         <translation>Appearance</translation>
     </message>
@@ -2062,7 +2067,7 @@
         <translation>App icon</translation>
     </message>
     <message>
-        <location line="+144"/>
+        <location line="+147"/>
         <source>API-Token aus den ListenBrainz-Einstellungen eintragen. Der Token liegt im System-Schlüsselbund (QtKeychain); ohne Token bleibt alles offline.</source>
         <translation>Enter the API token from your ListenBrainz settings. The token is stored in the system keychain (QtKeychain); without a token everything stays offline.</translation>
     </message>
@@ -2072,7 +2077,7 @@
         <translation>No system keychain available: the token is stored in plain text in the settings file (readable by the owner only).</translation>
     </message>
     <message>
-        <location line="-417"/>
+        <location line="-423"/>
         <source>Klangwelle</source>
         <translation>Sound wave</translation>
     </message>
@@ -2097,7 +2102,7 @@
         <translation>Metronome</translation>
     </message>
     <message>
-        <location line="+266"/>
+        <location line="+269"/>
         <source>Ändert Fenster- und Tray-Icon sofort.</source>
         <translation>Changes the window and tray icon immediately.</translation>
     </message>
@@ -2108,8 +2113,8 @@
         <translation>Font size</translation>
     </message>
     <message>
-        <location line="-176"/>
-        <location line="+188"/>
+        <location line="-179"/>
+        <location line="+194"/>
         <source>Bibliothek</source>
         <translation>Library</translation>
     </message>
@@ -2139,8 +2144,8 @@
         <translation>Scan now</translation>
     </message>
     <message>
-        <location line="-204"/>
-        <location line="+214"/>
+        <location line="-210"/>
+        <location line="+220"/>
         <source>Desktop</source>
         <translation>Desktop</translation>
     </message>
@@ -2337,7 +2342,7 @@
         <translation>COLLECTION</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+17"/>
         <source>Sammlung</source>
         <translation>Collection</translation>
     </message>
@@ -2352,7 +2357,7 @@
         <translation>Show actions</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Ordner hinzufügen</source>
         <translation>Add folder</translation>
     </message>
@@ -2372,8 +2377,8 @@
         <translation>Export queue</translation>
     </message>
     <message>
-        <location line="+100"/>
-        <location line="+10"/>
+        <location line="+101"/>
+        <location line="+11"/>
         <location line="+18"/>
         <source>Bibliothek neu einlesen</source>
         <translation>Rescan the library</translation>
@@ -2661,6 +2666,11 @@
     </message>
     <message>
         <location line="+9"/>
+        <source>Keine Smart Playlists</source>
+        <translation>No smart playlists</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>1 Smart Playlist</source>
         <translation>1 smart playlist</translation>
     </message>

@@ -4,6 +4,22 @@
 
 All released versions of Cadence and their changes, newest first.
 
+## 0.9.11
+- **Interaction**:
+  - Duplicates dialog: the entries are reachable with Tab; Up/Down moves to the next row,
+    Space/Enter toggles the selection, Escape closes.
+  - Device popup and playlist picker: the keyboard cursor starts on the first entry after
+    opening, even while the opening animation is still running.
+- **Tests**: the QML smoke test is reliable under xcb: clicks and keys arrive late in the time
+  window, mouse move, press and release are separate steps, and keys follow after the click.
+  Two new interaction pairs cover the duplicates dialog (Tab+Space opens, Escape closes) and the
+  device popup (click, then Down three times and Space change ReplayGain/Crossfade); the test
+  reports “all 8 pages and 7 interactions ok”. `CADENCE_SMOKE_CLICK` accepts several clicks
+  (`x,y;x,y`) and right clicks (`x,y,right`); `CADENCE_SMOKE_SETTLE` extends the gap between the
+  last input and the screenshot.
+- **Docs**: all screenshots (German and English) and the 800-pixel thumbnails were recreated
+  with a demo library and cover art.
+
 ## 0.9.10
 - **Interaction**:
   - Keyboard: the new-rule button, the template tiles, the play pill, the AND/OR toggle and the

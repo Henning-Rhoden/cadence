@@ -330,7 +330,9 @@ zeigt Ordnerkarten mit Cover, Titelzahl und Abspielen-Knopf, `openFolderRow()` �
 Tastatur gewählte Karte. `allMatching()` nimmt in dieser Ansicht den ganzen Unterbaum, damit
 „Ordner abspielen“ und „Einreihen“ rekursiv wirken. Der Knopf „Dubletten“ öffnet `DuplicateDialog`:
 `Player.findDuplicates()` liefert Gruppen (Titel, Künstler, Album, Dauer, Format, Bitrate, Dateigröße),
-`Player.removeLibraryPaths()` löscht nur die markierten Datenbankzeilen. Die Mehrfachauswahl lebt in der View, nicht im Modell: Checkbox-Modus, „Alle“, Batch-
+`Player.removeLibraryPaths()` löscht nur die markierten Datenbankzeilen. Die Einträge sind per Tab
+erreichbar; Pfeil hoch/runter wechselt die Zeile, Space/Enter schaltet die Auswahl um, Escape schließt.
+Die Mehrfachauswahl lebt in der View, nicht im Modell: Checkbox-Modus, „Alle“, Batch-
 Tags über `TagEditDialog`, Batch-Rating über `Player.setPathsRating`, Queue/Playlist über
 `enqueuePaths` bzw. den Picker.
 
@@ -394,7 +396,9 @@ ist – Deutsch bleibt die Referenzsprache. Die Engine- und Tag-Fehlercodes werd
   sonst stiehlt die Flickable den Zug oder Qt warnt über den undeklarierten Parameter.
   `Theme.sidebarWidth` wächst mit `Theme.scale` (252 px bei 100 %), Sidebar-Texte eliden;
   die rechte PlayerBar-Gruppe hat 300 px (schmal 252 px), damit alle Regler sichtbar bleiben
-  und das Geräte-Popup innerhalb des Fensters öffnet.
+  und das Geräte-Popup innerhalb des Fensters öffnet. `DevicePopup` und `PlaylistPicker` setzen den
+  Tastaturzeiger in `onAboutToShow` auf den ersten Eintrag, damit er nach der Öffnungsanimation
+  nicht mehr zurückgesetzt wird.
 * Die acht Seiten (Wiedergabe, Queue, Bibliothek, Playlists, Smart Playlists, Radio, Podcasts,
   Einstellungen) teilen sich Seitenränder, Header-Hierarchie und Hover-/Fokus-Sprache.
   Bibliothek und Playlists nutzen Karten bzw. Listen mit echten Covern; Queue, Bibliothek und
@@ -540,19 +544,25 @@ Für die Oberfläche gibt es `tests/qml_smoke.sh`: Es startet die App achtmal (e
 offscreen, lässt sie über `CADENCE_SCREENSHOT` genau ein Bild rendern, prüft mit Pillow, dass
 es ein gültiges PNG mit sichtbarem Inhalt ist und die Seiten sich unterscheiden, und durchsucht
 das Log nach QML-Fehlern (`is not a type`, `ReferenceError`, `Binding loop`, …). Damit ist jede
-Seite und jede Karte mindestens einmal instanziiert. Dazu kommen drei Interaktionspaare mit
-`CADENCE_SMOKE_CLICK`: Je ein Lauf ohne und mit Klick auf den Sammlungskopf, die Aktion
-„Neue Playlist“ im Leerzustand und „Bibliothek öffnen“ in der leeren Warteschlange; zwei
-weitere Paare senden Tastendrücke über `CADENCE_SMOKE_KEYS` (zehnmal Tab bis zum Sortierknopf
-bzw. elfmal Tab bis „Neue Regel“, dann Space) und öffnen damit das Sortiermenü und den
-Smart-Playlist-Editor. Pillow prüft jeweils, dass sich das Bild sichtbar ändert. Die CI
+Seite und jede Karte mindestens einmal instanziiert. Dazu kommen sieben Interaktionspaare:
+Drei klicken mit `CADENCE_SMOKE_CLICK` auf den Sammlungskopf (ohne/mit Klick), auf „Neue Playlist“
+im Leerzustand und auf „Bibliothek öffnen“ in der leeren Warteschlange; zwei Paare senden
+Tastendrücke über `CADENCE_SMOKE_KEYS` (zehnmal Tab bis zum Sortierknopf bzw. elfmal Tab bis
+„Neue Regel“, dann Space) und öffnen damit Sortiermenü und Smart-Playlist-Editor; ein Paar prüft
+den Duplikate-Dialog (Tab+Leertaste öffnet, Escape schließt), ein weiteres das Geräte-Popup
+(Klick, dreimal Pfeil runter, Leertaste ändert ReplayGain/Crossfade). Klicks und Tasten landen
+spät im Zeitfenster, Mausbewegung, Druck und Loslassen sind getrennte Schritte, und Tasten
+folgen nach dem Klick, damit die Eingaben unter xcb zuverlässig ankommen. Pillow prüft jeweils,
+dass sich das Bild sichtbar ändert. Die CI
 nutzt dasselbe Skript, die Screenshots für die Doku entstehen weiterhin über
 `CADENCE_START_PAGE`, `CADENCE_LIBRARY_VIEW` und `CADENCE_SCREENSHOT`.
 `docs/screenshots` (deutsch) und `docs/screenshots/en` (englisch, `LANG=en_US.UTF-8`) entstehen
 über den Screenshot-Hook unter Xvfb; eine Demo-Bibliothek mit selbst erzeugten Covern und die
 Hooks `CADENCE_START_PAGE`, `CADENCE_LIBRARY_VIEW`, `CADENCE_OPEN_PLAYLIST` und
 `CADENCE_SHOW_ABOUT` liefern reproduzierbare Bilder; das geöffnete Album (Screenshot
-`album-detail`) entsteht durch einen Klick auf die erste Albumkarte, während der Hook wartet.
+`album-detail`) entsteht über zwei Hook-Klicks (`CADENCE_SMOKE_CLICK`: Albumkarte, dann
+Abspielen), `CADENCE_SMOKE_SETTLE` verlängert dort den Vorlauf für die geladenen Cover.
+`CADENCE_SMOKE_CLICK` erlaubt mehrere Klicks (`x,y;x,y`) und Rechtsklicks (`x,y,right`).
 Die Smoke-/Doku-Hooks werden nur mit `-DCADENCE_ENABLE_TEST_HOOKS=ON` einkompiliert (die CI
 setzt das); `CADENCE_OPEN_PLAYLIST`, `CADENCE_SCAN_ROOT`, `CADENCE_THEME` und
 `CADENCE_UI_SCALE` sind immer verfügbar.
@@ -606,7 +616,7 @@ gemessen, zeigt also das tatsächlich hörbare Signal. Wird das aktive eigene Pr
 leert `deleteEqPreset()` `eqPreset_` und plant sofort den Settings-Save, damit
 `audio/eqPreset` nicht veraltet in `QSettings` stehen bleibt.
 
-## Bekannte Grenzen (Stand 0.9.10)
+## Bekannte Grenzen (Stand 0.9.11)
 
 - `PlayerController` bleibt eine breite QML-Fassade (nach Themen in `player_*.cpp` geteilt); die
   vielen `Q_INVOKABLE`-Methoden sind Teil der QML-API.

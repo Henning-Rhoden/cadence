@@ -33,8 +33,10 @@ Popup {
             Player.crossfadeEnabled = !Player.crossfadeEnabled
         }
     }
-    onOpened: currentIndex = (Player.deviceIndex >= 0 && Player.deviceIndex < deviceCount)
-                             ? Player.deviceIndex : 0
+    // Set the cursor before the popup shows: onOpened fires only after the entry animation,
+    // which would reset a cursor that moved during the animation.
+    onAboutToShow: currentIndex = (Player.deviceIndex >= 0 && Player.deviceIndex < deviceCount)
+                                    ? Player.deviceIndex : 0
 
     enter: Transition {
         NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.durBase }

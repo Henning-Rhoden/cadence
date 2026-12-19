@@ -241,65 +241,114 @@ int main(int argc, char* argv[]) {
         int delay = qEnvironmentVariableIntValue("CADENCE_SCREENSHOT_DELAY");
         if (delay <= 0)
             delay = 1600;
-        const QStringList clickParts = qEnvironmentVariable("CADENCE_SMOKE_CLICK").split(',');
-        bool okX = false;
-        bool okY = false;
-        const qreal clickX = clickParts.value(0).trimmed().toDouble(&okX);
-        const qreal clickY = clickParts.value(1).trimmed().toDouble(&okY);
-        if (clickParts.size() == 2 && okX && okY) {
-            QTimer::singleShot(std::max(100, delay / 2), &app, [&engine, clickX, clickY] {
+        // Some window managers (xcb under Xvfb) only deliver the release of a synthetic click
+        // to the active window. Activate our window first so clicks and keys always arrive.
+        QTimer::singleShot(std::max(50, delay / 8), &app, [&engine] {
+            if (engine.rootObjects().isEmpty())
+                return;
+            if (auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst())) {
+                window->raise();
+                window->requestActivate();
+            }
+        });
+        // Deterministic keyboard input for the QML smoke test: a comma-separated list of key
+        // names (Tab, Space, Return, Enter, Up, Down, Escape), sent one step after the other.
+        // Keys come after a click when both are set, so "open popup, then choose" works.
+        const QStringList keyTokens =
+            qEnvironmentVariable("CADENCE_SMOKE_KEYS").split(',', Qt::SkipEmptyParts);
+        QList<int> keys;
+        for (const QString& rawToken : keyTokens) {
+            const QString token = rawToken.trimmed();
+            int key = 0;
+            if (token.compare(QLatin1String("Tab"), Qt::CaseInsensitive) == 0)
+                key = Qt::Key_Tab;
+            else if (token.compare(QLatin1String("Space"), Qt::CaseInsensitive) == 0)
+                key = Qt::Key_Space;
+            else if (token.compare(QLatin1String("Return"), Qt::CaseInsensitive) == 0)
+                key = Qt::Key_Return;
+            else if (token.compare(QLatin1String("Enter"), Qt::CaseInsensitive) == 0)
+                key = Qt::Key_Enter;
+            else if (token.compare(QLatin1String("Up"), Qt::CaseInsensitive) == 0)
+                key = Qt::Key_Up;
+            else if (token.compare(QLatin1String("Down"), Qt::CaseInsensitive) == 0)
+                key = Qt::Key_Down;
+            else if (token.compare(QLatin1String("Escape"), Qt::CaseInsensitive) == 0)
+                key = Qt::Key_Escape;
+            if (key != 0)
+                keys << key;
+        }
+        const int keyStep = 80;
+        // One or more clicks, separated by ';': "x,y", "x,y;x,y" or "x,y,right" for a right click.
+        struct Click {
+            QPointF pos;
+            Qt::MouseButton button = Qt::LeftButton;
+        };
+        QList<Click> clicks;
+        for (const QString& chunk :
+             qEnvironmentVariable("CADENCE_SMOKE_CLICK").split(';', Qt::SkipEmptyParts)) {
+            const QStringList parts = chunk.split(',');
+            bool okX = false;
+            bool okY = false;
+            const qreal x = parts.value(0).trimmed().toDouble(&okX);
+            const qreal y = parts.value(1).trimmed().toDouble(&okY);
+            const bool right = parts.size() == 3 && parts.at(2).trimmed().compare(QLatin1String("right"),
+                                                                                  Qt::CaseInsensitive) == 0;
+            if ((parts.size() == 2 || right) && okX && okY)
+                clicks << Click{QPointF(x, y), right ? Qt::RightButton : Qt::LeftButton};
+        }
+        // Everything lands late in the delay: early input can hit a window that is still
+        // settling (xcb under Xvfb). By default the screenshot keeps a 300 ms tail after the
+        // last event; screenshots that need loaded covers can raise it with CADENCE_SMOKE_SETTLE.
+        int settle = qEnvironmentVariableIntValue("CADENCE_SMOKE_SETTLE");
+        if (settle <= 0)
+            settle = 300;
+        const int clickSpan = 150 * std::max(0, static_cast<int>(clicks.size()) - 1);
+        const int eventStart =
+            std::max(100, delay - settle - keyStep * static_cast<int>(keys.size()) - clickSpan);
+        const auto sendMouse = [&engine](QEvent::Type type, const QPointF& pos, Qt::MouseButton button,
+                                         Qt::MouseButtons buttons) {
+            if (engine.rootObjects().isEmpty())
+                return;
+            auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
+            if (!window)
+                return;
+            QMouseEvent event(type, pos, window->mapToGlobal(pos), button, buttons, Qt::NoModifier);
+            QCoreApplication::sendEvent(window, &event);
+        };
+        for (int i = 0; i < static_cast<int>(clicks.size()); ++i) {
+            // Move, press and release are separate timer steps with a short gap: a synthetic
+            // press+release in one callback gets lost on xcb under some window managers.
+            const QPointF clickPos = clicks.at(i).pos;
+            const Qt::MouseButton button = clicks.at(i).button;
+            const int at = eventStart + i * 150;
+            QTimer::singleShot(at, &app, [sendMouse, clickPos] {
+                sendMouse(QEvent::MouseMove, clickPos, Qt::NoButton, Qt::NoButton);
+            });
+            QTimer::singleShot(at + 40, &app, [sendMouse, clickPos, button] {
+                sendMouse(QEvent::MouseButtonPress, clickPos, button, button);
+            });
+            QTimer::singleShot(at + 80, &app, [sendMouse, clickPos, button] {
+                sendMouse(QEvent::MouseButtonRelease, clickPos, button, Qt::NoButton);
+            });
+        }
+        if (!keys.isEmpty()) {
+            const int keyStart = clicks.isEmpty() ? eventStart : eventStart + clickSpan + 150;
+            const auto sendKey = [&engine](QEvent::Type type, int key) {
                 if (engine.rootObjects().isEmpty())
                     return;
                 auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
                 if (!window)
                     return;
-                const QPointF local(clickX, clickY);
-                const QPointF global = window->mapToGlobal(local);
-                QMouseEvent press(QEvent::MouseButtonPress, local, global, Qt::LeftButton, Qt::LeftButton,
-                                  Qt::NoModifier);
-                QCoreApplication::sendEvent(window, &press);
-                QMouseEvent release(QEvent::MouseButtonRelease, local, global, Qt::LeftButton, Qt::NoButton,
-                                    Qt::NoModifier);
-                QCoreApplication::sendEvent(window, &release);
-            });
-        }
-        // Deterministic keyboard input for the QML smoke test: a comma-separated list of key
-        // names (Tab, Space, Return, Enter, Up, Down, Escape), sent one step after the other.
-        const QStringList keyTokens =
-            qEnvironmentVariable("CADENCE_SMOKE_KEYS").split(',', Qt::SkipEmptyParts);
-        if (!keyTokens.isEmpty()) {
-            int at = std::max(100, delay / 4);
-            for (const QString& rawToken : keyTokens) {
-                const QString token = rawToken.trimmed();
-                int key = 0;
-                if (token.compare(QLatin1String("Tab"), Qt::CaseInsensitive) == 0)
-                    key = Qt::Key_Tab;
-                else if (token.compare(QLatin1String("Space"), Qt::CaseInsensitive) == 0)
-                    key = Qt::Key_Space;
-                else if (token.compare(QLatin1String("Return"), Qt::CaseInsensitive) == 0)
-                    key = Qt::Key_Return;
-                else if (token.compare(QLatin1String("Enter"), Qt::CaseInsensitive) == 0)
-                    key = Qt::Key_Enter;
-                else if (token.compare(QLatin1String("Up"), Qt::CaseInsensitive) == 0)
-                    key = Qt::Key_Up;
-                else if (token.compare(QLatin1String("Down"), Qt::CaseInsensitive) == 0)
-                    key = Qt::Key_Down;
-                else if (token.compare(QLatin1String("Escape"), Qt::CaseInsensitive) == 0)
-                    key = Qt::Key_Escape;
-                if (key == 0)
-                    continue;
-                QTimer::singleShot(at, &app, [&engine, key] {
-                    if (engine.rootObjects().isEmpty())
-                        return;
-                    auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
-                    if (!window)
-                        return;
-                    QKeyEvent press(QEvent::KeyPress, key, Qt::NoModifier);
-                    QCoreApplication::sendEvent(window, &press);
-                    QKeyEvent release(QEvent::KeyRelease, key, Qt::NoModifier);
-                    QCoreApplication::sendEvent(window, &release);
-                });
-                at += 60;
+                QKeyEvent event(type, key, Qt::NoModifier);
+                QCoreApplication::sendEvent(window, &event);
+            };
+            int at = keyStart;
+            for (const int key : keys) {
+                // Press and release are separate steps: key events sent back-to-back in one
+                // callback can get lost while a popup takes focus.
+                QTimer::singleShot(at, &app, [sendKey, key] { sendKey(QEvent::KeyPress, key); });
+                QTimer::singleShot(at + 30, &app, [sendKey, key] { sendKey(QEvent::KeyRelease, key); });
+                at += keyStep;
             }
         }
         QTimer::singleShot(delay, &app, [&app, &engine, shotPath] {

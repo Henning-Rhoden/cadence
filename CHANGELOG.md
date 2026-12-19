@@ -4,6 +4,22 @@
 
 Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuerst.
 
+## 0.9.11
+- **Bedienung**:
+  - Duplikate-Dialog: Die Einträge sind per Tab erreichbar; Pfeil hoch/runter wechselt die Zeile,
+    Leertaste/Enter schaltet die Auswahl um, Escape schließt.
+  - Geräte-Popup und Playlist-Auswahl: Der Tastaturzeiger steht nach dem Öffnen auf dem ersten
+    Eintrag, auch wenn die Öffnungsanimation noch läuft.
+- **Tests**: Der QML-Smoke-Test ist unter xcb zuverlässig: Klicks und Tasten kommen spät im
+  Zeitfenster, Mausbewegung, Druck und Loslassen sind getrennt, Tasten folgen nach dem Klick.
+  Neu sind zwei Interaktionspaare für den Duplikate-Dialog (Tab+Leertaste öffnet, Escape schließt)
+  und das Geräte-Popup (Klick, dann dreimal Pfeil runter und Leertaste ändern ReplayGain/Crossfade);
+  der Test meldet „all 8 pages and 7 interactions ok“. `CADENCE_SMOKE_CLICK` erlaubt mehrere
+  Klicks (`x,y;x,y`) und Rechtsklicks (`x,y,right`), `CADENCE_SMOKE_SETTLE` verlängert den
+  Abstand zwischen letzter Eingabe und Screenshot.
+- **Doku**: Alle Screenshots (deutsch und englisch) und die 800-Pixel-Vorschaubilder wurden mit
+  Demobibliothek und Coverbildern neu erstellt.
+
 ## 0.9.10
 - **Bedienung**:
   - Tastatur: „Neue Regel“, die Vorlagen-Kacheln, „Abspielen“, der UND/ODER-Schalter und der

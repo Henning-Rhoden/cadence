@@ -23,7 +23,9 @@ Popup {
         if (id > 0)
             root.choose(id)
     }
-    onOpened: currentIndex = Player.playlists.count > 0 ? 0 : -1
+    // Set the cursor before the popup shows: onOpened fires only after the entry animation,
+    // which would reset a cursor that moved during the animation.
+    onAboutToShow: currentIndex = Player.playlists.count > 0 ? 0 : -1
 
     width: 320
     padding: 6

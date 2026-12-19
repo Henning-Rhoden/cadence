@@ -19,6 +19,25 @@ Popup {
     property var groups: []
     property var selected: []
     property int groupCount: 0
+    // Focusable track rows in visual order, for Up/Down navigation across groups.
+    property var rowItems: []
+
+    function registerRow(row) {
+        const next = rowItems.slice()
+        next.push(row)
+        rowItems = next
+    }
+    function unregisterRow(row) {
+        rowItems = rowItems.filter(function(r) { return r !== row })
+    }
+    function focusRow(row, delta) {
+        const at = rowItems.indexOf(row)
+        if (at < 0)
+            return
+        const target = rowItems[Math.max(0, Math.min(rowItems.length - 1, at + delta))]
+        if (target)
+            target.forceActiveFocus()
+    }
 
     function openDialog() {
         selected = []
@@ -160,7 +179,17 @@ Popup {
                             Layout.fillWidth: true
                             height: 46
                             radius: Theme.radiusS
-                            color: rowHover.hovered ? Theme.bg3 : "transparent"
+                            activeFocusOnTab: true
+                            color: (trackRow.activeFocus || rowHover.hovered) ? Theme.bg3 : "transparent"
+                            border.width: trackRow.activeFocus ? 1 : 0
+                            border.color: Theme.accent
+                            Keys.onUpPressed: (e) => { root.focusRow(trackRow, -1); e.accepted = true }
+                            Keys.onDownPressed: (e) => { root.focusRow(trackRow, 1); e.accepted = true }
+                            Keys.onSpacePressed: (e) => { root.toggle(trackRow.modelData.path); e.accepted = true }
+                            Keys.onReturnPressed: (e) => { root.toggle(trackRow.modelData.path); e.accepted = true }
+                            Keys.onEnterPressed: (e) => { root.toggle(trackRow.modelData.path); e.accepted = true }
+                            Component.onCompleted: root.registerRow(trackRow)
+                            Component.onDestruction: root.unregisterRow(trackRow)
 
                             RowLayout {
                                 anchors.fill: parent

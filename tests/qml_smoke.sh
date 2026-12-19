@@ -288,16 +288,18 @@ for page in range(8):
         print(f"qml-smoke: page {page} screenshot invalid: {exc}", file=sys.stderr)
         sys.exit(1)
 
+# Minimum changed pixels per pair. The device popup can legitimately change just one small
+# toggle or ReplayGain label (few hundred pixels), so it uses a lower threshold than the rest.
 pairs = (
-    ("collection", "plain", "click"),
-    ("empty-playlist", "plain", "click"),
-    ("empty-queue", "plain", "click"),
-    ("sort-menu", "plain", "keys"),
-    ("smart-new-rule", "plain", "keys"),
-    ("duplicate-dialog", "open", "act"),
-    ("device-popup", "open", "keys"),
+    ("collection", "plain", "click", 500),
+    ("empty-playlist", "plain", "click", 500),
+    ("empty-queue", "plain", "click", 500),
+    ("sort-menu", "plain", "keys", 500),
+    ("smart-new-rule", "plain", "keys", 500),
+    ("duplicate-dialog", "open", "act", 500),
+    ("device-popup", "open", "keys", 100),
 )
-for name, before, after in pairs:
+for name, before, after, min_diff in pairs:
     try:
         with Image.open(tmp / f"interaction-{name}-{before}.png") as img:
             plain = img.convert("RGB")
@@ -306,7 +308,7 @@ for name, before, after in pairs:
         if plain.size != clicked.size:
             raise ValueError(f"size changed: {plain.size} -> {clicked.size}")
         diff = sum(1 for a, b in zip(plain.getdata(), clicked.getdata()) if a != b)
-        if diff < 500:
+        if diff < min_diff:
             raise ValueError(f"interaction did not change the screen ({diff} pixels)")
     except Exception as exc:
         print(f"qml-smoke: interaction {name} invalid: {exc}", file=sys.stderr)

@@ -108,7 +108,8 @@ fi
 if [[ -z "$qt_qmake" ]] || [[ "$("$qt_qmake" -query QT_VERSION 2>/dev/null || true)" != 6.* ]]; then
     die "Qt 6 qmake not found. Install Qt 6.8+ or set QMAKE=/path/to/qmake6."
 fi
-export PATH="$(dirname "$qt_qmake"):$PATH"
+qt_bin_dir="$(dirname "$qt_qmake")"
+export PATH="$qt_bin_dir:$PATH"
 export QMAKE="$qt_qmake"
 export QML_SOURCES_PATHS="$root/qml"
 export EXTRA_QT_MODULES="quick;qml;dbus"

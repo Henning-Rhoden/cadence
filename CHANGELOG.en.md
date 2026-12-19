@@ -30,6 +30,10 @@ All released versions of Cadence and their changes, newest first.
   - Smart playlists: JSON import and export (single playlist from the context menu or all via
     “Export”), with validation and a 1 MiB limit. Name, rules, limit and sorting are kept;
     invalid entries are skipped.
+  - Packaging: the AppImage script explicitly selects Qt 6 (`qmake6`, or `QMAKE=/path`) and
+    runs the Qt plugin through `linuxdeploy --plugin qt`. A parallel Qt 5 installation can no
+    longer pull Qt 5 libraries into the bundle, and the platform plugin (`libqxcb.so`) is
+    included in the AppImage.
   - Tests: 162 cases including the queue's remaining duration and the smart-playlist JSON
     round trip; the QML smoke test covers all eight pages plus clicks on the collection header
     and empty-state actions. Screenshots show 0.9.9.

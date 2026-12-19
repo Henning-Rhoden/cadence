@@ -89,13 +89,36 @@ else
         "$plugin_sum"
 fi
 
+# The Qt plugin deploys whichever qmake it finds first. Prefer Qt 6 explicitly so a Qt 5 qmake
+# installed alongside Qt 6 (for example /usr/bin/qmake) cannot leak Qt 5 libraries into the bundle.
+qt_qmake="${QMAKE:-}"
+if [[ -n "$qt_qmake" ]]; then
+    qt_qmake="$(readlink -f "$qt_qmake" 2>/dev/null || printf '%s' "$qt_qmake")"
+else
+    for candidate in qmake6 qmake /usr/lib/qt6/bin/qmake; do
+        resolved="$(command -v "$candidate" 2>/dev/null || true)"
+        [[ -n "$resolved" ]] && resolved="$(readlink -f "$resolved" 2>/dev/null || printf '%s' "$resolved")"
+        if [[ -n "$resolved" ]] &&
+            [[ "$("$resolved" -query QT_VERSION 2>/dev/null || true)" == 6.* ]]; then
+            qt_qmake="$resolved"
+            break
+        fi
+    done
+fi
+if [[ -z "$qt_qmake" ]] || [[ "$("$qt_qmake" -query QT_VERSION 2>/dev/null || true)" != 6.* ]]; then
+    die "Qt 6 qmake not found. Install Qt 6.8+ or set QMAKE=/path/to/qmake6."
+fi
+export PATH="$(dirname "$qt_qmake"):$PATH"
+export QMAKE="$qt_qmake"
 export QML_SOURCES_PATHS="$root/qml"
 export EXTRA_QT_MODULES="quick;qml;dbus"
 cd "$tools"
-./linuxdeploy-plugin-qt-$arch.AppImage --appdir "$appdir"
+# Run the Qt plugin as a linuxdeploy plugin (not standalone before linuxdeploy): it needs the
+# deployed Qt libraries to select platform plugins and Qt resources.
 ./linuxdeploy-$arch.AppImage --appdir "$appdir" \
     --desktop-file "$appdir/usr/share/applications/cadence.desktop" \
     --icon-file "$appdir/usr/share/icons/hicolor/scalable/apps/cadence.svg" \
+    --plugin qt \
     --output appimage
 
 echo "AppImage written to $tools"

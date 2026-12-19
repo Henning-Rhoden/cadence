@@ -302,7 +302,8 @@ packaging/build-appimage.sh
 
 Für ein vollständig gebündeltes Verzeichnis (offizielles Qt statt Distro-Qt)
 `-DCADENCE_BUNDLE_QT=ON` setzen. Distro-Pakete lassen die Option aus und hängen an System-Qt.
-Das AppImage-Skript nutzt `linuxdeploy` und das Qt-Plugin.
+Das AppImage-Skript nutzt `linuxdeploy --plugin qt` und wählt ausdrücklich Qt 6 (`qmake6` bzw.
+`QMAKE=/pfad/zum/qmake`), damit eine parallele Qt-5-Installation nicht dazwischenfunkt.
 
 Die beiden `linuxdeploy`-Werkzeuge landen im fertigen AppImage, deshalb prüft das Skript ihren
 SHA-256 und bricht bei Abweichung ab. Die Summen kommen aus der Umgebung oder aus

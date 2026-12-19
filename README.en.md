@@ -294,7 +294,8 @@ packaging/build-appimage.sh
 
 For a fully bundled tree (official Qt instead of distro Qt), pass
 `-DCADENCE_BUNDLE_QT=ON`. Distribution packages leave it off and link against system Qt.
-The AppImage script uses `linuxdeploy` and the Qt plugin.
+The AppImage script uses `linuxdeploy --plugin qt` and explicitly selects Qt 6 (`qmake6` or
+`QMAKE=/path/to/qmake`) so a parallel Qt 5 installation cannot interfere.
 
 Both `linuxdeploy` tools end up inside the shipped AppImage, so the script verifies their
 SHA-256 and aborts on a mismatch. The sums come from the environment or from

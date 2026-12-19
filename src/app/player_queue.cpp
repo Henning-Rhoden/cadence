@@ -80,14 +80,7 @@ void PlayerController::enqueueLibraryRow(int row) {
 }
 
 void PlayerController::enqueueAllLibrary() {
-    auto rows = library_.allMatching();
-    if (rows.empty())
-        return;
-    bulkLoading_ = true;
-    queue_.appendBatch(rows);
-    bulkLoading_ = false;
-    preloadNext();
-    emit notify(tr("%1 Titel zur Warteschlange hinzugefügt").arg(static_cast<int>(rows.size())));
+    requestLibraryPlay(LibraryPlayAction::Enqueue, {});
 }
 
 std::vector<TrackRecord> PlayerController::recordsForPaths(const QStringList& paths) const {

@@ -344,6 +344,16 @@ class PlayerController : public QObject {
     void processNextPathRequest();
     /// Slot for the finished tag read started by processNextPathRequest().
     void onPathRecordsReady();
+    /// A pending library playback request (row / folder / enqueue all).
+    enum class LibraryPlayAction : std::uint8_t { PlayRow, PlayFolder, Enqueue };
+    struct LibraryPlayRequest {
+        LibraryPlayAction action = LibraryPlayAction::PlayRow;
+        std::string startPath;
+    };
+    /// Runs the current library query off the UI thread, then plays or enqueues the result.
+    void requestLibraryPlay(LibraryPlayAction action, std::string startPath);
+    void launchLibraryPlay();
+    void applyLibraryPlay(const std::vector<TrackRecord>& rows, const LibraryPlayRequest& request);
     void addPaths(const std::vector<std::filesystem::path>& paths, bool playFirst);
     void startImport(std::vector<std::string> paths, bool playFirst);
     void refreshPlaylists();
@@ -384,6 +394,11 @@ class PlayerController : public QObject {
     SleepTimer sleepTimer_;
     QFutureWatcher<std::vector<TrackRecord>> importWatcher_;
     QFutureWatcher<std::vector<std::optional<TrackRecord>>> pathWatcher_;
+    QFutureWatcher<std::vector<TrackRecord>> libraryPlayWatcher_;
+    /// The request whose query is running, and the newest request that arrived meanwhile.
+    LibraryPlayRequest libraryPlayRequest_;
+    std::optional<LibraryPlayRequest> pendingLibraryPlay_;
+    bool libraryPlayActive_ = false;
     /// Requests that arrived while a tag read was running, in order.
     std::vector<std::pair<QStringList, bool>> pendingPathRequests_;
     bool pathRequestPlayNext_ = false;

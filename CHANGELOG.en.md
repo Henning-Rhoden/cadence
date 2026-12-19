@@ -4,6 +4,31 @@
 
 All released versions of Cadence and their changes, newest first.
 
+## 0.9.6
+- **Bug fixes**:
+  - Engine: events (errors, "queue ended") go through a short mutex-guarded deque instead of a
+    fixed `ReaderWriterQueue`. The decode thread never waits on a full buffer and no event is
+    lost. The `readerwriterqueue` dependency is removed.
+  - Library: starting with `CADENCE_SCAN_ROOT` scans the folder only once. Previously the
+    automatic rescan right after adding the root aborted the first scan.
+  - MPRIS: cover cache and art files are bounded (128 entries, LRU); older files under `mpris/`
+    are removed on startup.
+  - Cover palette: errors in the background computation are logged instead of being swallowed
+    silently.
+  - UI: keyboard detection for text fields uses only `TextInput` and `TextEdit` instead of a
+    `hasOwnProperty` hack on Qt internals.
+- **Improvements**:
+  - Library: `playLibraryRow`, `playLibraryFolder` and `enqueueAllLibrary` fetch the result on
+    a dedicated database connection in the background; the UI no longer blocks. A new click
+    while a query runs replaces the old request.
+  - Tests: new cases for `PlaybackSettings` (round trip, clamping), `describeEngineError`,
+    radio favourites (save/load), `LibraryModel::runQuery` against `allMatching`, and playing
+    a library track after the background query.
+  - Packaging: template `packaging/tool-sums.env.example`; `packaging/tool-sums.env` is in
+    `.gitignore`.
+  - Docs: removed `readerwriterqueue` from README, architecture and NOTICE; updated architecture,
+    known limits, test count and the About feature list.
+
 ## 0.9.5
 - **Bug fixes**:
   - Playlist: the search filter survives moving or removing tracks in the same playlist. It is

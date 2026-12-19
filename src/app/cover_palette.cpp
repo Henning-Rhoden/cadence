@@ -1,5 +1,6 @@
 #include "cover_palette.hpp"
 
+#include "logging.hpp"
 #include "metadata.hpp"
 
 #include <QBuffer>
@@ -14,6 +15,7 @@
 #include <array>
 #include <cmath>
 #include <cstdlib>
+#include <exception>
 #include <filesystem>
 #include <vector>
 
@@ -173,7 +175,11 @@ QVariantList CoverPalette::forPath(const QString& path) {
     auto future = QtConcurrent::run([path] {
         try {
             return compute(path);
+        } catch (const std::exception& e) {
+            logf(LogLevel::Warning, "cover palette failed: {}", e.what());
+            return QVariantList{};
         } catch (...) {
+            log(LogLevel::Warning, "cover palette failed: unknown error");
             return QVariantList{};
         }
     });

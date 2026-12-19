@@ -21,8 +21,7 @@ ApplicationWindow {
     // A text input owns the keyboard: global single-letter shortcuts would steal the keystrokes.
     readonly property bool typing: activeFocusItem !== null
                                   && (activeFocusItem instanceof TextInput
-                                      || activeFocusItem instanceof TextEdit
-                                      || activeFocusItem.hasOwnProperty("cursorPosition"))
+                                      || activeFocusItem instanceof TextEdit)
     readonly property bool shortcutsEnabled: !typing && !UiState.capturingKeys && UiState.modalCount === 0
 
     Settings {

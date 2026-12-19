@@ -9,8 +9,6 @@
 #include "segment_table.hpp"
 #include "spectrum.hpp"
 
-#include <readerwriterqueue.h>
-
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -70,7 +68,11 @@ struct AudioEngine::Impl {
     // a command, even if the decode thread is blocked in a slow open (network mount).
     std::mutex commandMutex;
     std::deque<Command> commands;
-    moodycamel::ReaderWriterQueue<EngineEvent> events{64};
+    // Events are rare (errors, queue end) and posted from the decode thread (or during
+    // construction). A short mutex-guarded deque never blocks the decode thread on a full queue
+    // and never drops an event; the audio callback never touches it.
+    std::mutex eventMutex;
+    std::deque<EngineEvent> events;
 
     // --- atomics shared with the audio callback ---
     std::atomic<PlayState> state{PlayState::Stopped};
@@ -254,7 +256,10 @@ struct AudioEngine::Impl {
         spectrum.stop();
     }
 
-    void post(EngineEvent e) { events.enqueue(std::move(e)); }
+    void post(EngineEvent e) {
+        const std::lock_guard lk(eventMutex);
+        events.push_back(std::move(e));
+    }
     void postError(EngineError code, TrackUid uid = 0, std::string detail = {}) {
         post({EngineEvent::Kind::Error, uid, code, std::move(detail)});
     }
@@ -894,10 +899,12 @@ Snapshot AudioEngine::snapshot() const {
 }
 
 std::optional<EngineEvent> AudioEngine::pollEvent() {
-    EngineEvent e;
-    if (d_->events.try_dequeue(e))
-        return e;
-    return std::nullopt;
+    const std::lock_guard lk(d_->eventMutex);
+    if (d_->events.empty())
+        return std::nullopt;
+    EngineEvent e = std::move(d_->events.front());
+    d_->events.pop_front();
+    return e;
 }
 
 } // namespace cadence

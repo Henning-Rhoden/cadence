@@ -219,6 +219,74 @@ TEST_CASE("LibraryModel folder view browses folders and plays the subtree") {
     fs::remove_all(root, ec);
 }
 
+TEST_CASE("LibraryModel runQuery on a fresh connection matches allMatching") {
+    ensureApp();
+    const auto root = tempRoot("asyncquery");
+    fs::create_directories(root / "sub");
+    const auto dbFile = root / "lib.db";
+    const std::string base = root.string();
+    {
+        auto db = LibraryDb::open(dbFile);
+        REQUIRE(db.has_value());
+        REQUIRE(db->addRoot(base));
+        auto add = [&](const std::string& path, const char* title, const char* artist, const char* album,
+                       const char* albumArtist) {
+            TrackRecord t;
+            t.path = path;
+            t.title = title;
+            t.artist = artist;
+            t.album = album;
+            t.albumArtist = albumArtist;
+            t.durationMs = 1000;
+            REQUIRE(db->upsert(t, 1, base) > 0);
+        };
+        add(base + "/a.flac", "Alpha", "One", "First", "Solo");
+        add(base + "/sub/b.flac", "Beta", "Two", "Second", "Solo");
+        add(base + "/sub/c.flac", "Gamma", "One", "Second", "Solo");
+    }
+    LibraryModel lib(dbFile);
+    auto matchesAll = [&] {
+        const auto direct = lib.allMatching();
+        const auto worker = LibraryModel::runQuery(dbFile, lib.querySnapshot());
+        REQUIRE(direct.size() == worker.size());
+        for (std::size_t i = 0; i < direct.size(); ++i)
+            REQUIRE(direct[i].path == worker[i].path);
+        return direct.size();
+    };
+
+    // Song view without and with a search query.
+    REQUIRE(matchesAll() == 3);
+    lib.setQuery(QStringLiteral("beta"));
+    REQUIRE(matchesAll() == 1);
+    lib.setQuery(QString());
+
+    // Album and artist drilldowns.
+    lib.openAlbum(QStringLiteral("Second"), QStringLiteral("Solo"));
+    REQUIRE(matchesAll() == 2);
+    lib.openArtist(QStringLiteral("One"));
+    REQUIRE(matchesAll() == 2);
+
+    // Folder view: only an entered folder queues its subtree.
+    lib.closeDrilldown();
+    lib.setView(LibraryModel::Folders);
+    REQUIRE(matchesAll() == 0);
+    const QString rootQ = QString::fromStdString(base);
+    lib.enterFolder(rootQ + "/sub");
+    REQUIRE(matchesAll() == 2);
+    lib.setQuery(QStringLiteral(" gamma "));
+    REQUIRE(matchesAll() == 1);
+    lib.setQuery(QString());
+
+    // Album/artist overview views have nothing to play, and a missing database yields nothing.
+    lib.setView(LibraryModel::Albums);
+    REQUIRE(lib.querySnapshot().kind == LibraryModel::QuerySnapshot::Kind::None);
+    REQUIRE(LibraryModel::runQuery(dbFile, lib.querySnapshot()).empty());
+    lib.setView(LibraryModel::Songs);
+    REQUIRE(LibraryModel::runQuery(root / "missing.db", lib.querySnapshot()).empty());
+    std::error_code ec;
+    fs::remove_all(root, ec);
+}
+
 TEST_CASE("LibraryModel rating write-through updates loaded song rows") {
     ensureApp();
     const auto root = tempRoot("rate");

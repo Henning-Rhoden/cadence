@@ -272,6 +272,52 @@ TEST_CASE("PlayerController plays the selected path from a filtered playlist") {
     std::filesystem::remove_all(dir, ec);
 }
 
+TEST_CASE("PlayerController plays a library row after the background query finishes") {
+    ensureApp();
+    PlayerController p;
+    auto* lib = static_cast<LibraryModel*>(p.libraryObject());
+    REQUIRE(lib != nullptr);
+    const auto a = test::writeSineWav(1, 440);
+    const auto b = test::writeSineWav(1, 660);
+    const auto dir = a.parent_path() / (a.stem().string() + "-library");
+    std::filesystem::create_directories(dir);
+    const auto alpha = dir / "Alpha.wav";
+    const auto beta = dir / "Beta.wav";
+    std::filesystem::rename(a, alpha);
+    std::filesystem::rename(b, beta);
+    const QString rootQ = QString::fromStdString(dir.string());
+
+    lib->addRoot(QUrl::fromLocalFile(rootQ));
+    REQUIRE(waitFor([lib] { return !lib->scanning(); }, 5000));
+    REQUIRE(waitFor([lib] { return lib->count() == 2; }));
+    lib->setView(LibraryModel::Songs);
+    int alphaRow = -1;
+    for (int i = 0; i < lib->count(); ++i) {
+        const auto* rec = lib->record(i);
+        if (rec && rec->path == alpha.string())
+            alphaRow = i;
+    }
+    REQUIRE(alphaRow >= 0);
+
+    p.playLibraryRow(alphaRow);
+    // The library query runs on a worker connection; the queue fills and playback starts once
+    // the finished signal arrives on the UI thread.
+    REQUIRE(waitFor([&p] { return p.queue().count() == 2; }, 5000));
+    REQUIRE(waitFor(
+        [&p, &alpha] { return p.path() == QString::fromStdString(alpha.string()) && p.state() == 1; }, 5000));
+    const auto* first = p.queue().record(0);
+    const auto* second = p.queue().record(1);
+    REQUIRE(first != nullptr);
+    REQUIRE(second != nullptr);
+    REQUIRE(first->title == "Alpha");
+    REQUIRE(second->title == "Beta");
+    p.stop();
+    p.queue().clear();
+    lib->removeRoot(QUrl::fromLocalFile(rootQ));
+    std::error_code ec;
+    std::filesystem::remove_all(dir, ec);
+}
+
 TEST_CASE("PlayerController removeQueueRow of the current track continues with the next") {
     ensureApp();
     PlayerController p;

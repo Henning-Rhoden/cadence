@@ -549,23 +549,61 @@ const TrackRecord* LibraryModel::record(int row) const {
     return nullptr;
 }
 
+namespace {
+std::vector<TrackRecord> matchingRows(const LibraryDb& db, const LibraryModel::QuerySnapshot& q) {
+    using Kind = LibraryModel::QuerySnapshot::Kind;
+    switch (q.kind) {
+    case Kind::Folder:
+        if (q.folder.empty())
+            return {};
+        // Playing a folder queues its whole subtree, not only the tracks directly in it.
+        return db.folderTracks(q.folder, q.trimmedQuery, q.sort, q.sortDesc, true, q.root);
+    case Kind::AlbumDrilldown:
+        return db.albumTracks(q.title, q.subtitle, q.trimmedQuery, q.root);
+    case Kind::ArtistDrilldown:
+        return db.artistTracks(q.title, q.trimmedQuery, q.root);
+    case Kind::Songs:
+        return db.search(q.query, -1, 0, q.sort, q.sortDesc, q.root);
+    case Kind::None:
+        break;
+    }
+    return {};
+}
+} // namespace
+
+LibraryModel::QuerySnapshot LibraryModel::querySnapshot() const {
+    QuerySnapshot q;
+    q.query = query_.toStdString();
+    q.trimmedQuery = query_.trimmed().toStdString();
+    q.root = rootFilter_.toStdString();
+    q.title = drilldownTitle_.toStdString();
+    q.subtitle = drilldownSubtitle_.toStdString();
+    q.folder = folderPath_.toStdString();
+    q.sort = sortMode();
+    q.sortDesc = sortDesc_;
+    if (view_ == Folders)
+        q.kind = QuerySnapshot::Kind::Folder;
+    else if (view_ == Songs && drilldown_ == AlbumDrilldown)
+        q.kind = QuerySnapshot::Kind::AlbumDrilldown;
+    else if (view_ == Songs && drilldown_ == ArtistDrilldown)
+        q.kind = QuerySnapshot::Kind::ArtistDrilldown;
+    else if (view_ == Songs)
+        q.kind = QuerySnapshot::Kind::Songs;
+    return q;
+}
+
+std::vector<TrackRecord> LibraryModel::runQuery(const std::filesystem::path& dbFile,
+                                                const QuerySnapshot& snapshot) {
+    auto db = LibraryDb::open(dbFile);
+    if (!db)
+        return {};
+    return matchingRows(*db, snapshot);
+}
+
 std::vector<TrackRecord> LibraryModel::allMatching() const {
     if (!db_ || (view_ != Songs && view_ != Folders))
         return {};
-    const std::string root = rootFilter_.toStdString();
-    if (view_ == Folders) {
-        if (folderPath_.isEmpty())
-            return {};
-        // Playing a folder queues its whole subtree, not only the tracks directly in it.
-        return db_->folderTracks(folderPath_.toStdString(), query_.trimmed().toStdString(), sortMode(),
-                                 sortDesc_, true, root);
-    }
-    if (drilldown_ == AlbumDrilldown)
-        return db_->albumTracks(drilldownTitle_.toStdString(), drilldownSubtitle_.toStdString(),
-                                query_.trimmed().toStdString(), root);
-    if (drilldown_ == ArtistDrilldown)
-        return db_->artistTracks(drilldownTitle_.toStdString(), query_.trimmed().toStdString(), root);
-    return db_->search(query_.toStdString(), -1, 0, sortMode(), sortDesc_, root);
+    return matchingRows(*db_, querySnapshot());
 }
 
 QStringList LibraryModel::loadedPaths() const {

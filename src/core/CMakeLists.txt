@@ -25,5 +25,5 @@ target_compile_definitions(cadence_core PUBLIC CADENCE_VERSION="${PROJECT_VERSIO
 target_include_directories(cadence_core SYSTEM PRIVATE ${miniaudio_SOURCE_DIR})
 target_link_libraries(cadence_core
     PUBLIC  cadence_options
-    PRIVATE PkgConfig::FFMPEG PkgConfig::TAGLIB SQLite::SQLite3 readerwriterqueue Threads::Threads ${CMAKE_DL_LIBS})
+    PRIVATE PkgConfig::FFMPEG PkgConfig::TAGLIB SQLite::SQLite3 Threads::Threads ${CMAKE_DL_LIBS})
 # miniaudio.h is only needed inside the library

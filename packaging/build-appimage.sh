@@ -7,7 +7,8 @@
 #   * every download must match a SHA-256 sum, otherwise the build stops
 #   * pass the sums for the release you use:
 #       LINUXDEPLOY_SHA256=<sum> LINUXDEPLOY_PLUGIN_QT_SHA256=<sum> ./packaging/build-appimage.sh
-#     or put them in packaging/tool-sums.env (LINUXDEPLOY_SHA256=..., LINUXDEPLOY_PLUGIN_QT_SHA256=...)
+#     or put them in packaging/tool-sums.env (LINUXDEPLOY_SHA256=..., LINUXDEPLOY_PLUGIN_QT_SHA256=...;
+#     a template is packaging/tool-sums.env.example)
 #   * CADENCE_ALLOW_UNVERIFIED_TOOLS=1 skips the check (not recommended; prints a warning)
 set -euo pipefail
 
@@ -40,7 +41,8 @@ verify_sum() {
             return 0
         fi
         die "no SHA-256 for $(basename "$file"). Set LINUXDEPLOY_SHA256 / LINUXDEPLOY_PLUGIN_QT_SHA256,
-     put them in packaging/tool-sums.env, or set CADENCE_ALLOW_UNVERIFIED_TOOLS=1 to skip the check."
+     put them in packaging/tool-sums.env (see packaging/tool-sums.env.example), or set
+     CADENCE_ALLOW_UNVERIFIED_TOOLS=1 to skip the check."
     fi
     local actual
     actual="$(sha256sum "$file" | cut -d' ' -f1)"

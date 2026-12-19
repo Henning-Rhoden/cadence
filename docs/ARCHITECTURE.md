@@ -5,23 +5,24 @@
 ```
  ┌────────────── UI-Thread (Qt) ──────────────┐        ┌──── Decode-Thread ────┐      ┌─ Audio-Callback (RT) ─┐
  │ QML ⇄ PlayerController ──Commands────────────────▶ │ AudioEngine::run()    │      │ DeviceOutput          │
- │        ▲ Timer (16/50/250 ms) (ReaderWriterQueue)  │  • Decoder (FFmpeg)   │ ring │  • liest FrameRing    │
+ │        ▲ Timer (16/50/250 ms) · Poll                │  • Decoder (FFmpeg)   │ ring │  • liest FrameRing    │
  │        └── Snapshot ◀── atomics + SegmentTable ────│  • Gapless-Übergang   │─────▶│  • Volume/Fade/Peak   │
  │        ◀── Events (Error, QueueEnded) ◀────────────│  • Flush/Seek         │      │  • keine Locks/Allocs │
  └────────────────────────────────────────────┘        └───────────────────────┘      └───────────────────────┘
 ```
 
-* **Commands** (UI → Engine): `std::variant` über `moodycamel::ReaderWriterQueue`. Nur der UI-Thread
-  produziert (Single-Producer), der Decode-Thread konsumiert. Das Senden versucht kurz erneut, meldet
-  einen Fehler als Event und die UI synchronisiert sich notfalls per Timeout, statt auf einen
-  Snapshot zu warten, der nie kommt.
+* **Commands** (UI → Engine): `std::variant` in einem `std::deque`, das ein kurzer Mutex schützt.
+  Nur der UI-Thread produziert, der Decode-Thread konsumiert. Anders als eine feste Queue blockiert
+  oder verwirft das Senden nie (auch nicht, wenn der Decode-Thread beim Öffnen auf einem
+  Netzlaufwerk hängt); der Audio-Callback berührt die Queue nicht.
 * **Snapshots** (Engine → UI): `AudioEngine::snapshot()` wird vom Timer gepollt. Die Position wird
   nicht gezählt, sondern aus dem **Ring-Buffer-Lesezähler** abgeleitet
   (`readCount − segment.startAbs`) – dadurch sample-genau, auch über Gapless-Grenzen und Seeks.
 * **Events**: Fehler (inkl. Decoder-Lesefehler und Geräteverlust) und „Queue zu Ende“ laufen über
-  eine zweite SPSC-Queue zurück. Ein Fehler trägt einen stabilen `EngineError`-Code plus
+  eine zweite, kurz mutexgeschützte Deque zurück; der Decode-Thread wartet nie auf einen vollen
+  Puffer, und kein Event geht verloren. Ein Fehler trägt einen stabilen `EngineError`-Code plus
   technisches Detail (`std::string`), keinen fertigen UI-Satz; die Qt-Schicht übersetzt ihn mit
-  `tr()` (siehe `PlayerController::describeEngineError`). Alles landet zusätzlich im Log
+  `tr()` (siehe `describeEngineError` in `src/app/engine_errors.cpp`). Alles landet zusätzlich im Log
   (`src/core/logging.cpp`).
 * **Audio-Callback** berührt nur `FrameRing`, Atomics (Volume, Mute, ReplayGain-Linear, State, Peak-Level, Flush) und den Equalizer (Biquad-Bank).
 * **Equalizer**: 10-Band Graphic EQ (31…16 kHz) + Preamp. Korrekter Triple-Buffer (ein Writer, ein Reader): der UI-Thread beschreibt nur seinen privaten Back-Slot und tauscht ihn per `exchange` gegen den Middle-Slot; der Callback liest ausschließlich seinen privaten Front-Slot und übernimmt beim Blockanfang eine neue Bank. Der Filterzustand (`z1/z2`) liegt audio-privat und nicht in den Bänken, damit der Writer keinen Speicher überschreibt, den der Callback noch liest (dieses Rennen hat TSan gefunden und der Test `Equalizer processes safely …` deckt es ab). Kein Lock im RT-Pfad, keine Warteschleife im UI-Thread. Presets: Flat, Pop, Bass/Treble Boost, Vocal, Rock, Electronic, Classical, Soft, Loudness, Acoustic, Metal, Jazz. Die Kurven sind bewusst deutlich (mehrere dB, Preamp gibt den Headroom zurück) – flache Kurven wirkten im Test wie „nichts passiert“. `test_equalizer.cpp` prüft mit rosa Rauschen, dass jedes Preset den Klang messbar ändert und kein zweites Preset dasselbe Audio liefert. Eigene Presets gehören zur App-Schicht: `PlayerController` speichert Name, Preamp und zehn Bänder als JSON unter `eq/customPresets` in `QSettings` (max. 30, Namen eingebauter Presets sind belegt) und wendet sie über `AudioEngine::setEqGains` an, ohne den Kern zu erweitern.
@@ -157,6 +158,11 @@ smart_playlists(id, name, rules_json, match_all, limit_count, sort_field, sort_d
   entsteht wie bei `lowerTrimmed()` in C++, weil SQLites `lower()`/`trim()` Tabs und Unicode anders
   behandelt). Danach werden nur die Datensätze echter Dubletten in Blöcken zu 200 geladen; nicht
   mehr die ganze Bibliothek.
+* Die Wiedergabe aus der Bibliothek (`playLibraryRow`, `playLibraryFolder`, `enqueueAllLibrary`)
+  führt die Abfrage nicht auf dem UI-Thread aus: `LibraryModel::querySnapshot()` hält die
+  Ansichtsparameter fest, und `LibraryModel::runQuery()` öffnet dafür im Qt-Thread-Pool eine
+  eigene Datenbank-Verbindung. Ein während der Abfrage neuer Klick ersetzt den laufenden
+  Auftrag; die alte Antwort wird verworfen.
 * Playlist-Positionen werden bei Insert/Move/Remove kontiguierlich und 0-basiert neu geschrieben;
   Move/Remove laden die Liste und ersetzen die Zeilen in einer Transaktion. So bleiben auch
   ältere, 1-basierte Bestände konsistent. Item-Metadaten sind Snapshots (Pfad, Titel, Artist,
@@ -384,7 +390,7 @@ ist – Deutsch bleibt die Referenzsprache. Die Engine- und Tag-Fehlercodes werd
 3. `FrameRing::discardAll()` nie vom Producer, solange das Gerät läuft.
 4. SQLite: eine Verbindung pro Thread (WAL). UI-Thread teilt `LibraryModel::db()` mit dem
    Controller; der Scanner-Thread hat seine eigene Verbindung.
-5. Snapshot/Events sind lock-frei bzw. kurz mutexgeschützt; nie im RT-Pfad.
+5. Snapshot-Zustand ist atomar, Events und Kommandos sind kurz mutexgeschützt; nie im RT-Pfad.
 
 ## Visualizer
 
@@ -549,7 +555,7 @@ setzt ein Atomic-Flag die Filterzustände (`z1/z2`) beim nächsten Audioblock zu
 Signalpfadwechsel kein Knacken erzeugt. Die Pegelanzeige in `AudioEngine` wird nach dem Clamping
 gemessen, zeigt also das tatsächlich hörbare Signal.
 
-## Bekannte Grenzen (Stand 0.9.5)
+## Bekannte Grenzen (Stand 0.9.6)
 
 - `PlayerController` bleibt eine breite QML-Fassade (nach Themen in `player_*.cpp` geteilt); die
   vielen `Q_INVOKABLE`-Methoden sind Teil der QML-API.
@@ -558,3 +564,5 @@ gemessen, zeigt also das tatsächlich hörbare Signal.
   dennoch aufhalten). Der Scanner joint seinen Thread.
 - Sehr kurze Folgetitel begrenzen den Crossfade auf 40 % ihrer Länge; Frames des laufenden Titels
   jenseits dieses Fensters werden nicht mehr gemischt. DSD-Tags (DSF/DFF) brauchen TagLib 2.x.
+- Der MPRIS-Cover-Cache hält höchstens 128 Einträge (LRU); die zugehörigen Art-Dateien liegen
+  unter `mpris/` im Cache und werden beim Start auf dieses Limit aufgeräumt.

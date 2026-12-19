@@ -114,6 +114,26 @@ class LibraryModel : public QAbstractListModel {
     const TrackRecord* record(int row) const;
     /// Every row matching the current query (not just the loaded pages).
     [[nodiscard]] std::vector<TrackRecord> allMatching() const;
+    /// Parameters of the current view. Captured on the UI thread so a worker with its own
+    /// database connection can run the same query as allMatching().
+    struct QuerySnapshot {
+        enum class Kind : std::uint8_t { None, Songs, AlbumDrilldown, ArtistDrilldown, Folder };
+        Kind kind = Kind::None;
+        std::string query;        // raw, as the UI typed it
+        std::string trimmedQuery; // trimmed, for drilldown and folder searches
+        std::string root;
+        std::string title;
+        std::string subtitle;
+        std::string folder;
+        TrackSort sort = TrackSort::Title;
+        bool sortDesc = false;
+    };
+    [[nodiscard]] QuerySnapshot querySnapshot() const;
+    [[nodiscard]] std::filesystem::path databaseFile() const { return dbFile_; }
+    /// Opens a fresh connection to `dbFile` and runs the captured query. Safe on a worker thread;
+    /// returns nothing when the database cannot be opened.
+    [[nodiscard]] static std::vector<TrackRecord> runQuery(const std::filesystem::path& dbFile,
+                                                           const QuerySnapshot& snapshot);
     /// Paths of the currently loaded song rows (for "select all" in the UI).
     Q_INVOKABLE QStringList loadedPaths() const;
 

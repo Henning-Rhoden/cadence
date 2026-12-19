@@ -46,7 +46,7 @@ PlayerController::PlayerController(QObject* parent)
     : QObject(parent), devices_(engine_, this), queue_(this), library_(dataDbPath(), this), playlists_(this),
       playlistTracks_(this), tags_(this), lyrics_(this), online_(this), radio_(this), podcasts_(this),
       scrobbler_(this), timer_(this), seekTimer_(this), stateSaveTimer_(this), sleepTimer_(this),
-      importWatcher_(this), pathWatcher_(this) {
+      importWatcher_(this), pathWatcher_(this), libraryPlayWatcher_(this) {
 #ifdef CADENCE_ENABLE_TEST_HOOKS
     // 0 Playback, 1 Queue, 2 Library, 3 Playlists, 4 Smart Playlists, 5 Radio, 6 Podcasts, 7 Settings.
     startPageSet_ = qEnvironmentVariableIsSet("CADENCE_START_PAGE");
@@ -64,17 +64,22 @@ PlayerController::PlayerController(QObject* parent)
     refreshPlaylists();
     if (const int pid = qEnvironmentVariableIntValue("CADENCE_OPEN_PLAYLIST"); pid > 0)
         openPlaylist(pid);
-    if (const QString scanRoot = qEnvironmentVariable("CADENCE_SCAN_ROOT"); !scanRoot.isEmpty())
+    bool scanRootAdded = false;
+    if (const QString scanRoot = qEnvironmentVariable("CADENCE_SCAN_ROOT"); !scanRoot.isEmpty()) {
         library_.addRoot(QUrl::fromLocalFile(scanRoot));
+        scanRootAdded = true;
+    }
 
-        // Catch files that were added/removed while the app was closed. Tests and screenshot
-        // runs can opt out with CADENCE_NO_AUTO_SCAN.
+    // Catch files that were added/removed while the app was closed. Tests and screenshot
+    // runs can opt out with CADENCE_NO_AUTO_SCAN.
 #ifdef CADENCE_ENABLE_TEST_HOOKS
     const bool skipAutoScan = qEnvironmentVariableIsSet("CADENCE_NO_AUTO_SCAN");
 #else
     const bool skipAutoScan = false;
 #endif
-    if (!skipAutoScan && autoScan_ && !library_.roots().isEmpty())
+    // addRoot() already starts a full scan of that root; a rescan right after would stop it and
+    // walk the same tree twice.
+    if (!scanRootAdded && !skipAutoScan && autoScan_ && !library_.roots().isEmpty())
         library_.rescan();
 
     restoreQueueState();
@@ -141,6 +146,17 @@ PlayerController::PlayerController(QObject* parent)
 
     connect(&pathWatcher_, &QFutureWatcher<std::vector<std::optional<TrackRecord>>>::finished, this,
             &PlayerController::onPathRecordsReady);
+
+    connect(&libraryPlayWatcher_, &QFutureWatcher<std::vector<TrackRecord>>::finished, this, [this] {
+        libraryPlayActive_ = false;
+        auto rows = libraryPlayWatcher_.result();
+        if (pendingLibraryPlay_) {
+            // A newer click arrived while this query ran; drop this result and run the new one.
+            launchLibraryPlay();
+            return;
+        }
+        applyLibraryPlay(rows, libraryPlayRequest_);
+    });
 
     connect(&importWatcher_, &QFutureWatcher<std::vector<TrackRecord>>::finished, this, [this] {
         auto records = importWatcher_.result();
@@ -211,6 +227,7 @@ QStringList PlayerController::features() const {
         tr("Sleep-Timer, Tray & Benachrichtigungen"),
         tr("Dunkel, Hell und Kontrast"),
         tr("Große Bibliotheken bleiben flüssig"),
+        tr("Bibliotheks-Wiedergabe lädt im Hintergrund"),
         tr("Lokal, ohne Konto & Cloud"),
     };
 }

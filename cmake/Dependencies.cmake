@@ -15,11 +15,7 @@ FetchContent_Declare(miniaudio
     GIT_REPOSITORY https://github.com/mackron/miniaudio.git
     GIT_TAG        2da2b23eb2fc2966e76196b7dce98766e219c257 # 0.11.22
     SOURCE_SUBDIR  _no_cmake_here)
-FetchContent_Declare(readerwriterqueue
-    GIT_REPOSITORY https://github.com/cameron314/readerwriterqueue.git
-    GIT_TAG        8e7627d18c2108aca178888d88514179899a044f # v1.0.6
-    EXCLUDE_FROM_ALL)
-FetchContent_MakeAvailable(miniaudio readerwriterqueue)
+FetchContent_MakeAvailable(miniaudio)
 
 if(CADENCE_BUILD_TESTS)
     FetchContent_Declare(Catch2

@@ -3244,6 +3244,11 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>Bibliotheks-Wiedergabe lädt im Hintergrund</source>
+        <translation>Library playback loads in the background</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Lokal, ohne Konto &amp; Cloud</source>
         <translation>Local, no account &amp; cloud</translation>
     </message>

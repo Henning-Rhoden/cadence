@@ -6,6 +6,7 @@
 
 #include <QDateTime>
 #include <QUrl>
+#include <QtConcurrent>
 
 #include <algorithm>
 
@@ -450,32 +451,55 @@ void PlayerController::playLibraryRow(int row) {
     const auto* rec = library_.record(row);
     if (!rec)
         return;
-    const std::string startPath = rec->path;
-    auto rows = library_.allMatching();
-    if (rows.empty())
-        return;
-    finalizeCurrent();
-    queue_.clear();
-    currentUid_ = 0;
-    navigator_.reset();
-    bulkLoading_ = true;
-    queue_.appendBatch(rows);
-    bulkLoading_ = false;
-    int start = 0;
-    for (std::size_t i = 0; i < rows.size(); ++i)
-        if (rows[i].path == startPath) {
-            start = static_cast<int>(i);
-            break;
-        }
-    loadIndex(start, true, false);
+    requestLibraryPlay(LibraryPlayAction::PlayRow, rec->path);
 }
+
 void PlayerController::playLibraryFolder(const QString& folder) {
     if (folder.isEmpty())
         return;
     library_.enterFolder(folder);
-    const auto rows = library_.allMatching();
+    requestLibraryPlay(LibraryPlayAction::PlayFolder, {});
+}
+
+void PlayerController::requestLibraryPlay(LibraryPlayAction action, std::string startPath) {
+    pendingLibraryPlay_ = LibraryPlayRequest{action, std::move(startPath)};
+    if (libraryPlayActive_)
+        return; // the running query picks up the newest request when it finishes
+    launchLibraryPlay();
+}
+
+void PlayerController::launchLibraryPlay() {
+    if (!pendingLibraryPlay_)
+        return;
+    const LibraryPlayRequest request = std::move(*pendingLibraryPlay_);
+    pendingLibraryPlay_.reset();
+    const auto snapshot = library_.querySnapshot();
+    if (snapshot.kind == LibraryModel::QuerySnapshot::Kind::None) {
+        applyLibraryPlay({}, request);
+        return;
+    }
+    libraryPlayRequest_ = request;
+    libraryPlayActive_ = true;
+    // The query runs on a worker connection; only the plain snapshot is captured, never `this`.
+    libraryPlayWatcher_.setFuture(QtConcurrent::run(
+        [dbFile = library_.databaseFile(), snapshot] { return LibraryModel::runQuery(dbFile, snapshot); }));
+}
+
+void PlayerController::applyLibraryPlay(const std::vector<TrackRecord>& rows,
+                                        const LibraryPlayRequest& request) {
+    if (request.action == LibraryPlayAction::Enqueue) {
+        if (rows.empty())
+            return;
+        bulkLoading_ = true;
+        queue_.appendBatch(rows);
+        bulkLoading_ = false;
+        preloadNext();
+        emit notify(tr("%1 Titel zur Warteschlange hinzugefügt").arg(static_cast<int>(rows.size())));
+        return;
+    }
     if (rows.empty()) {
-        emit notify(tr("Keine Titel im Ordner"));
+        if (request.action == LibraryPlayAction::PlayFolder)
+            emit notify(tr("Keine Titel im Ordner"));
         return;
     }
     finalizeCurrent();
@@ -485,7 +509,15 @@ void PlayerController::playLibraryFolder(const QString& folder) {
     bulkLoading_ = true;
     queue_.appendBatch(rows);
     bulkLoading_ = false;
-    loadIndex(0, true, false);
+    int start = 0;
+    if (request.action == LibraryPlayAction::PlayRow) {
+        for (std::size_t i = 0; i < rows.size(); ++i)
+            if (rows[i].path == request.startPath) {
+                start = static_cast<int>(i);
+                break;
+            }
+    }
+    loadIndex(start, true, false);
 }
 
 void PlayerController::playStream(const QString& title, const QString& subtitle, const QString& url) {

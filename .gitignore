@@ -4,3 +4,4 @@ compile_commands.json
 *.user
 CMakeCache.txt
 CMakeFiles/
+packaging/tool-sums.env

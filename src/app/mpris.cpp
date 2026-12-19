@@ -17,6 +17,8 @@
 #include <QUrl>
 #include <QVariantMap>
 
+#include <algorithm>
+
 namespace cadence {
 
 namespace {
@@ -29,26 +31,56 @@ struct ArtCacheEntry {
     QString url;
 };
 
+constexpr qsizetype kMaxArtCacheEntries = 128;
+
+QString mprisArtDir() {
+    return QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/mpris");
+}
+
+/// Removes the oldest art files beyond `keep`. Runs once at startup, so leftovers from earlier
+/// sessions stay bounded too.
+void pruneArtDir(const QString& dir, qsizetype keep) {
+    QDir d(dir);
+    if (!d.exists())
+        return;
+    auto files = d.entryInfoList({QStringLiteral("art-*.jpg")}, QDir::Files);
+    if (files.size() <= keep)
+        return;
+    std::sort(files.begin(), files.end(),
+              [](const QFileInfo& a, const QFileInfo& b) { return a.lastModified() < b.lastModified(); });
+    for (qsizetype i = 0; i + keep < files.size(); ++i)
+        QFile::remove(files[i].absoluteFilePath());
+}
+
 /// Writes the cover to the cache directory once per (track, cover stamp) pair. D-Bus clients
 /// poll `Metadata`; without this cache every read decoded the cover and rewrote the file.
+/// Both the in-memory map and the files on disk are bounded: the least recently used entry is
+/// evicted and its file removed.
 QString artUrlFor(const QString& path) {
     if (path.isEmpty())
         return {};
     static QHash<QString, ArtCacheEntry> cache;
+    static QStringList order; // oldest first
     const auto filePath = std::filesystem::path(path.toStdString());
     const qint64 stamp = coverCacheStamp(filePath);
     if (const auto it = cache.constFind(path); it != cache.constEnd() && it->stamp == stamp &&
                                                !it->url.isEmpty() &&
-                                               QFileInfo::exists(QUrl(it->url).toLocalFile()))
+                                               QFileInfo::exists(QUrl(it->url).toLocalFile())) {
+        order.removeAll(path);
+        order.append(path);
         return it->url;
+    }
 
     const auto bytes = readCoverBytes(filePath);
     if (bytes.empty()) {
-        cache.remove(path);
+        if (const auto old = cache.constFind(path); old != cache.constEnd()) {
+            QFile::remove(QUrl(old->url).toLocalFile());
+            cache.remove(path);
+            order.removeAll(path);
+        }
         return {};
     }
-    const QString dir =
-        QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/mpris");
+    const QString dir = mprisArtDir();
     QDir().mkpath(dir);
     const QString file = QDir(dir).filePath(QStringLiteral("art-%1.jpg").arg(qHash(path), 8, 16, QChar('0')));
     QSaveFile f(file);
@@ -60,6 +92,19 @@ QString artUrlFor(const QString& path) {
         return {};
     }
     const QString url = QUrl::fromLocalFile(file).toString();
+    if (!cache.contains(path)) {
+        while (cache.size() >= kMaxArtCacheEntries && !order.isEmpty()) {
+            const QString oldest = order.takeFirst();
+            if (const auto old = cache.constFind(oldest); old != cache.constEnd()) {
+                QFile::remove(QUrl(old->url).toLocalFile());
+                cache.remove(oldest);
+            }
+        }
+        order.append(path);
+    } else {
+        order.removeAll(path);
+        order.append(path);
+    }
     cache.insert(path, ArtCacheEntry{stamp, url});
     return url;
 }
@@ -208,6 +253,7 @@ class MprisPlayerAdaptor : public QDBusAbstractAdaptor {
 };
 
 MprisService::MprisService(PlayerController* player, QObject* parent) : QObject(parent), player_(player) {
+    pruneArtDir(mprisArtDir(), kMaxArtCacheEntries);
     new MprisRootAdaptor(this);
     auto* pa = new MprisPlayerAdaptor(player, this);
     auto bus = QDBusConnection::sessionBus();

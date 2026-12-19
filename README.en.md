@@ -48,7 +48,8 @@
   seek exactly where you want.
 - **Fast library** – SQLite with FTS5, search across titles, artists and albums, views for
   songs, albums and artists, sorting by title, artist, album, duration, date added, rating,
-  play count or year, pagination and background scanning.
+  play count or year, pagination and background scanning. Playback from the library fetches the
+  track list in the background.
 - **Playlists that persist** – create, rename, duplicate, delete, reorder by grip, save the
   queue, import M3U/M3U8 and CUE, export as M3U8 and search inside a playlist.
 - **A library with depth** – albums and artists open their exact track list in disc/track
@@ -212,7 +213,7 @@ playback.
 - **QtKeychain** for the ListenBrainz token in the system keychain (falls back to `QSettings` with owner-only 0600 permissions)
 - **SQLite ≥ 3.35** with FTS5, WAL and one connection per thread (the version is checked on open
   because the library uses `INSERT … RETURNING`)
-- **miniaudio** for output, **readerwriterqueue** for UI→engine commands
+- **miniaudio** for output; UI→engine commands and events use short mutex-guarded deques
 - Custom **SPSC ring engine** with segment table, flush protocol and fade-in
 - **Translations** via Qt Linguist: `translations/cadence_en.ts` as the catalogue, `lrelease`
   runs during the build, source strings are German
@@ -257,7 +258,7 @@ cmake --build --preset release
 | `tsan` | ThreadSanitizer (requires Clang) |
 | `vcpkg` | vcpkg toolchain (Qt still from the system or `CMAKE_PREFIX_PATH`) |
 
-miniaudio, readerwriterqueue, Catch2, ECM and QtKeychain are pinned to fixed commits via
+miniaudio, Catch2, ECM and QtKeychain are pinned to fixed commits via
 `FetchContent`; FFmpeg, TagLib, libsecret-1 and SQLite come from the system.
 
 ### Build options
@@ -288,7 +289,7 @@ The AppImage script uses `linuxdeploy` and the Qt plugin.
 
 Both `linuxdeploy` tools end up inside the shipped AppImage, so the script verifies their
 SHA-256 and aborts on a mismatch. The sums come from the environment or from
-`packaging/tool-sums.env`:
+`packaging/tool-sums.env` (a template is in `packaging/tool-sums.env.example`):
 
 ```bash
 LINUXDEPLOY_SHA256=<sum> LINUXDEPLOY_PLUGIN_QT_SHA256=<sum> packaging/build-appimage.sh
@@ -332,7 +333,7 @@ cmake --build build/asan && ctest --test-dir build/asan
 cmake --preset tsan && cmake --build --preset tsan && ctest --test-dir build/tsan
 ```
 
-There are currently 144 Catch2 test cases; they cover the core, the app layer and QML-facing
+There are currently 152 Catch2 test cases; they cover the core, the app layer and QML-facing
 controllers.
 
 The UI can load without a display:
@@ -387,6 +388,11 @@ the system keychain (QtKeychain) and only falls back to `QSettings` without a ke
   the German source language. New catalogues can be created with `lupdate`.
 - Album and artist views fetch page by page; very large collections still need a full initial
   scan before they feel instant.
+- Playing from the library (row, folder, enqueue all) runs the query in the background on its
+  own database connection instead of blocking the UI. A second click while the query runs
+  replaces the first request.
+- The MPRIS cover cache keeps the 128 most recently used covers; older files under `mpris/` are
+  removed on the next start.
 
 ## Contributing
 

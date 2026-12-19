@@ -4,6 +4,31 @@
 
 Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuerst.
 
+## 0.9.6
+- **Fehlerbehebungen**:
+  - Engine: Events (Fehler, „Queue zu Ende“) laufen über eine kurze mutexgeschützte Deque statt
+    über eine feste `ReaderWriterQueue`. Der Decode-Thread wartet nie mehr auf einen vollen
+    Puffer, und kein Event geht verloren. Die Abhängigkeit `readerwriterqueue` ist entfernt.
+  - Bibliothek: Der Start mit `CADENCE_SCAN_ROOT` scannt den Ordner nur noch einmal. Bisher
+    brach der automatische Rescan direkt nach dem Hinzufügen den ersten Scan ab.
+  - MPRIS: Cover-Cache und Art-Dateien sind begrenzt (128 Einträge, LRU); ältere Dateien unter
+    `mpris/` entfernt Cadence beim Start.
+  - Cover-Palette: Fehler in der Hintergrundberechnung werden geloggt, statt still verworfen zu
+    werden.
+  - Oberfläche: Die Tastatur-Erkennung für Textfelder nutzt nur noch `TextInput` und `TextEdit`
+    statt eines `hasOwnProperty`-Hacks auf Qt-Interna.
+- **Verbesserungen**:
+  - Bibliothek: `playLibraryRow`, `playLibraryFolder` und `enqueueAllLibrary` holen die Treffer
+    in einer eigenen Datenbank-Verbindung im Hintergrund; die Oberfläche blockiert nicht mehr.
+    Ein neuer Klick während der Abfrage ersetzt den alten Auftrag.
+  - Tests: Neue Fälle für `PlaybackSettings` (Roundtrip, Clamping), `describeEngineError`,
+    Radio-Favoriten (Speichern/Laden), `LibraryModel::runQuery` gegen `allMatching` sowie die
+    Wiedergabe eines Bibliothekstitels nach der Hintergrundabfrage.
+  - Paketierung: Vorlage `packaging/tool-sums.env.example`; `packaging/tool-sums.env` steht in
+    `.gitignore`.
+  - Doku: `readerwriterqueue` aus README, Architektur und NOTICE entfernt; Architektur,
+    bewusste Grenzen, Testanzahl und About-Funktionsliste aktualisiert.
+
 ## 0.9.5
 - **Fehlerbehebungen**:
   - Playlist: Der Suchfilter bleibt beim Umsortieren oder Entfernen von Titeln in derselben

@@ -52,6 +52,24 @@ std::string smartSortFieldOrTitle(const QString& sort) {
     return allowedSmartSortFields().contains(sort) ? sort.toStdString() : std::string("title");
 }
 
+/// Imports never overwrite or duplicate an existing playlist name: the second "Jazz" becomes
+/// "Jazz (2)", the third "Jazz (3)" and so on (case-insensitive, like the playlist list order).
+QString uniquePlaylistName(const QString& base, const QStringList& taken) {
+    const auto isTaken = [&taken](const QString& candidate) {
+        return std::any_of(taken.cbegin(), taken.cend(), [&candidate](const QString& name) {
+            return name.compare(candidate, Qt::CaseInsensitive) == 0;
+        });
+    };
+    if (!isTaken(base))
+        return base;
+    for (int n = 2; n < 100000; ++n) {
+        const QString candidate = QStringLiteral("%1 (%2)").arg(base).arg(n);
+        if (!isTaken(candidate))
+            return candidate;
+    }
+    return base;
+}
+
 QJsonObject smartPlaylistToJson(const SmartPlaylistDef& sp) {
     const auto rules = QJsonDocument::fromJson(QByteArray::fromStdString(smartRulesToJson(sp.root))).object();
     QJsonObject obj;
@@ -141,6 +159,10 @@ void PlayerController::importPlaylist(const QUrl& file) {
     std::int64_t id = -1;
     bool added = false;
     withDb([&](LibraryDb& db) {
+        QStringList taken;
+        for (const auto& existing : db.playlists())
+            taken << QString::fromStdString(existing.name);
+        name = uniquePlaylistName(name, taken);
         id = db.createPlaylist(name.toStdString());
         if (id > 0) {
             added = db.addToPlaylist(id, records);
@@ -598,15 +620,24 @@ int PlayerController::importSmartPlaylists(const QUrl& file) {
         emit notify(tr("Keine gültigen Smart Playlists in der Datei"));
         return 0;
     }
+    QStringList taken;
+    for (const auto& existing : db()->smartPlaylists())
+        taken << QString::fromStdString(existing.name);
     int imported = 0;
     int skipped = 0;
     for (const QJsonValue& entry : entries) {
         const auto sp = smartPlaylistFromJson(entry);
-        if (!sp ||
-            db()->createSmartPlaylist(sp->name, sp->root, sp->limitCount, sp->sortField, sp->sortDesc) <= 0) {
+        if (!sp) {
             ++skipped;
             continue;
         }
+        const QString name = uniquePlaylistName(QString::fromStdString(sp->name), taken);
+        if (db()->createSmartPlaylist(name.toStdString(), sp->root, sp->limitCount, sp->sortField,
+                                      sp->sortDesc) <= 0) {
+            ++skipped;
+            continue;
+        }
+        taken << name;
         ++imported;
     }
     if (imported > 0)

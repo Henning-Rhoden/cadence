@@ -4,6 +4,22 @@
 
 Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuerst.
 
+## 0.9.10
+- **Bedienung**:
+  - Tastatur: „Neue Regel“, die Vorlagen-Kacheln, „Abspielen“, der UND/ODER-Schalter und der
+    Schalter für die Sortierrichtung in Smart Playlists sind per Tab erreichbar und reagieren
+    auf Leertaste und Enter. Das Sortiermenü der Bibliothek lässt sich mit Pfeiltasten sowie
+    Enter/Space bedienen; ebenso das Playlist-Auswahl- und das Geräte-Popup.
+- **Fehlerbehebungen**:
+  - Import: M3U/CUE- und Smart-Playlist-Importe lesen mit festem Leselimit, statt sich auf
+    `size()` zu verlassen. Heißt eine importierte Playlist schon wie eine vorhandene, bekommt
+    sie einen Zusatz wie „ (2)“ statt eines doppelten Namens.
+  - Smart Playlists: Limit (höchstens 1 000 000) und Sortierfeld (unbekannt wird `title`)
+    werden jetzt auch beim manuellen Anlegen und Bearbeiten geprüft, nicht nur beim Import.
+- **Tests**: Der QML-Smoke-Test sendet Tastendrücke (`CADENCE_SMOKE_KEYS`) und prüft, dass
+  Tab und Space das Sortiermenü und den Smart-Playlist-Editor öffnen. Der Controller-Test deckt
+  Namenszusatz, Limit-Klemmung und das Leselimit ab.
+
 ## 0.9.9
 - **Oberfläche**:
   - Radio und Podcasts: Die Suche steht in einer eigenen, umbruchfähigen Zeile; Radio-Felder

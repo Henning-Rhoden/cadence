@@ -10,6 +10,32 @@ Popup {
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
     Overlay.modal: Rectangle { anchors.fill: parent; color: "transparent" }
 
+    // Keyboard cursor over the device rows, the three ReplayGain modes and the crossfade toggle.
+    property int currentIndex: 0
+    readonly property int deviceCount: Player.devices.length
+    readonly property int crossfadeRow: deviceCount + 3
+    function moveCursor(delta) {
+        const count = deviceCount + 4
+        if (currentIndex < 0)
+            currentIndex = delta > 0 ? 0 : count - 1
+        else
+            currentIndex = (currentIndex + delta + count) % count
+    }
+    function activateCurrent() {
+        if (currentIndex < 0)
+            return
+        if (currentIndex < deviceCount) {
+            Player.deviceIndex = currentIndex
+            root.close()
+        } else if (currentIndex < crossfadeRow) {
+            Player.replayGainMode = currentIndex - deviceCount
+        } else {
+            Player.crossfadeEnabled = !Player.crossfadeEnabled
+        }
+    }
+    onOpened: currentIndex = (Player.deviceIndex >= 0 && Player.deviceIndex < deviceCount)
+                             ? Player.deviceIndex : 0
+
     enter: Transition {
         NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.durBase }
         NumberAnimation { property: "scale"; from: 0.94; to: 1; duration: Theme.durBase; easing.type: Theme.easeOut }
@@ -22,7 +48,17 @@ Popup {
         border.color: Theme.strokeStrong
     }
 
-    contentItem: Column {
+    contentItem: FocusScope {
+        implicitWidth: deviceColumn.implicitWidth
+        implicitHeight: deviceColumn.implicitHeight
+        focus: true
+        Keys.onUpPressed: (e) => { root.moveCursor(-1); e.accepted = true }
+        Keys.onDownPressed: (e) => { root.moveCursor(1); e.accepted = true }
+        Keys.onReturnPressed: (e) => { root.activateCurrent(); e.accepted = true }
+        Keys.onEnterPressed: (e) => { root.activateCurrent(); e.accepted = true }
+        Keys.onSpacePressed: (e) => { root.activateCurrent(); e.accepted = true }
+        Column {
+        id: deviceColumn
         spacing: 6
         width: root.width - 16
 
@@ -42,7 +78,8 @@ Popup {
                 width: parent.width
                 height: 36
                 radius: Theme.radiusM
-                color: current ? Theme.accentSoft : (hh.hovered ? Theme.bg3 : "transparent")
+                color: current ? Theme.accentSoft
+                                : ((hh.hovered || root.currentIndex === index) ? Theme.bg3 : "transparent")
                 Behavior on color { ColorAnimation { duration: Theme.durFast } }
                 Row {
                     anchors.fill: parent; anchors.leftMargin: 10; spacing: 10
@@ -97,9 +134,10 @@ Popup {
                     height: 32
                     radius: Theme.radiusM
                     readonly property bool current: Player.replayGainMode === modelData.mode
-                    color: current ? Theme.accentSoft : (modeHh.hovered ? Theme.bg3 : Theme.bg3)
-                    border.color: current ? Theme.accent : "transparent"
-                    border.width: current ? 1 : 0
+                    readonly property bool keyboardHere: root.currentIndex === root.deviceCount + modelData.mode
+                    color: current ? Theme.accentSoft : Theme.bg3
+                    border.color: (current || keyboardHere) ? Theme.accent : "transparent"
+                    border.width: (current || keyboardHere) ? (keyboardHere ? 2 : 1) : 0
                     Text {
                         anchors.centerIn: parent
                         text: modeBtn.modelData.label
@@ -173,9 +211,10 @@ Popup {
                 width: onLab.implicitWidth + 20
                 height: 32
                 radius: Theme.radiusM
+                readonly property bool keyboardHere: root.currentIndex === root.crossfadeRow
                 color: Player.crossfadeEnabled ? Theme.accentSoft : Theme.bg3
-                border.color: Player.crossfadeEnabled ? Theme.accent : "transparent"
-                border.width: Player.crossfadeEnabled ? 1 : 0
+                border.color: (Player.crossfadeEnabled || keyboardHere) ? Theme.accent : "transparent"
+                border.width: (Player.crossfadeEnabled || keyboardHere) ? (keyboardHere ? 2 : 1) : 0
                 Text {
                     id: onLab
                     anchors.centerIn: parent
@@ -225,6 +264,7 @@ Popup {
                 onMoved: (v) => Player.crossfadeSeconds = v * 5.5 + 0.5
                 onCommitted: (v) => Player.crossfadeSeconds = v * 5.5 + 0.5
             }
+        }
         }
     }
 }

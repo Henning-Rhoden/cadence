@@ -362,7 +362,8 @@ tests/qml_smoke.sh build/release/src/app/cadence
 
 **Smoke and docs hooks:** `CADENCE_START_PAGE` (0–7), `CADENCE_LIBRARY_VIEW` (0–3),
 `CADENCE_SHOW_ABOUT`, `CADENCE_SHOW_SHORTCUTS`, `CADENCE_SCREENSHOT`,
-`CADENCE_SCREENSHOT_DELAY`, `CADENCE_SMOKE_CLICK` (x,y), `CADENCE_NO_QUEUE_RESTORE=1` and
+`CADENCE_SCREENSHOT_DELAY`, `CADENCE_SMOKE_CLICK` (x,y), `CADENCE_SMOKE_KEYS` (key list such as
+`Tab,Space`), `CADENCE_NO_QUEUE_RESTORE=1` and
 `CADENCE_NO_AUTO_SCAN=1` are only
 compiled in with `-DCADENCE_ENABLE_TEST_HOOKS=ON` (CI enables it, the default build does not).
 `CADENCE_DEBUG`, `CADENCE_THEME` (0–2), `CADENCE_UI_SCALE`, `CADENCE_SCAN_ROOT` and
@@ -370,8 +371,9 @@ compiled in with `-DCADENCE_ENABLE_TEST_HOOKS=ON` (CI enables it, the default bu
 null output device for tests without sound hardware.
 `qml_smoke.sh` also checks that every screenshot is a valid PNG with visible content and that
 the eight pages differ from each other. Three interaction pairs click the collection header,
-“Neue Playlist” in the empty state and “Bibliothek öffnen” in the empty queue; the image must
-change visibly each time.
+“Neue Playlist” in the empty state and “Bibliothek öffnen” in the empty queue; two more pairs
+send key presses (`CADENCE_SMOKE_KEYS`: Tab to the sort button or to “Neue Regel”, then Space)
+and open the sort menu and the smart-playlist editor. The image must change visibly each time.
 
 ## Known limits
 

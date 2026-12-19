@@ -38,6 +38,7 @@ class PlaylistModel : public QAbstractListModel {
     int count() const { return static_cast<int>(items_.size()); }
     int revision() const { return revision_; }
     [[nodiscard]] const PlaylistInfo* at(int row) const;
+    Q_INVOKABLE qint64 playlistIdAt(int row) const;
     Q_INVOKABLE QString coverPath(qint64 id) const;
     void reload(LibraryDb* db);
 

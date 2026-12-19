@@ -6,7 +6,24 @@ Popup {
     id: root
     property int trackRow: -1
     property var paths: []
+    property int currentIndex: -1
     signal picked(int playlistId)
+
+    function moveCursor(delta) {
+        const count = Player.playlists.count
+        if (count <= 0)
+            return
+        if (currentIndex < 0)
+            currentIndex = delta > 0 ? 0 : count - 1
+        else
+            currentIndex = (currentIndex + delta + count) % count
+    }
+    function activateCurrent() {
+        const id = Player.playlists.playlistIdAt(currentIndex)
+        if (id > 0)
+            root.choose(id)
+    }
+    onOpened: currentIndex = Player.playlists.count > 0 ? 0 : -1
 
     width: 320
     padding: 6
@@ -37,7 +54,18 @@ Popup {
         color: Theme.bg2
         border.color: Theme.strokeStrong
     }
-    contentItem: Column {
+    contentItem: FocusScope {
+        implicitWidth: pickerColumn.implicitWidth
+        implicitHeight: pickerColumn.implicitHeight
+        focus: true
+        Keys.onUpPressed: (e) => { root.moveCursor(-1); e.accepted = true }
+        Keys.onDownPressed: (e) => { root.moveCursor(1); e.accepted = true }
+        Keys.onReturnPressed: (e) => { root.activateCurrent(); e.accepted = true }
+        Keys.onEnterPressed: (e) => { root.activateCurrent(); e.accepted = true }
+        Keys.onSpacePressed: (e) => { root.activateCurrent(); e.accepted = true }
+        Column {
+        id: pickerColumn
+        width: parent.width
         spacing: 2
         Text {
             text: qsTr("Zu Playlist hinzufügen")
@@ -75,7 +103,7 @@ Popup {
                 width: ListView.view.width
                 height: 38
                 radius: Theme.radiusM
-                color: hh.hovered ? Theme.bg3 : "transparent"
+                color: (hh.hovered || root.currentIndex === index) ? Theme.bg3 : "transparent"
                 Behavior on color { ColorAnimation { duration: Theme.durFast } }
                 Row {
                     anchors.fill: parent
@@ -153,6 +181,7 @@ Popup {
                 enabled: newName.text.trim().length > 0
                 onClicked: root.createPlaylist()
             }
+        }
         }
     }
 

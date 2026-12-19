@@ -13,6 +13,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QImage>
+#include <QKeyEvent>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QLocale>
@@ -261,6 +262,45 @@ int main(int argc, char* argv[]) {
                                     Qt::NoModifier);
                 QCoreApplication::sendEvent(window, &release);
             });
+        }
+        // Deterministic keyboard input for the QML smoke test: a comma-separated list of key
+        // names (Tab, Space, Return, Enter, Up, Down, Escape), sent one step after the other.
+        const QStringList keyTokens =
+            qEnvironmentVariable("CADENCE_SMOKE_KEYS").split(',', Qt::SkipEmptyParts);
+        if (!keyTokens.isEmpty()) {
+            int at = std::max(100, delay / 4);
+            for (const QString& rawToken : keyTokens) {
+                const QString token = rawToken.trimmed();
+                int key = 0;
+                if (token.compare(QLatin1String("Tab"), Qt::CaseInsensitive) == 0)
+                    key = Qt::Key_Tab;
+                else if (token.compare(QLatin1String("Space"), Qt::CaseInsensitive) == 0)
+                    key = Qt::Key_Space;
+                else if (token.compare(QLatin1String("Return"), Qt::CaseInsensitive) == 0)
+                    key = Qt::Key_Return;
+                else if (token.compare(QLatin1String("Enter"), Qt::CaseInsensitive) == 0)
+                    key = Qt::Key_Enter;
+                else if (token.compare(QLatin1String("Up"), Qt::CaseInsensitive) == 0)
+                    key = Qt::Key_Up;
+                else if (token.compare(QLatin1String("Down"), Qt::CaseInsensitive) == 0)
+                    key = Qt::Key_Down;
+                else if (token.compare(QLatin1String("Escape"), Qt::CaseInsensitive) == 0)
+                    key = Qt::Key_Escape;
+                if (key == 0)
+                    continue;
+                QTimer::singleShot(at, &app, [&engine, key] {
+                    if (engine.rootObjects().isEmpty())
+                        return;
+                    auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
+                    if (!window)
+                        return;
+                    QKeyEvent press(QEvent::KeyPress, key, Qt::NoModifier);
+                    QCoreApplication::sendEvent(window, &press);
+                    QKeyEvent release(QEvent::KeyRelease, key, Qt::NoModifier);
+                    QCoreApplication::sendEvent(window, &release);
+                });
+                at += 60;
+            }
         }
         QTimer::singleShot(delay, &app, [&app, &engine, shotPath] {
             if (engine.rootObjects().isEmpty()) {

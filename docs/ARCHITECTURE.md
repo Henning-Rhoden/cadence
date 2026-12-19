@@ -542,8 +542,10 @@ es ein gültiges PNG mit sichtbarem Inhalt ist und die Seiten sich unterscheiden
 das Log nach QML-Fehlern (`is not a type`, `ReferenceError`, `Binding loop`, …). Damit ist jede
 Seite und jede Karte mindestens einmal instanziiert. Dazu kommen drei Interaktionspaare mit
 `CADENCE_SMOKE_CLICK`: Je ein Lauf ohne und mit Klick auf den Sammlungskopf, die Aktion
-„Neue Playlist“ im Leerzustand und „Bibliothek öffnen“ in der leeren Warteschlange; Pillow
-prüft, dass sich das Bild sichtbar ändert. Die CI
+„Neue Playlist“ im Leerzustand und „Bibliothek öffnen“ in der leeren Warteschlange; zwei
+weitere Paare senden Tastendrücke über `CADENCE_SMOKE_KEYS` (zehnmal Tab bis zum Sortierknopf
+bzw. elfmal Tab bis „Neue Regel“, dann Space) und öffnen damit das Sortiermenü und den
+Smart-Playlist-Editor. Pillow prüft jeweils, dass sich das Bild sichtbar ändert. Die CI
 nutzt dasselbe Skript, die Screenshots für die Doku entstehen weiterhin über
 `CADENCE_START_PAGE`, `CADENCE_LIBRARY_VIEW` und `CADENCE_SCREENSHOT`.
 `docs/screenshots` (deutsch) und `docs/screenshots/en` (englisch, `LANG=en_US.UTF-8`) entstehen
@@ -589,7 +591,11 @@ Für den Austausch exportiert `PlayerController` eine Smart Playlist als JSON-Ob
 in einem Objekt mit `playlists`-Liste. Der Import akzeptiert auch ein einzelnes Objekt oder
 eine rohe Liste, prüft Name und Regeln über `smartRulesFromJson`, begrenzt Dateien auf 1 MiB
 und Limits auf 1 000 000; unbekannte Sortierfelder fallen auf `title` zurück. Gültige Einträge
-werden angelegt, ungültige gezählt und übersprungen.
+werden angelegt, ungültige gezählt und übersprungen. Importe (auch M3U/CUE) lesen mit festem
+Leselimit statt sich auf `QFile::size()` zu verlassen, und ein bereits vorhandener Name bekommt
+statt eines Duplikats einen Zusatz wie „ (2)“ (Groß-/Kleinschreibung egal). Dieselbe
+Limit-Klemmung und Sortierfeld-Ersetzung gilt auch für `createSmartPlaylist` und
+`updateSmartPlaylist` aus dem Editor.
 
 ## Equalizer und Pegel
 
@@ -600,7 +606,7 @@ gemessen, zeigt also das tatsächlich hörbare Signal. Wird das aktive eigene Pr
 leert `deleteEqPreset()` `eqPreset_` und plant sofort den Settings-Save, damit
 `audio/eqPreset` nicht veraltet in `QSettings` stehen bleibt.
 
-## Bekannte Grenzen (Stand 0.9.9)
+## Bekannte Grenzen (Stand 0.9.10)
 
 - `PlayerController` bleibt eine breite QML-Fassade (nach Themen in `player_*.cpp` geteilt); die
   vielen `Q_INVOKABLE`-Methoden sind Teil der QML-API.

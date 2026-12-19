@@ -101,10 +101,60 @@ run_interaction() {
     echo "qml-smoke: interaction $name ok"
 }
 
+# Keyboard interaction: same camera as run_interaction, but sends CADENCE_SMOKE_KEYS instead of a click.
+run_key_interaction() {
+    name="$1"
+    page="$2"
+    keys="$3"
+    for variant in plain keys; do
+        log="$tmp/interaction-$name-$variant.log"
+        shot="$tmp/interaction-$name-$variant.png"
+        extra=""
+        [ "$variant" = keys ] && extra="$keys"
+        XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" \
+            CADENCE_START_PAGE="$page" \
+            CADENCE_SCREENSHOT="$shot" \
+            CADENCE_SCREENSHOT_DELAY=1400 \
+            CADENCE_SMOKE_KEYS="$extra" \
+            CADENCE_NO_AUTO_SCAN=1 \
+            CADENCE_NO_QUEUE_RESTORE=1 \
+            QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-offscreen}" \
+            "$app" >"$log" 2>&1
+        code=$?
+        if [ "$code" -ne 0 ]; then
+            echo "qml-smoke: interaction $name ($variant) exited with code $code" >&2
+            sed -n '1,40p' "$log" >&2
+            failed=1
+            return
+        fi
+        if [ ! -s "$shot" ]; then
+            echo "qml-smoke: interaction $name ($variant) produced no screenshot" >&2
+            sed -n '1,40p' "$log" >&2
+            failed=1
+            return
+        fi
+        if grep -Eq "$pattern" "$log"; then
+            echo "qml-smoke: interaction $name ($variant) logged QML errors:" >&2
+            grep -E "$pattern" "$log" >&2
+            failed=1
+            return
+        fi
+    done
+    [ -n "$outdir" ] && cp "$tmp/interaction-$name-keys.png" "$outdir/interaction-$name.png"
+    echo "qml-smoke: interaction $name ok"
+}
+
 # A click on the collection header must expand its actions; the empty-state buttons must react.
 run_interaction "collection" 2 "120,821"
 run_interaction "empty-playlist" 3 "426,554"
 run_interaction "empty-queue" 1 "828,529"
+
+# Keyboard: 10x Tab lands on the library sort button, 11x Tab on "Neue Regel" in Smart Playlists;
+# Space must open the popup / editor. This guards the acceptsSpaceKey focus path.
+tab10="Tab,Tab,Tab,Tab,Tab,Tab,Tab,Tab,Tab,Tab"
+tab11="$tab10,Tab"
+run_key_interaction "sort-menu" 2 "$tab10,Space"
+run_key_interaction "smart-new-rule" 4 "$tab11,Space"
 
 if [ "$failed" -eq 0 ]; then
     # CI installs python3-pil for the system interpreter; another python3 earlier in PATH
@@ -142,11 +192,14 @@ for page in range(8):
         print(f"qml-smoke: page {page} screenshot invalid: {exc}", file=sys.stderr)
         sys.exit(1)
 
-for name in ("collection", "empty-playlist", "empty-queue"):
+for name in ("collection", "empty-playlist", "empty-queue", "sort-menu", "smart-new-rule"):
     try:
         with Image.open(tmp / f"interaction-{name}-plain.png") as img:
             plain = img.convert("RGB")
-        with Image.open(tmp / f"interaction-{name}-click.png") as img:
+        other = tmp / f"interaction-{name}-click.png"
+        if not other.exists():
+            other = tmp / f"interaction-{name}-keys.png"
+        with Image.open(other) as img:
             clicked = img.convert("RGB")
         if plain.size != clicked.size:
             raise ValueError(f"size changed: {plain.size} -> {clicked.size}")
@@ -163,4 +216,4 @@ if [ "$failed" -ne 0 ]; then
     echo "qml-smoke: FAILED" >&2
     exit 1
 fi
-echo "qml-smoke: all 8 pages and 3 interactions ok"
+echo "qml-smoke: all 8 pages and 5 interactions ok"

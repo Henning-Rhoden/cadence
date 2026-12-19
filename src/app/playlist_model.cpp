@@ -40,6 +40,11 @@ const PlaylistInfo* PlaylistModel::at(int row) const {
     return &items_[static_cast<std::size_t>(row)];
 }
 
+qint64 PlaylistModel::playlistIdAt(int row) const {
+    const auto* p = at(row);
+    return p ? p->id : -1;
+}
+
 QString PlaylistModel::coverPath(qint64 id) const {
     for (const auto& p : items_)
         if (p.id == id)

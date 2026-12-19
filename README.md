@@ -369,7 +369,8 @@ tests/qml_smoke.sh build/release/src/app/cadence
 
 **Smoke- und Doku-Hooks:** `CADENCE_START_PAGE` (0–7), `CADENCE_LIBRARY_VIEW` (0–3),
 `CADENCE_SHOW_ABOUT`, `CADENCE_SHOW_SHORTCUTS`, `CADENCE_SCREENSHOT`,
-`CADENCE_SCREENSHOT_DELAY`, `CADENCE_SMOKE_CLICK` (x,y), `CADENCE_NO_QUEUE_RESTORE=1` und
+`CADENCE_SCREENSHOT_DELAY`, `CADENCE_SMOKE_CLICK` (x,y), `CADENCE_SMOKE_KEYS` (Tastenliste wie
+`Tab,Space`), `CADENCE_NO_QUEUE_RESTORE=1` und
 `CADENCE_NO_AUTO_SCAN=1` werden nur
 mit `-DCADENCE_ENABLE_TEST_HOOKS=ON` einkompiliert (die CI setzt das, der Standard-Build nicht).
 `CADENCE_DEBUG`, `CADENCE_THEME` (0–2), `CADENCE_UI_SCALE`, `CADENCE_SCAN_ROOT` und
@@ -378,7 +379,9 @@ getaktetes Null-Ausgabegerät für Tests ohne Soundkarte.
 `qml_smoke.sh` prüft zusätzlich, dass jeder Screenshot ein gültiges PNG mit sichtbarem Inhalt
 ist und die acht Seiten sich voneinander unterscheiden. Drei Interaktionspaare klicken auf den
 Sammlungskopf, „Neue Playlist“ im Leerzustand und „Bibliothek öffnen“ in der leeren
-Warteschlange; das Bild muss sich jeweils sichtbar ändern.
+Warteschlange; zwei weitere Paare senden Tastendrücke (`CADENCE_SMOKE_KEYS`: Tab bis zum
+Sortierknopf bzw. zu „Neue Regel“, dann Space) und öffnen so Sortiermenü und Smart-Playlist-Editor.
+Das Bild muss sich jeweils sichtbar ändern.
 
 ## Bewusste Grenzen
 

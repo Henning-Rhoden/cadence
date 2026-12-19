@@ -403,6 +403,16 @@ TEST_CASE("PlayerController exports and imports smart playlists as JSON") {
     REQUIRE(condition.op == "contains");
     REQUIRE(condition.value == "Jazz");
 
+    // Importing the same file again does not create a duplicate name.
+    REQUIRE(p.importSmartPlaylists(singleUrl) == 1);
+    list = p.smartPlaylists();
+    REQUIRE(list.size() == 2);
+    REQUIRE(list.at(1).toMap().value(QStringLiteral("name")).toString() ==
+            QStringLiteral("Jazz Favoriten (2)"));
+    REQUIRE(p.deleteSmartPlaylist(list.at(1).toMap().value(QStringLiteral("id")).toLongLong()));
+    list = p.smartPlaylists();
+    REQUIRE(list.size() == 1);
+
     // The all-playlists export uses an envelope and restores the entry again.
     const QUrl allUrl = QUrl::fromLocalFile(dir.filePath(QStringLiteral("all.json")));
     REQUIRE(p.exportSmartPlaylists(allUrl));

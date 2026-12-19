@@ -4,6 +4,22 @@
 
 All released versions of Cadence and their changes, newest first.
 
+## 0.9.10
+- **Interaction**:
+  - Keyboard: the new-rule button, the template tiles, the play pill, the AND/OR toggle and the
+    sort direction toggle in Smart Playlists are reachable with Tab and react to Space and
+    Enter. The library sort menu can be used with the arrow keys plus Enter/Space; so can the
+    playlist picker and the device popup.
+- **Bug fixes**:
+  - Import: M3U/CUE and smart-playlist imports read with a fixed read limit instead of relying
+    on `size()`. If an imported playlist already uses an existing name, it gets a suffix such
+    as " (2)" instead of a duplicate name.
+  - Smart playlists: limit (at most 1,000,000) and sort field (unknown becomes `title`) are
+    now also checked when creating and editing by hand, not only on import.
+- **Tests**: the QML smoke test sends key presses (`CADENCE_SMOKE_KEYS`) and checks that Tab
+  and Space open the sort menu and the smart-playlist editor. The controller test covers the
+  name suffix, the limit clamp and the read limit.
+
 ## 0.9.9
 - **Interface**:
   - Radio and podcasts: search has its own wrapping row; the radio fields carry short labels.

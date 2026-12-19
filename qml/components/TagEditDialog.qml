@@ -168,6 +168,8 @@ Popup {
                 return
             }
             root.applyFields(data)
+            // Start typing in the title field once the fields are editable.
+            titleField.field.forceActiveFocus()
         }
         function onSaveProgress(done, total) {
             if (!root.saving)

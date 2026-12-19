@@ -370,7 +370,7 @@ tests/qml_smoke.sh build/release/src/app/cadence
 **Smoke- und Doku-Hooks:** `CADENCE_START_PAGE` (0–7), `CADENCE_LIBRARY_VIEW` (0–3),
 `CADENCE_SHOW_ABOUT`, `CADENCE_SHOW_SHORTCUTS`, `CADENCE_SCREENSHOT`,
 `CADENCE_SCREENSHOT_DELAY`, `CADENCE_SMOKE_CLICK` (x,y; mehrere Klicks mit `;` getrennt,
-Rechtsklick als `x,y,right`), `CADENCE_SMOKE_KEYS` (Tastenliste wie `Tab,Space`),
+Rechtsklick als `x,y,right`), `CADENCE_SMOKE_KEYS` (Tastenliste wie `Tab,Space`; `Pause` fügt eine längere Pause ein),
 `CADENCE_SMOKE_SETTLE` (Abstand zwischen letzter Eingabe und Screenshot),
 `CADENCE_NO_QUEUE_RESTORE=1` und
 `CADENCE_NO_AUTO_SCAN=1` werden nur
@@ -379,11 +379,13 @@ mit `-DCADENCE_ENABLE_TEST_HOOKS=ON` einkompiliert (die CI setzt das, der Standa
 `CADENCE_OPEN_PLAYLIST` sind immer verfügbar. `CADENCE_AUDIO_BACKEND=null` nutzt miniaudios
 getaktetes Null-Ausgabegerät für Tests ohne Soundkarte.
 `qml_smoke.sh` prüft zusätzlich, dass jeder Screenshot ein gültiges PNG mit sichtbarem Inhalt
-ist und die acht Seiten sich voneinander unterscheiden. Sieben Interaktionspaare decken den
+ist und die acht Seiten sich voneinander unterscheiden. Acht Interaktionspaare decken den
 Sammlungskopf, „Neue Playlist“ im Leerzustand, „Bibliothek öffnen“ in der leeren Warteschlange,
 das Sortiermenü und den Smart-Playlist-Editor (Tastendrücke über `CADENCE_SMOKE_KEYS`), den
-Duplikate-Dialog (Tab+Leertaste öffnet, Escape schließt) und das Geräte-Popup (Klick, dreimal
-Pfeil runter, Leertaste) ab. Das Bild muss sich jeweils sichtbar ändern.
+Duplikate-Dialog (Tab+Leertaste öffnet, Escape schließt), das Geräte-Popup (Klick, dreimal
+Pfeil runter, Leertaste) und die Playlist-Auswahl ab (Rechtsklick auf eine Test-WAV, Kontextmenü
+per Tastatur, Auswahl der zweiten Playlist; geprüft wird auch die Datenbank). Das Bild muss sich
+jeweils sichtbar ändern; der Test nennt die geänderten Pixel je Paar.
 
 ## Bewusste Grenzen
 

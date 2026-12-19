@@ -6,7 +6,10 @@ Popup {
     id: root
     modal: true
     focus: true
-    onOpened: UiState.modalCount += 1
+    onOpened: {
+        UiState.modalCount += 1
+        eqSwitch.forceActiveFocus()
+    }
     onClosed: UiState.modalCount = Math.max(0, UiState.modalCount - 1)
     anchors.centerIn: Overlay.overlay
     width: Math.min(820, Overlay.overlay ? Overlay.overlay.width - 48 : 820)
@@ -111,9 +114,10 @@ Popup {
                         radius: Theme.radiusM
                         // The applied preset is highlighted, so a tap always shows a visible result.
                         readonly property bool active: Player.eqPreset === presetChip.modelData
-                        color: active ? Theme.accentSoft : (chipHh.hovered ? Theme.bg4 : Theme.bg3)
+                        color: active ? Theme.accentSoft
+                                      : (chipHh.hovered || activeFocus ? Theme.bg4 : Theme.bg3)
                         border.width: 1
-                        border.color: active ? Theme.accent : "transparent"
+                        border.color: active || activeFocus ? Theme.accent : "transparent"
                         Text {
                             id: presetLabel
                             anchors.centerIn: parent
@@ -125,6 +129,10 @@ Popup {
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("EQ-Preset %1").arg(presetChip.modelData)
                         Accessible.onPressAction: Player.applyEqPreset(presetChip.modelData)
+                        activeFocusOnTab: true
+                        Keys.onSpacePressed: (e) => { Player.applyEqPreset(presetChip.modelData); e.accepted = true }
+                        Keys.onReturnPressed: (e) => { Player.applyEqPreset(presetChip.modelData); e.accepted = true }
+                        Keys.onEnterPressed: (e) => { Player.applyEqPreset(presetChip.modelData); e.accepted = true }
                         HoverHandler { id: chipHh; cursorShape: Qt.PointingHandCursor }
                         TapHandler {
                             onTapped: {

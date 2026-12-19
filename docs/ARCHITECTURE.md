@@ -398,7 +398,10 @@ ist – Deutsch bleibt die Referenzsprache. Die Engine- und Tag-Fehlercodes werd
   die rechte PlayerBar-Gruppe hat 300 px (schmal 252 px), damit alle Regler sichtbar bleiben
   und das Geräte-Popup innerhalb des Fensters öffnet. `DevicePopup` und `PlaylistPicker` setzen den
   Tastaturzeiger in `onAboutToShow` auf den ersten Eintrag, damit er nach der Öffnungsanimation
-  nicht mehr zurückgesetzt wird.
+  nicht mehr zurückgesetzt wird. Im Equalizer sind die Preset-Kacheln per Tab erreichbar und
+  reagieren auf Space/Enter; die Checkbox „Inhalt der Warteschlange übernehmen“ im
+  Playlist-Dialog ist ebenfalls per Tab/Space/Enter schaltbar. `TagEditDialog` setzt den Fokus
+  nach dem Laden ins Titelfeld.
 * Die acht Seiten (Wiedergabe, Queue, Bibliothek, Playlists, Smart Playlists, Radio, Podcasts,
   Einstellungen) teilen sich Seitenränder, Header-Hierarchie und Hover-/Fokus-Sprache.
   Bibliothek und Playlists nutzen Karten bzw. Listen mit echten Covern; Queue, Bibliothek und
@@ -544,16 +547,22 @@ Für die Oberfläche gibt es `tests/qml_smoke.sh`: Es startet die App achtmal (e
 offscreen, lässt sie über `CADENCE_SCREENSHOT` genau ein Bild rendern, prüft mit Pillow, dass
 es ein gültiges PNG mit sichtbarem Inhalt ist und die Seiten sich unterscheiden, und durchsucht
 das Log nach QML-Fehlern (`is not a type`, `ReferenceError`, `Binding loop`, …). Damit ist jede
-Seite und jede Karte mindestens einmal instanziiert. Dazu kommen sieben Interaktionspaare:
+Seite und jede Karte mindestens einmal instanziiert. Dazu kommen acht Interaktionspaare:
 Drei klicken mit `CADENCE_SMOKE_CLICK` auf den Sammlungskopf (ohne/mit Klick), auf „Neue Playlist“
 im Leerzustand und auf „Bibliothek öffnen“ in der leeren Warteschlange; zwei Paare senden
 Tastendrücke über `CADENCE_SMOKE_KEYS` (zehnmal Tab bis zum Sortierknopf bzw. elfmal Tab bis
 „Neue Regel“, dann Space) und öffnen damit Sortiermenü und Smart-Playlist-Editor; ein Paar prüft
 den Duplikate-Dialog (Tab+Leertaste öffnet, Escape schließt), ein weiteres das Geräte-Popup
-(Klick, dreimal Pfeil runter, Leertaste ändert ReplayGain/Crossfade). Klicks und Tasten landen
+(Klick, dreimal Pfeil runter, Leertaste ändert ReplayGain/Crossfade), und das achte die
+Playlist-Auswahl: Der Test erzeugt eine kleine WAV-Datei, liest sie in eine frische Bibliothek
+ein, legt die Playlists „Alpha“ und „Beta“ an, öffnet per Rechtsklick und Tastatur das
+Kontextmenü, wählt die zweite Playlist mit Pfeil runter und Leertaste und prüft in der
+Datenbank, dass der Titel in „Beta“ und nicht in „Alpha“ gelandet ist. Klicks und Tasten landen
 spät im Zeitfenster, Mausbewegung, Druck und Loslassen sind getrennte Schritte, und Tasten
-folgen nach dem Klick, damit die Eingaben unter xcb zuverlässig ankommen. Pillow prüft jeweils,
-dass sich das Bild sichtbar ändert. Die CI
+folgen nach dem Klick, damit die Eingaben unter xcb zuverlässig ankommen; `CADENCE_SMOKE_KEYS`
+kennt dafür `Pause` (400 ms Pause, etwa für ein Popup, das per Taste öffnet und erst Fokus
+bekommen muss). Pillow prüft, dass sich das Bild sichtbar ändert, und nennt die Pixelzahl je
+Paar, damit die Schwellen nicht knapp werden. Die CI
 nutzt dasselbe Skript, die Screenshots für die Doku entstehen weiterhin über
 `CADENCE_START_PAGE`, `CADENCE_LIBRARY_VIEW` und `CADENCE_SCREENSHOT`.
 `docs/screenshots` (deutsch) und `docs/screenshots/en` (englisch, `LANG=en_US.UTF-8`) entstehen

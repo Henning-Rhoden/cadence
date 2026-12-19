@@ -10,12 +10,19 @@ Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuer
     Leertaste/Enter schaltet die Auswahl um, Escape schließt.
   - Geräte-Popup und Playlist-Auswahl: Der Tastaturzeiger steht nach dem Öffnen auf dem ersten
     Eintrag, auch wenn die Öffnungsanimation noch läuft.
+  - Weitere Dialoge: Die EQ-Preset-Kacheln und die Checkbox „Inhalt der Warteschlange
+    übernehmen“ sind per Tab erreichbar und reagieren auf Leertaste/Enter. Der Tag-Editor setzt
+    den Fokus nach dem Laden ins Titelfeld; Info-, Tastenkürzel- und Bestätigungsdialoge sind
+    mit Tab und Escape bedienbar.
 - **Tests**: Der QML-Smoke-Test ist unter xcb zuverlässig: Klicks und Tasten kommen spät im
   Zeitfenster, Mausbewegung, Druck und Loslassen sind getrennt, Tasten folgen nach dem Klick.
   Neu sind zwei Interaktionspaare für den Duplikate-Dialog (Tab+Leertaste öffnet, Escape schließt)
   und das Geräte-Popup (Klick, dann dreimal Pfeil runter und Leertaste ändern ReplayGain/Crossfade);
-  der Test meldet „all 8 pages and 7 interactions ok“. `CADENCE_SMOKE_CLICK` erlaubt mehrere
-  Klicks (`x,y;x,y`) und Rechtsklicks (`x,y,right`), `CADENCE_SMOKE_SETTLE` verlängert den
+  der Test meldet „all 8 pages and 8 interactions ok“. Ein weiteres Paar prüft die
+  Playlist-Auswahl mit einer erzeugten Test-WAV, zwei angelegten Playlists und einer
+  Datenbankkontrolle (Titel landet in der zweiten Playlist). Der Test nennt die geänderten
+  Pixel je Paar. `CADENCE_SMOKE_CLICK` erlaubt mehrere Klicks (`x,y;x,y`) und Rechtsklicks
+  (`x,y,right`), `CADENCE_SMOKE_KEYS` kennt `Pause`, `CADENCE_SMOKE_SETTLE` verlängert den
   Abstand zwischen letzter Eingabe und Screenshot.
 - **Doku**: Alle Screenshots (deutsch und englisch) und die 800-Pixel-Vorschaubilder wurden mit
   Demobibliothek und Coverbildern neu erstellt.

@@ -554,20 +554,25 @@ Item {
                 visible: !editPopup.renaming
                 spacing: 10
                 Rectangle {
+                    id: queueCheck
                     width: 18; height: 18; radius: 5
                     anchors.verticalCenter: parent.verticalCenter
                     color: editPopup.queueMode ? Theme.accent : "transparent"
-                    border.width: 1
-                    border.color: editPopup.queueMode ? Theme.accent : Theme.strokeStrong
+                    border.width: activeFocus ? 2 : 1
+                    border.color: editPopup.queueMode || activeFocus ? Theme.accent : Theme.strokeStrong
+                    Accessible.role: Accessible.CheckBox
+                    Accessible.name: qsTr("Inhalt der Warteschlange übernehmen")
+                    Accessible.checked: editPopup.queueMode
+                    Accessible.onPressAction: editPopup.queueMode = !editPopup.queueMode
+                    activeFocusOnTab: true
+                    Keys.onSpacePressed: (e) => { editPopup.queueMode = !editPopup.queueMode; e.accepted = true }
+                    Keys.onReturnPressed: (e) => { editPopup.queueMode = !editPopup.queueMode; e.accepted = true }
+                    Keys.onEnterPressed: (e) => { editPopup.queueMode = !editPopup.queueMode; e.accepted = true }
                     Icon {
                         anchors.centerIn: parent
                         visible: editPopup.queueMode
                         name: "check"; size: 11; color: Theme.textOnAccent
                     }
-                    Accessible.role: Accessible.CheckBox
-                    Accessible.name: qsTr("Inhalt der Warteschlange übernehmen")
-                    Accessible.checked: editPopup.queueMode
-                    Accessible.onPressAction: editPopup.queueMode = !editPopup.queueMode
                     TapHandler { onTapped: editPopup.queueMode = !editPopup.queueMode }
                 }
                 Text {

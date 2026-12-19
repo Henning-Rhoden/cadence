@@ -253,12 +253,24 @@ int main(int argc, char* argv[]) {
         });
         // Deterministic keyboard input for the QML smoke test: a comma-separated list of key
         // names (Tab, Space, Return, Enter, Up, Down, Escape), sent one step after the other.
+        // "Pause" inserts a longer gap (for a popup that opens from a key and still needs focus).
         // Keys come after a click when both are set, so "open popup, then choose" works.
+        const int keyStep = 80;
+        const int keyPause = 400;
+        struct KeyPress {
+            int key = 0;
+            int at = 0; // offset from the first key
+        };
         const QStringList keyTokens =
             qEnvironmentVariable("CADENCE_SMOKE_KEYS").split(',', Qt::SkipEmptyParts);
-        QList<int> keys;
+        QList<KeyPress> keys;
+        int keyAt = 0;
         for (const QString& rawToken : keyTokens) {
             const QString token = rawToken.trimmed();
+            if (token.compare(QLatin1String("Pause"), Qt::CaseInsensitive) == 0) {
+                keyAt += keyPause;
+                continue;
+            }
             int key = 0;
             if (token.compare(QLatin1String("Tab"), Qt::CaseInsensitive) == 0)
                 key = Qt::Key_Tab;
@@ -274,10 +286,11 @@ int main(int argc, char* argv[]) {
                 key = Qt::Key_Down;
             else if (token.compare(QLatin1String("Escape"), Qt::CaseInsensitive) == 0)
                 key = Qt::Key_Escape;
-            if (key != 0)
-                keys << key;
+            if (key != 0) {
+                keys << KeyPress{key, keyAt};
+                keyAt += keyStep;
+            }
         }
-        const int keyStep = 80;
         // One or more clicks, separated by ';': "x,y", "x,y;x,y" or "x,y,right" for a right click.
         struct Click {
             QPointF pos;
@@ -303,8 +316,7 @@ int main(int argc, char* argv[]) {
         if (settle <= 0)
             settle = 300;
         const int clickSpan = 150 * std::max(0, static_cast<int>(clicks.size()) - 1);
-        const int eventStart =
-            std::max(100, delay - settle - keyStep * static_cast<int>(keys.size()) - clickSpan);
+        const int eventStart = std::max(100, delay - settle - keyAt - clickSpan);
         const auto sendMouse = [&engine](QEvent::Type type, const QPointF& pos, Qt::MouseButton button,
                                          Qt::MouseButtons buttons) {
             if (engine.rootObjects().isEmpty())
@@ -342,13 +354,13 @@ int main(int argc, char* argv[]) {
                 QKeyEvent event(type, key, Qt::NoModifier);
                 QCoreApplication::sendEvent(window, &event);
             };
-            int at = keyStart;
-            for (const int key : keys) {
+            for (const KeyPress& k : keys) {
                 // Press and release are separate steps: key events sent back-to-back in one
                 // callback can get lost while a popup takes focus.
+                const int key = k.key;
+                const int at = keyStart + k.at;
                 QTimer::singleShot(at, &app, [sendKey, key] { sendKey(QEvent::KeyPress, key); });
                 QTimer::singleShot(at + 30, &app, [sendKey, key] { sendKey(QEvent::KeyRelease, key); });
-                at += keyStep;
             }
         }
         QTimer::singleShot(delay, &app, [&app, &engine, shotPath] {

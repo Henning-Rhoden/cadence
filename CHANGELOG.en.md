@@ -10,13 +10,18 @@ All released versions of Cadence and their changes, newest first.
     Space/Enter toggles the selection, Escape closes.
   - Device popup and playlist picker: the keyboard cursor starts on the first entry after
     opening, even while the opening animation is still running.
+  - More dialogs: the EQ preset tiles and the “Inhalt der Warteschlange übernehmen” checkbox
+    are reachable with Tab and react to Space/Enter. The tag editor focuses the title field
+    once loaded; info, shortcuts and confirmation dialogs work with Tab and Escape.
 - **Tests**: the QML smoke test is reliable under xcb: clicks and keys arrive late in the time
   window, mouse move, press and release are separate steps, and keys follow after the click.
   Two new interaction pairs cover the duplicates dialog (Tab+Space opens, Escape closes) and the
   device popup (click, then Down three times and Space change ReplayGain/Crossfade); the test
-  reports “all 8 pages and 7 interactions ok”. `CADENCE_SMOKE_CLICK` accepts several clicks
-  (`x,y;x,y`) and right clicks (`x,y,right`); `CADENCE_SMOKE_SETTLE` extends the gap between the
-  last input and the screenshot.
+  reports “all 8 pages and 8 interactions ok”. One more pair checks the playlist picker with a
+  generated test WAV, two seeded playlists and a database check (the track lands in the second
+  playlist). The test prints the changed pixel count per pair. `CADENCE_SMOKE_CLICK` accepts
+  several clicks (`x,y;x,y`) and right clicks (`x,y,right`); `CADENCE_SMOKE_KEYS` understands
+  `Pause`; `CADENCE_SMOKE_SETTLE` extends the gap between the last input and the screenshot.
 - **Docs**: all screenshots (German and English) and the 800-pixel thumbnails were recreated
   with a demo library and cover art.
 

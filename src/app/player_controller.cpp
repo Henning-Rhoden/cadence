@@ -116,6 +116,9 @@ PlayerController::PlayerController(QObject* parent)
     seekTimer_.setInterval(25);
     connect(&seekTimer_, &QTimer::timeout, this, &PlayerController::applySeek);
 
+    streamReconnectTimer_.setSingleShot(true);
+    connect(&streamReconnectTimer_, &QTimer::timeout, this, &PlayerController::reconnectLiveStream);
+
     connect(&devices_, &DeviceManager::devicesChanged, this, &PlayerController::devicesChanged);
     connect(&devices_, &DeviceManager::deviceIndexChanged, this, &PlayerController::deviceIndexChanged);
     connect(&devices_, &DeviceManager::notify, this, &PlayerController::notify);
@@ -211,7 +214,7 @@ QStringList PlayerController::features() const {
         tr("Cover aus Tags oder cover.jpg"),
         tr("Online-Metadaten & Cover (MusicBrainz)"),
         tr("Lyrics lokal oder über LRCLIB"),
-        tr("Internetradio über Radio-Browser"),
+        tr("Internetradio (Name, Genre, Land) mit Favoriten"),
         tr("Podcasts per iTunes-Suche und RSS/Atom"),
         tr("ListenBrainz-Scrobbling (Token im Schlüsselbund, sonst QSettings)"),
         tr("Scrobbles offline speichern und nachsenden"),

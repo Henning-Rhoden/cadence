@@ -244,8 +244,13 @@ bekommt eine Meldung. So kann ein fehlerhafter oder bösartiger Server den Speic
   `\\` und `"` werden maskiert) und anschließender Cover-Art-Archive-Download; temporäre
   Cover-Dateien werden vor einem neuen Download und beim Beenden gelöscht. Der Dialog übernimmt
   Titel, Albuminterpret, Jahr und Cover in den Tag-Editor, gespeichert wird erst mit „Speichern“.
-* `RadioController`: Radio-Browser-Suche mit Namens-/Genre-Filter, Favoriten als JSON in
-  `radio/favorites`; Sender werden als HTTP(S)-Stream an die Queue gegeben.
+* `RadioController`: Radio-Browser-Suche nach Name, Genre und Land. Tags werden klein
+  geschrieben, weil der Server die Tag-Suche case-sensitiv filtert; deutsche Ländernamen (und
+  ISO-Codes) werden auf `countrycode` abgebildet, unbekannte Namen gehen als `country` an die
+  API. Ein Suchlauf probiert nacheinander `all.api.radio-browser.info`, `de1` und `de2`;
+  übernommen werden nur `http(s)`-Sender (`url_resolved`, sonst `url`), getrimmt und mit
+  normalisiertem Schema. Favoriten liegen als JSON in `radio/favorites` (max. 200, älteste
+  fallen heraus) und lassen sich in der Favoritenleiste direkt entfernen.
 * `PodcastController`: iTunes-Suche, Abos als RSS-URLs in `podcasts/subscriptions`, Laden und
   Parsen des Feeds (RSS 2.0 und Atom) inklusive Episodentitel, Dauer und Enclosure-URL. Der
   Parser versteht verschachteltes HTML und numerische Entities; `stripTags()` beachtet dabei
@@ -253,9 +258,13 @@ bekommt eine Meldung. So kann ein fehlerhafter oder bösartiger Server den Speic
   (`HH:MM:SS`, `MM:SS` oder Sekunden) wird nach `durationMs` umgerechnet. Fortschritt und
   „gehört“-Status jeder Folge liegen URL-basiert unter `podcasts/progress` in `QSettings` (max. 500,
   die ältesten fallen heraus); `recordProgress()` speichert die Position gedrosselt (Änderungen ab
-  1 s) und markiert ab 95 % als gehört. `PlayerController::loadIndex()` setzt Streams an der
-  gespeicherten Position fort, `tick()` meldet die Position alle 5 s und beim Titelwechsel, Pause
-  und Stop.
+  1 s) und markiert ab 95 % als gehört. `PlayerController::loadIndex()` setzt Podcast-Folgen an
+  der gespeicherten Position fort, `tick()` meldet die Position alle 5 s und beim Titelwechsel,
+  Pause und Stop. Live-Radio-Streams tragen `TrackRecord::liveStream = true` und sind davon
+  ausgenommen: Sie schreiben keinen Podcast-Fortschritt, werden nicht fortgesetzt und nicht in
+  der Sitzung gespeichert. Fällt ein Live-Stream aus, versucht `handleLiveStreamLost()` es nach
+  2 s bis zu dreimal erneut (`reconnectLiveStream()`), ein stabiler Lauf von 10 s setzt den Zähler
+  zurück; danach stoppt Cadence sauber.
 * `Scrobbler`: ListenBrainz `playing-now` und `single`-Import mit `duration_ms` in
   `additional_info`; der Token liegt im System-Schlüsselbund (QtKeychain, Service „Cadence“),
   ein alter `scrobble/token`-Wert in `QSettings` wird migriert, und ohne Schlüsselbund-Dienst
@@ -277,7 +286,10 @@ bereits laufende Instanz weiter und holen deren Fenster nach vorn; der Screensho
 ## Warteschlange über Neustarts
 
 `session::saveQueue()` (`src/app/session_state.*`) schreibt beim Beenden Queue-Pfade, aktuellen
-Index und Position als kompaktes JSON nach `QSettings`. `PlayerController` unterscheidet dabei drei
+Index und Position als kompaktes JSON nach `QSettings`. Einträge mit `liveStream` werden dabei
+übersprungen und der aktuelle Index entsprechend angepasst; enthält die Queue nur einen
+Live-Stream, entfernt `saveQueue()` die gespeicherten Schlüssel. `saveQueuePosition()` schreibt
+für Live-Streams keine Position. `PlayerController` unterscheidet dabei drei
 Anlässe: Strukturänderungen (Queue, Index, Titel) schreiben die volle Queue, reine
 Einstellungsänderungen nur `PlaybackSettings`, und die periodische Positionsspeicherung (alle 10 s)
 nutzt `session::saveQueuePosition()`, das nur `queue/positionMs` setzt. So wird eine große Queue
@@ -480,7 +492,7 @@ erwarteten Band, Bass vor Höhen, Auslaufen in Stille) und das Veröffentlichen 
 (`LIMIT/OFFSET`, Wildcard-Escaping), der `removeMissing`-Sweep mit Keep-Liste und ein
 Crossfade-Fall, in dem `setNext` einen laufenden Übergang nicht neu startet. Dazu kommen der
 exakte Album-/Künstler-Drilldown samt Disc-/Track-Reihenfolge, die Albuminterpret-/Kommentar-
-Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 144 Testfälle. Dazu kommen Tests für die Ordnerabfragen und die Ordneransicht des Modells,
+Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 157 Testfälle. Dazu kommen Tests für die Ordnerabfragen und die Ordneransicht des Modells,
 die Dubletten-Gruppierung, Podcast-Dauerformate und Fortschritt/Gehört-Status, eigene EQ-Presets
 (inklusive Neustart-Persistenz) und den Wellenform-Cache auf Datenträger. Neu sind Tests für den `LibraryWatcher` (verschachtelte Ordner,
 Symlink-Schleifen) und den Crossfade-Übergang vor dem Titelende. Neu in 0.9.1 sind Tests für die
@@ -496,7 +508,9 @@ der Podcast-Parser (RSS mit verschachteltem HTML sowie Atom), der Sleep-Timer, d
 Cover-Schreiben für AIFF sowie die Schutzfälle für Stream-Waveform, ungültige Podcast-URLs,
 veraltete Tag-Editor-Antworten und fehlende Bibliothekspfade. Zeitbasierte Warteschleifen laufen über `tests/wait_until.hpp`, damit
 Timeouts nicht pro Test anders ausfallen; der Controller-Test wartet auf Zustände statt auf feste
-Schlafzeiten.
+Schlafzeiten. Neu in 0.9.7 sind Tests für die Radio-Such-URL (Genre klein geschrieben,
+Länderzuordnung, ISO-Codes), die Server-Reihenfolge, das Entfernen und die Grenze der Favoriten
+sowie das Überspringen von Live-Streams in der Sitzung.
 
 CI baut mit `-Werror` und prüft clang-format/clang-tidy. Der ASan/UBSan-Job baut mit
 `CADENCE_BUILD_APP=ON` und `CADENCE_ENABLE_TEST_HOOKS=ON`, deckt also neben dem Kern auch
@@ -557,7 +571,7 @@ setzt ein Atomic-Flag die Filterzustände (`z1/z2`) beim nächsten Audioblock zu
 Signalpfadwechsel kein Knacken erzeugt. Die Pegelanzeige in `AudioEngine` wird nach dem Clamping
 gemessen, zeigt also das tatsächlich hörbare Signal.
 
-## Bekannte Grenzen (Stand 0.9.6)
+## Bekannte Grenzen (Stand 0.9.7)
 
 - `PlayerController` bleibt eine breite QML-Fassade (nach Themen in `player_*.cpp` geteilt); die
   vielen `Q_INVOKABLE`-Methoden sind Teil der QML-API.

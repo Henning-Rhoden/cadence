@@ -55,9 +55,11 @@
 - **A library with depth** – albums and artists open their exact track list in disc/track
   order. Root chips filter the view, multi-select enables batch tags, queue and playlist
   targets, and “Properties” shows format, bitrate, path and listening stats.
-- **More than local files** – internet radio from the Radio-Browser directory with favourites,
-  podcast search via iTunes plus RSS episodes, lyrics from `.lrc`/`.txt` or LRCLIB, and
-  MusicBrainz/Cover Art Archive for metadata and artwork.
+- **More than local files** – internet radio from the Radio-Browser directory with search by
+  name, genre and country (German country names such as “Deutschland” are recognised),
+  favourites to play and remove, and automatic reconnects on dropouts, podcast search via
+  iTunes plus RSS episodes, lyrics from `.lrc`/`.txt` or LRCLIB, and MusicBrainz/Cover Art
+  Archive for metadata and artwork.
 - **Your desktop** – three themes (dark, light, contrast), scalable type, freely assignable
   keyboard shortcuts, sleep timer, tray menu with notifications, a single instance for file
   hand-offs and restored window size/position.
@@ -163,7 +165,7 @@
 | Smart Playlists | Rule engine (nested AND/OR groups), templates, full rule editor, limit and sorting, live evaluation |
 | Up next | Column with the next three tracks, jump straight to the queue |
 | Visualization | Live spectrum from the audio callback: 32 logarithmic bands as a crown of bars around the cover, ambient colours taken from the cover palette |
-| Online | MusicBrainz search + Cover Art Archive, local and LRCLIB lyrics, Radio-Browser with favourites, iTunes podcast search + RSS subscriptions with progress and heard state, optional ListenBrainz scrobbling (failed scrobbles are saved offline, max. 100, and resent automatically) |
+| Online | MusicBrainz search + Cover Art Archive, local and LRCLIB lyrics, Radio-Browser with name/genre/country search and favourites (max. 200), iTunes podcast search + RSS subscriptions with progress and heard state, optional ListenBrainz scrobbling (failed scrobbles are saved offline, max. 100, and resent automatically) |
 | Import/export | M3U/M3U8 and CUE import, playlist and queue export as M3U8 |
 | Integration | MPRIS, media keys, lock screen, `playerctl`, tray with notifications, single-instance file hand-off |
 | Metadata | TagLib read **and write** (in a worker thread with progress, the UI stays responsive; atomic via a temporary copy and rename); genre, year, track/disc, comment, album artist; ReplayGain tags; replace/remove cover; artwork from ID3v2, FLAC, MP4, OGG/Opus, WAV and folder files; online suggestions |
@@ -200,8 +202,11 @@ technical data and listening stats. Hovering the waveform shows the target time.
 queue asks for confirmation, and tooltips explain the icons in the narrow sidebar. Artwork is
 loaded asynchronously, validated and cached.
 
-Radio and podcasts live on their own sidebar pages (keys `6` and `7`). Radio plays straight from
-the directory and keeps favourites locally; podcast subscriptions are stored as RSS URLs in the
+Radio and podcasts live on their own sidebar pages (keys `6` and `7`). Radio searches by name,
+genre and country (German country names such as “Deutschland” or “Österreich” are mapped to ISO
+codes) and falls back to alternative servers when one is unreachable. A station plays directly;
+favourites stay local and can be removed with the “×” in the favourites bar. When a live stream
+drops, Cadence retries up to three times. Podcast subscriptions are stored as RSS URLs in the
 settings. The lyrics button in the player bar opens the lyrics dialog and highlights the current
 line for timed `.lrc` or LRCLIB text. Online features are optional and never block local
 playback.
@@ -333,7 +338,7 @@ cmake --build build/asan && ctest --test-dir build/asan
 cmake --preset tsan && cmake --build --preset tsan && ctest --test-dir build/tsan
 ```
 
-There are currently 152 Catch2 test cases; they cover the core, the app layer and QML-facing
+There are currently 157 Catch2 test cases; they cover the core, the app layer and QML-facing
 controllers.
 
 The UI can load without a display:
@@ -386,6 +391,9 @@ the system keychain (QtKeychain) and only falls back to `QSettings` without a ke
   `LibraryWatcher`.
 - Only English is translated so far (`translations/cadence_en.ts`); other languages fall back to
   the German source language. New catalogues can be created with `lupdate`.
+- Live radio streams are neither resumed nor saved with the queue; after a restart the queue is
+  empty (favourites remain). Podcast episodes keep their progress. The Radio-Browser country
+  filter expects English names or ISO codes; common German names are translated automatically.
 - Album and artist views fetch page by page; very large collections still need a full initial
   scan before they feel instant.
 - Playing from the library (row, folder, enqueue all) runs the query in the background on its

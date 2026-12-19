@@ -120,14 +120,9 @@ int PlayerController::removeLibraryPaths(const QStringList& paths) {
 }
 
 void PlayerController::enqueueStream(const QString& title, const QString& subtitle, const QString& url) {
-    const QUrl u(url);
-    if (!u.isValid() || (u.scheme() != QLatin1String("http") && u.scheme() != QLatin1String("https")))
-        return;
     TrackRecord rec;
-    rec.path = url.toStdString();
-    rec.title = title.toStdString();
-    rec.artist = subtitle.toStdString();
-    rec.album = tr("Stream").toStdString();
+    if (!makeStreamRecord(title, subtitle, url, /*live=*/false, rec))
+        return;
     queue_.append(rec);
     preloadNext();
     scheduleStateSave();

@@ -56,9 +56,11 @@
 - **Bibliothek mit Tiefe** – Alben und Künstler öffnen ihre exakte Trackliste in Disc-/Track-
   Reihenfolge. Root-Chips filtern die Ansicht, Mehrfachauswahl erlaubt Batch-Tags, Queue- und
   Playlist-Ziele, und „Eigenschaften“ zeigt Format, Bitrate, Pfad und Hörstatistik.
-- **Mehr als lokale Dateien** – Internetradio aus dem Radio-Browser-Verzeichnis mit Favoriten,
-  Podcast-Suche über iTunes plus RSS-Folgen, Lyrics aus `.lrc`/`.txt` oder LRCLIB und
-  MusicBrainz/Cover Art Archive für Metadaten und Cover.
+- **Mehr als lokale Dateien** – Internetradio aus dem Radio-Browser-Verzeichnis mit Suche nach
+  Name, Genre und Land (deutsche Ländernamen wie „Deutschland“ werden erkannt), Favoriten zum
+  Abspielen und Entfernen und automatischem Neuverbinden bei Abbrüchen, Podcast-Suche über
+  iTunes plus RSS-Folgen, Lyrics aus `.lrc`/`.txt` oder LRCLIB und MusicBrainz/Cover Art
+  Archive für Metadaten und Cover.
 - **Dein Desktop** – Drei Themes (Dunkel, Hell, Kontrast), skalierbare Schrift, frei belegbare
   Tastenkürzel, Sleep-Timer, Tray-Menü mit Benachrichtigungen, eine einzige Instanz für alle
   Dateiübergaben und wiederhergestellte Fenstergröße und -position.
@@ -165,7 +167,7 @@
 | Smart Playlists | Regel-Engine (verschachtelte AND/OR-Gruppen), Vorlagen, vollständiger Regel-Editor, Limit und Sortierung, Live-Auswertung |
 | Up next | Spalte mit den nächsten drei Titeln, direkter Sprung in die Queue |
 | Visualisierung | Live-Spektrum aus dem Audio-Callback: 32 logarithmische Bänder, Krone aus Balken um das Cover, Ambient-Farben aus der Cover-Palette |
-| Online | MusicBrainz-Suche + Cover Art Archive, Lyrics lokal und via LRCLIB, Radio-Browser mit Favoriten, iTunes-Podcastsuche + RSS-Abos mit Fortschritt und Gehört-Markierung, optionales ListenBrainz-Scrobbling (fehlgeschlagene Scrobbles werden offline gespeichert, max. 100, und automatisch nachgesendet) |
+| Online | MusicBrainz-Suche + Cover Art Archive, Lyrics lokal und via LRCLIB, Radio-Browser mit Name-/Genre-/Ländersuche und Favoriten (max. 200), iTunes-Podcastsuche + RSS-Abos mit Fortschritt und Gehört-Markierung, optionales ListenBrainz-Scrobbling (fehlgeschlagene Scrobbles werden offline gespeichert, max. 100, und automatisch nachgesendet) |
 | Import/Export | M3U/M3U8- und CUE-Import, Playlist- und Queue-Export als M3U8 |
 | Integration | MPRIS, Media-Tasten, Sperrbildschirm, `playerctl`, Tray mit Benachrichtigungen, Single-Instance-Dateiübergabe |
 | Metadaten | TagLib lesen **und schreiben** (im Hintergrund-Thread mit Fortschritt, die UI bleibt bedienbar; atomar über eine temporäre Kopie und Umbenennen); Genre, Jahr, Track/Disc, Kommentar, Albuminterpret; ReplayGain-Tags; Cover ersetzen/entfernen; Cover aus ID3v2, FLAC, MP4, OGG/Opus, WAV und Ordnerdateien; Online-Vorschläge |
@@ -205,9 +207,12 @@ der Wellenform zeigt eine Einblendung die Zielzeit. Die Warteschlange wird erst 
 Rückfrage geleert, und in der schmalen Sidebar erklären Tooltips die Icons. Cover werden
 asynchron geladen, auf Plausibilität geprüft und gecacht.
 
-Radio und Podcasts liegen unter eigenen Seiten in der Sidebar (Tasten `6` und `7`). Radio sendet
-direkt aus dem Verzeichnis, Favoriten bleiben lokal gespeichert; Podcast-Abos werden als RSS-URLs
-in den Einstellungen gehalten. Die Lyrics-Schaltfläche in der Player-Leiste öffnet den
+Radio und Podcasts liegen unter eigenen Seiten in der Sidebar (Tasten `6` und `7`). Radio sucht
+nach Name, Genre und Land (deutsche Ländernamen wie „Deutschland“ oder „Österreich“ werden auf
+ISO-Codes abgebildet) und weicht bei Serverproblemen auf Ausweichserver aus. Ein Sender lässt
+sich direkt abspielen; Favoriten bleiben lokal gespeichert und lassen sich in der Favoritenleiste
+über das „×“ wieder entfernen. Bricht ein Live-Stream ab, versucht Cadence es bis zu dreimal
+erneut. Podcast-Abos werden als RSS-URLs in den Einstellungen gehalten. Die Lyrics-Schaltfläche in der Player-Leiste öffnet den
 Lyrics-Dialog und markiert bei zeitgesteuerten `.lrc`- oder LRCLIB-Texten die aktuelle Zeile.
 Online-Funktionen sind optional und blockieren die lokale Wiedergabe nie.
 
@@ -339,7 +344,7 @@ cmake --build build/asan && ctest --test-dir build/asan
 cmake --preset tsan && cmake --build --preset tsan && ctest --test-dir build/tsan
 ```
 
-Aktuell sind es 152 Catch2-Testfälle; sie decken Kern, App-Schicht und QML-nahe Controller ab.
+Aktuell sind es 157 Catch2-Testfälle; sie decken Kern, App-Schicht und QML-nahe Controller ab.
 
 Die Oberfläche lässt sich ohne Display laden:
 
@@ -389,6 +394,10 @@ liegt im System-Schlüsselbund (QtKeychain) und fällt nur ohne Schlüsselbund-D
   und nachgesendet, sobald Verbindung und Token da sind; „playing now“ wird nicht gespeichert.
 - Wellenform-Peaks liegen zusätzlich im Nutzer-Cache (`waveforms/*.wfp`); die Dateien lassen sich
   jederzeit löschen. Podcast-Fortschritt und eigene EQ-Presets stehen in `QSettings`.
+- Live-Radio-Streams werden weder fortgesetzt noch mit der Warteschlange gespeichert; nach einem
+  Neustart ist die Warteschlange leer (Favoriten bleiben). Podcast-Folgen behalten ihren
+  Fortschritt. Den Radio-Browser-Suchfilter für Länder erwartet englische Namen oder ISO-Codes;
+  gängige deutsche Namen werden automatisch übersetzt.
 - Crossfade mischt die letzten Frames anhand des tatsächlichen Decoder-Endes (Lookahead), nicht
   anhand der Container-Dauer. Sehr kurze Folgetitel begrenzen die Überblendung auf 40 % ihrer
   Länge. `PlayerController` bleibt eine breite QML-Fassade (in `player_*.cpp` geteilt); die

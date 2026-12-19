@@ -4,6 +4,34 @@
 
 All released versions of Cadence and their changes, newest first.
 
+## 0.9.7
+- **Bug fixes**:
+  - Radio: the genre search now sends tags in lower case to Radio-Browser. “Jazz” and
+    “classical” return results again; before, the case-sensitive tag filter always returned 0.
+  - Radio: a search starts from any single field (name, genre or country), not only from a
+    name. The new country field understands German country names (e.g. “Deutschland”,
+    “Österreich”, “Türkei”) and ISO codes; unknown names go to the API as `country`.
+  - Radio: only `http(s)` stations are accepted now; if `url_resolved` is missing, `url` is
+    used. URLs are trimmed and the scheme is lower-cased. Invalid JSON answers report
+    “Invalid response from Radio-Browser” instead of “No stations found”.
+  - Radio favourites: every chip has an “×” to remove it, and the bar scrolls horizontally
+    instead of running out of the window with many favourites.
+  - Radio: when a live stream drops, Cadence retries after 2 s up to 3 times (with a notice
+    and counter) and then stops cleanly. A stable run of 10 s resets the retries. Before, the
+    station stayed paused and silently opened a new connection.
+  - Podcasts/radio: live streams no longer go into the podcast progress store, are not resumed
+    and are not saved with the queue. Radio therefore opens no network connection on the next
+    start. Podcast episodes keep their progress and resume behaviour.
+- **Improvements**:
+  - Radio-Browser: the search falls back to `all`, `de1` and `de2` when a host is unreachable;
+    the single hard-coded server is gone. Response size stays bounded.
+  - Tests: new cases for the search URL (lower-case genre, country mapping, ISO codes), host
+    order, favourite removal and cap (200), and skipping live streams in the session; 157 test
+    cases in total.
+  - Docs: updated README, architecture, known limits, About feature list and translation
+    catalogue. All screenshots (German/English, twelve views plus thumbnails) show 0.9.7 and
+    the new radio page.
+
 ## 0.9.6
 - **Bug fixes**:
   - Engine: events (errors, "queue ended") go through a short mutex-guarded deque instead of a

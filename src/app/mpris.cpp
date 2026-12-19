@@ -239,7 +239,7 @@ class MprisPlayerAdaptor : public QDBusAbstractAdaptor {
         if (url.scheme() == QLatin1String("http") || url.scheme() == QLatin1String("https")) {
             const QString fileTitle =
                 url.fileName().isEmpty() ? url.host() : url.fileName(QUrl::FullyDecoded);
-            p_->playStream(fileTitle, url.host(), url.toString());
+            p_->playRadioStream(fileTitle, url.host(), url.toString());
             return;
         }
         p_->openFiles({url});

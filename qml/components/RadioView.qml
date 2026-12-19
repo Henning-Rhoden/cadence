@@ -6,11 +6,16 @@ Item {
     id: root
     readonly property var radio: Player.radio
 
+    function hasQuery() {
+        return searchField.text.trim().length > 0
+                || genreField.text.trim().length > 0
+                || countryField.text.trim().length > 0
+    }
+
     function search() {
-        const q = searchField.text.trim()
-        if (q.length === 0)
+        if (!hasQuery())
             return
-        radio.search(q, genreField.text.trim())
+        radio.search(searchField.text.trim(), genreField.text.trim(), countryField.text.trim())
     }
 
     ColumnLayout {
@@ -28,13 +33,13 @@ Item {
             Item { Layout.fillWidth: true }
             SearchField {
                 id: searchField
-                Layout.preferredWidth: Math.min(300, root.width * 0.3)
+                Layout.preferredWidth: Math.min(250, root.width * 0.24)
                 placeholder: qsTr("Sender suchen …")
                 onAccepted: root.search()
             }
             TextField {
                 id: genreField
-                Layout.preferredWidth: 150
+                Layout.preferredWidth: 125
                 height: 38
                 placeholderText: qsTr("Genre (optional)")
                 color: Theme.textPrimary
@@ -47,6 +52,24 @@ Item {
                     color: Theme.bgGlass
                     border.width: genreField.activeFocus ? 2 : 1
                     border.color: genreField.activeFocus ? Theme.accent : Theme.stroke
+                }
+                onAccepted: root.search()
+            }
+            TextField {
+                id: countryField
+                Layout.preferredWidth: 175
+                height: 38
+                placeholderText: qsTr("Land (z. B. Deutschland)")
+                color: Theme.textPrimary
+                placeholderTextColor: Theme.textTertiary
+                font.pixelSize: Theme.fontS
+                font.family: Theme.fontFamily
+                selectByMouse: true
+                background: Rectangle {
+                    radius: Theme.radiusM
+                    color: Theme.bgGlass
+                    border.width: countryField.activeFocus ? 2 : 1
+                    border.color: countryField.activeFocus ? Theme.accent : Theme.stroke
                 }
                 onAccepted: root.search()
             }
@@ -66,43 +89,81 @@ Item {
                 font.pixelSize: Theme.fontXS
                 font.letterSpacing: 1.2
                 font.family: Theme.fontFamily
+                Layout.alignment: Qt.AlignVCenter
             }
-            Repeater {
-                model: radio.favorites
-                Rectangle {
-                    required property var modelData
-                    height: 28
-                    width: Math.min(favLabel.implicitWidth, 160) + 26
-                    radius: 14
-                    color: favHover.hovered ? Theme.bg3 : Theme.bgGlass
-                    border.width: 1
-                    border.color: Theme.stroke
-                    Text {
-                        id: favLabel
-                        anchors.centerIn: parent
-                        text: modelData.name
-                        color: Theme.textSecondary
-                        font.pixelSize: Theme.fontXS
-                        font.family: Theme.fontFamily
-                        elide: Text.ElideRight
-                        width: Math.min(implicitWidth, 160)
-                    }
-                    Accessible.role: Accessible.Button
-                    Accessible.name: qsTr("Favorit abspielen: %1").arg(modelData.name)
-                    Accessible.onPressAction: Player.playStream(modelData.name, modelData.country || "Radio", modelData.url)
-                    HoverHandler { id: favHover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler {
-                        onTapped: Player.playStream(modelData.name, modelData.country || "Radio", modelData.url)
+            Flickable {
+                id: favFlick
+                Layout.fillWidth: true
+                Layout.preferredHeight: 36
+                visible: radio.favorites.length > 0
+                contentWidth: favRow.width
+                contentHeight: height
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.horizontal: ScrollBar { policy: ScrollBar.AsNeeded }
+                Row {
+                    id: favRow
+                    spacing: 6
+                    y: (favFlick.height - height) / 2
+                    Repeater {
+                        model: radio.favorites
+                        Rectangle {
+                            required property var modelData
+                            height: 28
+                            width: Math.min(favLabel.implicitWidth, 150) + 46
+                            radius: 14
+                            color: favHover.hovered ? Theme.bg3 : Theme.bgGlass
+                            border.width: 1
+                            border.color: Theme.stroke
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.rightMargin: 26
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Player.playRadioStream(modelData.name,
+                                                                  modelData.country || "Radio",
+                                                                  modelData.url)
+                            }
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 4
+                                spacing: 2
+                                Text {
+                                    id: favLabel
+                                    Layout.fillWidth: true
+                                    Layout.maximumWidth: 150
+                                    text: modelData.name
+                                    color: Theme.textSecondary
+                                    font.pixelSize: Theme.fontXS
+                                    font.family: Theme.fontFamily
+                                    elide: Text.ElideRight
+                                }
+                                IconButton {
+                                    icon: "close"
+                                    iconSize: 10
+                                    buttonSize: 22
+                                    tooltip: qsTr("Aus Favoriten entfernen")
+                                    onClicked: Player.radio.toggleFavorite(modelData)
+                                }
+                            }
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("Favorit abspielen: %1").arg(modelData.name)
+                            Accessible.onPressAction: Player.playRadioStream(modelData.name,
+                                                                             modelData.country || "Radio",
+                                                                             modelData.url)
+                            HoverHandler { id: favHover; cursorShape: Qt.PointingHandCursor }
+                        }
                     }
                 }
             }
-            Item { Layout.fillWidth: true }
             Text {
                 visible: radio.favorites.length === 0
                 text: qsTr("Noch keine Favoriten")
                 color: Theme.textTertiary
                 font.pixelSize: Theme.fontXS
                 font.family: Theme.fontFamily
+                Layout.alignment: Qt.AlignVCenter
             }
         }
 
@@ -125,17 +186,17 @@ Item {
                     wrapMode: Text.WordWrap
                     text: radio.error.length > 0
                           ? radio.error
-                          : qsTr("Sender suchen – zum Beispiel nach „Jazz“, „Klassik“ oder einem Land.")
+                          : qsTr("Sender suchen – nach Name, Genre oder Land (z. B. „Jazz“, „Klassik“, „Deutschland“).")
                     color: Theme.textTertiary
                     font.pixelSize: Theme.fontS
                     font.family: Theme.fontFamily
                 }
                 AppButton {
                     Layout.alignment: Qt.AlignHCenter
-                    text: searchField.text.trim().length > 0 ? qsTr("Erneut suchen") : qsTr("Sender suchen")
+                    text: root.hasQuery() ? qsTr("Erneut suchen") : qsTr("Sender suchen")
                     icon: "search"
                     onClicked: {
-                        if (searchField.text.trim().length > 0)
+                        if (root.hasQuery())
                             root.search()
                         else
                             searchField.forceActiveFocus()
@@ -211,10 +272,10 @@ Item {
                         }
                         IconButton {
                             readonly property bool favorite: {
-                        const revision = Player.radio.favorites.length
-                        return Player.radio.isFavorite(station.modelData)
-                    }
-                    icon: favorite ? "check" : "plus"
+                                const revision = Player.radio.favorites.length
+                                return Player.radio.isFavorite(station.modelData)
+                            }
+                            icon: favorite ? "check" : "plus"
                             iconSize: 14
                             buttonSize: 30
                             tooltip: favorite ? qsTr("Aus Favoriten entfernen") : qsTr("Zu Favoriten")
@@ -225,21 +286,21 @@ Item {
                             iconSize: 16
                             buttonSize: 34
                             tooltip: qsTr("Sender abspielen")
-                            onClicked: Player.playStream(station.modelData.name,
-                                                         station.modelData.country || "Radio",
-                                                         station.modelData.url)
+                            onClicked: Player.playRadioStream(station.modelData.name,
+                                                              station.modelData.country || "Radio",
+                                                              station.modelData.url)
                         }
                     }
                     Accessible.role: Accessible.ListItem
                     Accessible.name: station.modelData.name
-                    Accessible.onPressAction: Player.playStream(station.modelData.name,
-                                                               station.modelData.country || "Radio",
-                                                               station.modelData.url)
+                    Accessible.onPressAction: Player.playRadioStream(station.modelData.name,
+                                                                     station.modelData.country || "Radio",
+                                                                     station.modelData.url)
                     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
                     TapHandler {
-                        onDoubleTapped: Player.playStream(station.modelData.name,
-                                                          station.modelData.country || "Radio",
-                                                          station.modelData.url)
+                        onDoubleTapped: Player.playRadioStream(station.modelData.name,
+                                                               station.modelData.country || "Radio",
+                                                               station.modelData.url)
                     }
                 }
             }

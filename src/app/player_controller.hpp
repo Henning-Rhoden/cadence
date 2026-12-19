@@ -229,7 +229,10 @@ class PlayerController : public QObject {
     Q_INVOKABLE QVariantList findDuplicates() const;
     /// Removes library rows for the given paths. The files on disk are never touched.
     Q_INVOKABLE int removeLibraryPaths(const QStringList& paths);
+    /// Resumable stream (podcast episode): progress is stored per URL.
     Q_INVOKABLE void playStream(const QString& title, const QString& subtitle, const QString& url);
+    /// Live radio stream: no podcast progress, no resume, not restored on the next start.
+    Q_INVOKABLE void playRadioStream(const QString& title, const QString& subtitle, const QString& url);
     Q_INVOKABLE void enqueueStream(const QString& title, const QString& subtitle, const QString& url);
     Q_INVOKABLE void addFolder(const QUrl& folder);
     Q_INVOKABLE void removeLibraryRoot(const QString& folder);
@@ -323,6 +326,16 @@ class PlayerController : public QObject {
     void updateMetaFor(const TrackRecord* rec);
     /// Writes the playback position of a podcast/stream URL into the podcast progress store.
     void updatePodcastProgress(bool finalize);
+    /// Builds a queue record for a stream URL; returns false when the URL is not http(s).
+    bool makeStreamRecord(const QString& title, const QString& subtitle, const QString& url, bool live,
+                          TrackRecord& out) const;
+    /// Shared implementation of playStream/playRadioStream (live = radio, no resume).
+    void startStream(const QString& title, const QString& subtitle, const QString& url, bool live);
+    const TrackRecord* currentRecord() const;
+    bool currentIsLiveStream() const;
+    /// Called when the engine drops a live stream: retries up to kStreamRetries times.
+    void handleLiveStreamLost();
+    void reconnectLiveStream();
     void finalizeCurrent();
     void loadCustomEqPresets();
     void saveCustomEqPresets() const;
@@ -388,6 +401,9 @@ class PlayerController : public QObject {
     QTimer timer_;
     QTimer seekTimer_;
     QTimer stateSaveTimer_;
+    QTimer streamReconnectTimer_;
+    QElapsedTimer streamStableTimer_;
+    int streamReconnectAttempts_ = 0;
     bool stateSaveQueued_ = false;
     bool settingsSaveQueued_ = false;
     bool positionSaveQueued_ = false;
@@ -457,6 +473,10 @@ class PlayerController : public QObject {
     QElapsedTimer seekGuard_;
     /// Last 5-second bucket written to the podcast progress store for the current stream.
     qint64 podcastBucket_ = -1;
+    /// Live streams retry this many times before stopping; a stable playback resets the count.
+    static constexpr int kStreamRetries = 3;
+    static constexpr int kStreamRetryDelayMs = 2000;
+    static constexpr int kStreamStableMs = 10000;
 };
 
 } // namespace cadence

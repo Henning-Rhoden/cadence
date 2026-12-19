@@ -22,12 +22,24 @@ void clearQueue(QSettings& settings) {
 
 void saveQueue(QSettings& settings, const std::vector<TrackRecord>& tracks, int currentRow,
                qint64 positionMs) {
-    if (tracks.empty()) {
+    // Live radio streams are not restored: they are not resumeable and would connect to the
+    // network as soon as the app starts. Podcast episodes (liveStream == false) stay saved.
+    std::vector<TrackRecord> kept;
+    kept.reserve(tracks.size());
+    int keptRow = -1;
+    for (int i = 0; i < static_cast<int>(tracks.size()); ++i) {
+        if (tracks[static_cast<std::size_t>(i)].liveStream)
+            continue;
+        if (i == currentRow)
+            keptRow = static_cast<int>(kept.size());
+        kept.push_back(tracks[static_cast<std::size_t>(i)]);
+    }
+    if (kept.empty()) {
         clearQueue(settings);
         return;
     }
     QJsonArray items;
-    for (const auto& rec : tracks) {
+    for (const auto& rec : kept) {
         QJsonObject item;
         item.insert(QStringLiteral("path"), QString::fromStdString(rec.path));
         item.insert(QStringLiteral("title"), QString::fromStdString(rec.title));
@@ -38,9 +50,9 @@ void saveQueue(QSettings& settings, const std::vector<TrackRecord>& tracks, int 
     }
     settings.setValue(QString::fromLatin1(kItems),
                       QString::fromUtf8(QJsonDocument(items).toJson(QJsonDocument::Compact)));
-    // Stored as given; loadQueue validates against the restored track count.
-    settings.setValue(QString::fromLatin1(kCurrentRow), currentRow);
-    settings.setValue(QString::fromLatin1(kPosition), std::max<qint64>(0, positionMs));
+    // loadQueue validates against the restored track count.
+    settings.setValue(QString::fromLatin1(kCurrentRow), keptRow);
+    settings.setValue(QString::fromLatin1(kPosition), keptRow >= 0 ? std::max<qint64>(0, positionMs) : 0);
 }
 
 void saveQueuePosition(QSettings& settings, qint64 positionMs) {

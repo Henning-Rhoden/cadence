@@ -61,3 +61,38 @@ TEST_CASE("Session queue clamps stale rows and ignores broken JSON") {
     REQUIRE_FALSE(settings.contains(QStringLiteral("queue/positionMs")));
     REQUIRE_FALSE(session::loadQueue(settings).has_value());
 }
+
+TEST_CASE("Session queue skips live radio streams but keeps podcast episodes") {
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    QSettings settings(dir.filePath("session.ini"), QSettings::IniFormat);
+
+    TrackRecord radio = rec("https://radio.example/stream", "Station", 0);
+    radio.liveStream = true;
+    TrackRecord episode = rec("https://podcast.example/ep1.mp3", "Episode", 120000);
+    const std::vector<TrackRecord> tracks{rec("/m/1.flac", "One", 1000), radio, episode};
+    session::saveQueue(settings, tracks, 1, 9999);
+    settings.sync();
+
+    auto loaded = session::loadQueue(settings);
+    REQUIRE(loaded.has_value());
+    REQUIRE(loaded->tracks.size() == 2);
+    REQUIRE(loaded->tracks[0].path == "/m/1.flac");
+    REQUIRE(loaded->tracks[1].path == "https://podcast.example/ep1.mp3");
+    REQUIRE_FALSE(loaded->tracks[1].liveStream);
+    // The live stream was the current row, so nothing is resumed.
+    REQUIRE(loaded->currentRow == -1);
+    REQUIRE(loaded->positionMs == 0);
+
+    // A queue with only a live stream is removed completely.
+    session::saveQueue(settings, {radio}, 0, 5000);
+    REQUIRE_FALSE(settings.contains(QStringLiteral("queue/items")));
+    REQUIRE_FALSE(session::loadQueue(settings).has_value());
+
+    // A later row keeps its adjusted current index.
+    session::saveQueue(settings, tracks, 2, 1234);
+    auto podcast = session::loadQueue(settings);
+    REQUIRE(podcast.has_value());
+    REQUIRE(podcast->currentRow == 1);
+    REQUIRE(podcast->positionMs == 1234);
+}

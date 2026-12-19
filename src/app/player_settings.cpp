@@ -23,6 +23,9 @@ void PlayerController::saveQueueState() const {
 }
 
 void PlayerController::saveQueuePosition() const {
+    // Live streams have no meaningful position and are not saved (see session::saveQueue).
+    if (currentIsLiveStream())
+        return;
     QSettings s;
     const qint64 position =
         seekGuard_.isValid() && seekGuard_.elapsed() < 400 ? pendingSeekMs_ : snap_.positionMs;

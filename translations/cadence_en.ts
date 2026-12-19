@@ -1785,6 +1785,11 @@
         <translation>Genre (optional)</translation>
     </message>
     <message>
+        <location line="+2"/>
+        <source>Land (z. B. Deutschland)</source>
+        <translation>Country (e.g. Germany)</translation>
+    </message>
+    <message>
         <location line="+15"/>
         <source>Suchen</source>
         <translation>Search</translation>
@@ -1806,8 +1811,8 @@
     </message>
     <message>
         <location line="+26"/>
-        <source>Sender suchen – zum Beispiel nach „Jazz“, „Klassik“ oder einem Land.</source>
-        <translation>Search stations – for example “jazz”, “classical” or a country.</translation>
+        <source>Sender suchen – nach Name, Genre oder Land (z. B. „Jazz“, „Klassik“, „Deutschland“).</source>
+        <translation>Search stations – by name, genre or country (e.g. “jazz”, “classical”, “Germany”).</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -3164,8 +3169,8 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>Internetradio über Radio-Browser</source>
-        <translation>Internet radio via Radio-Browser</translation>
+        <source>Internetradio (Name, Genre, Land) mit Favoriten</source>
+        <translation>Internet radio (name, genre, country) with favorites</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -3308,6 +3313,16 @@
         <location line="+16"/>
         <source>Ungültige Stream-Adresse</source>
         <translation>Invalid stream address</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Stream nicht erreichbar</source>
+        <translation>Stream is not reachable</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Stream-Verbindung verloren – versuche erneut (%1/%2)</source>
+        <translation>Stream connection lost – retrying (%1/%2)</translation>
     </message>
     <message>
         <location filename="../src/app/player_library.cpp" line="+81"/>
@@ -3627,6 +3642,11 @@
     </message>
     <message>
         <location line="+23"/>
+        <source>Ungültige Antwort von Radio-Browser</source>
+        <translation>Invalid response from Radio-Browser</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Keine Sender gefunden</source>
         <translation>No stations found</translation>
     </message>

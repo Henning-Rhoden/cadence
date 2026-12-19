@@ -4,6 +4,34 @@
 
 Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuerst.
 
+## 0.9.7
+- **Fehlerbehebungen**:
+  - Radio: Die Genre-Suche schickt Tags jetzt klein geschrieben an Radio-Browser. „Jazz“ und
+    „Klassik“ liefern wieder Treffer; vorher kam wegen Groß-/Kleinschreibung immer 0 zurück.
+  - Radio: Die Suche startet mit jedem einzelnen Feld (Name, Genre oder Land), nicht mehr nur
+    mit einem Namen. Das neue Land-Feld versteht deutsche Ländernamen (z. B. „Deutschland“,
+    „Österreich“, „Türkei“) und ISO-Codes; unbekannte Namen gehen als `country` an die API.
+  - Radio: Übernommen werden nur noch `http(s)`-Sender; fehlt `url_resolved`, greift `url`.
+    URLs werden getrimmt und das Schema klein geschrieben. Ungültige JSON-Antworten melden
+    „Ungültige Antwort von Radio-Browser“ statt „Keine Sender gefunden“.
+  - Radio-Favoriten: Jeder Chip hat ein „×“ zum Entfernen, und die Leiste scrollt horizontal,
+    statt bei vielen Favoriten aus dem Fenster zu laufen.
+  - Radio: Bricht ein Live-Stream ab, versucht Cadence es nach 2 s bis zu 3-mal erneut (mit
+    Hinweis und Zähler) und stoppt danach sauber. Ein stabiler Lauf von 10 s setzt die Versuche
+    zurück. Vorher blieb der Sender pausiert und baute still eine neue Verbindung auf.
+  - Podcasts/Radio: Live-Streams landen nicht mehr im Podcast-Fortschritt, werden nicht
+    fortgesetzt und nicht in der Warteschlange gespeichert. Beim nächsten Start öffnet Radio
+    damit keine Netzverbindung. Podcast-Folgen behalten Fortschritt und Fortsetzen.
+- **Verbesserungen**:
+  - Radio-Browser: Die Suche weicht bei einem Ausfall auf `all`, `de1` und `de2` aus; der fest
+    verdrahtete Einzelserver ist entfernt. Die Antwortgröße bleibt begrenzt.
+  - Tests: Neue Fälle für die Such-URL (Genre klein, Länderzuordnung, ISO-Codes), die
+    Server-Reihenfolge, Favoriten-Entfernen und -Grenze (200) sowie das Überspringen von
+    Live-Streams in der Sitzung; insgesamt 157 Testfälle.
+  - Doku: README, Architektur, bewusste Grenzen, About-Funktionsliste und Übersetzungskatalog
+    aktualisiert. Alle Screenshots (Deutsch/Englisch, zwölf Ansichten plus Thumbs) zeigen 0.9.7
+    und die neue Radioseite.
+
 ## 0.9.6
 - **Fehlerbehebungen**:
   - Engine: Events (Fehler, „Queue zu Ende“) laufen über eine kurze mutexgeschützte Deque statt

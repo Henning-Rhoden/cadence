@@ -38,6 +38,9 @@ struct TrackRecord {
     float rgAlbumGain = kRgMissing;
     float rgAlbumPeak = kRgMissing;
 
+    // Live radio stream: no podcast progress, no resume and no queue restore.
+    bool liveStream = false;
+
     // Library-managed fields (not from file tags)
     int rating = 0; // 0 = unset, 1–5 stars
     int playCount = 0;

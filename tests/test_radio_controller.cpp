@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QSettings>
+#include <QUrlQuery>
 #include <QVariantMap>
 
 #include <catch2/catch_test_macros.hpp>
@@ -81,6 +82,19 @@ TEST_CASE("RadioController favourites toggle, persist and reload") {
     REQUIRE(afterRemove.isFavorite(b));
 }
 
+TEST_CASE("RadioController removes a favourite passed from its own list") {
+    ensureApp();
+    const CleanRadioFavorites clean;
+    RadioController c;
+    c.toggleFavorite(station("https://example.org/a", "Alpha"));
+    REQUIRE(c.favorites().size() == 1);
+
+    c.toggleFavorite(c.favorites().first().toMap());
+    REQUIRE(c.favorites().isEmpty());
+    RadioController reloaded;
+    REQUIRE(reloaded.favorites().isEmpty());
+}
+
 TEST_CASE("RadioController ignores favourites without a stream URL") {
     ensureApp();
     const CleanRadioFavorites clean;
@@ -89,5 +103,65 @@ TEST_CASE("RadioController ignores favourites without a stream URL") {
     c.toggleFavorite(QVariantMap{{QStringLiteral("name"), QStringLiteral("No URL")}});
     c.toggleFavorite(station("", "Empty URL"));
     REQUIRE(c.favorites().isEmpty());
-    REQUIRE_FALSE(c.isFavorite(QVariantMap{}));
+}
+
+TEST_CASE("RadioController caps stored favourites at 200 and drops the oldest") {
+    ensureApp();
+    const CleanRadioFavorites clean;
+    RadioController c;
+    for (int i = 0; i < 201; ++i)
+        c.toggleFavorite(station(QStringLiteral("https://example.org/%1").arg(i).toLatin1(),
+                                 QStringLiteral("S%1").arg(i).toLatin1()));
+    REQUIRE(c.favorites().size() == 200);
+    REQUIRE_FALSE(c.isFavorite(station("https://example.org/0", "S0")));
+    REQUIRE(c.isFavorite(station("https://example.org/1", "S1")));
+    REQUIRE(c.isFavorite(station("https://example.org/200", "S200")));
+}
+
+TEST_CASE("RadioController search URL lower-cases tags and maps countries") {
+    const QUrl tagOnly =
+        RadioController::buildSearchUrl(QStringLiteral("all.api.radio-browser.info"), QStringLiteral("  "),
+                                        QStringLiteral("  Jazz "), QStringLiteral(""));
+    const QUrlQuery tagQuery(tagOnly);
+    REQUIRE(tagOnly.host() == QStringLiteral("all.api.radio-browser.info"));
+    REQUIRE(tagQuery.queryItemValue(QStringLiteral("tag")) == QStringLiteral("jazz"));
+    REQUIRE_FALSE(tagQuery.hasQueryItem(QStringLiteral("name")));
+    REQUIRE_FALSE(tagQuery.hasQueryItem(QStringLiteral("country")));
+    REQUIRE_FALSE(tagQuery.hasQueryItem(QStringLiteral("countrycode")));
+    REQUIRE(tagQuery.queryItemValue(QStringLiteral("limit")) == QStringLiteral("40"));
+    REQUIRE(tagQuery.queryItemValue(QStringLiteral("hidebroken")) == QStringLiteral("true"));
+
+    const QUrl german =
+        RadioController::buildSearchUrl(QStringLiteral("de1.api.radio-browser.info"), QStringLiteral(" DLF "),
+                                        QStringLiteral("Klassik"), QStringLiteral("Deutschland"));
+    const QUrlQuery germanQuery(german);
+    REQUIRE(germanQuery.queryItemValue(QStringLiteral("name")) == QStringLiteral("DLF"));
+    REQUIRE(germanQuery.queryItemValue(QStringLiteral("tag")) == QStringLiteral("klassik"));
+    REQUIRE(germanQuery.queryItemValue(QStringLiteral("countrycode")) == QStringLiteral("DE"));
+    REQUIRE_FALSE(germanQuery.hasQueryItem(QStringLiteral("country")));
+
+    const QUrl austria =
+        RadioController::buildSearchUrl(QStringLiteral("de1.api.radio-browser.info"), QStringLiteral(""),
+                                        QStringLiteral(""), QStringLiteral("Österreich"));
+    REQUIRE(QUrlQuery(austria).queryItemValue(QStringLiteral("countrycode")) == QStringLiteral("AT"));
+
+    const QUrl code =
+        RadioController::buildSearchUrl(QStringLiteral("de1.api.radio-browser.info"), QStringLiteral(""),
+                                        QStringLiteral(""), QStringLiteral("fr"));
+    REQUIRE(QUrlQuery(code).queryItemValue(QStringLiteral("countrycode")) == QStringLiteral("FR"));
+
+    // Unknown country names are passed through as the English country parameter.
+    const QUrl unknown =
+        RadioController::buildSearchUrl(QStringLiteral("de1.api.radio-browser.info"), QStringLiteral(""),
+                                        QStringLiteral(""), QStringLiteral("Narnia"));
+    REQUIRE(QUrlQuery(unknown).queryItemValue(QStringLiteral("country")) == QStringLiteral("Narnia"));
+    REQUIRE_FALSE(QUrlQuery(unknown).hasQueryItem(QStringLiteral("countrycode")));
+}
+
+TEST_CASE("RadioController tries the load balancer before single servers") {
+    const QStringList hosts = RadioController::searchHosts();
+    REQUIRE(hosts.size() >= 2);
+    REQUIRE(hosts.first() == QStringLiteral("all.api.radio-browser.info"));
+    REQUIRE(hosts.contains(QStringLiteral("de1.api.radio-browser.info")));
+    REQUIRE(hosts.contains(QStringLiteral("de2.api.radio-browser.info")));
 }

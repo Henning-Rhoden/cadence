@@ -25,6 +25,8 @@ void PlayerController::tick() {
             expectUid_ = 0;
             restorePending_ = false;
             expectTimer_.invalidate();
+            if (currentIsLiveStream())
+                streamStableTimer_.restart();
         } else if (timedOut) {
             // The engine never confirmed the load. Do not leave the UI on a track that is not
             // playing: clear the optimistic state instead of freezing on stale metadata.
@@ -78,6 +80,12 @@ void PlayerController::tick() {
     appliedRgDb_ = static_cast<qreal>(s.appliedRgDb);
     const bool rgCh = std::abs(appliedRgDb_ - prevRg) > 0.05;
     snap_ = s;
+    // A live stream that stayed connected for a while earns a fresh retry budget.
+    if (currentIsLiveStream() && snap_.state == PlayState::Playing && streamStableTimer_.isValid() &&
+        streamStableTimer_.elapsed() >= kStreamStableMs) {
+        streamReconnectAttempts_ = 0;
+        streamStableTimer_.invalidate();
+    }
     // Count the play as soon as half of the track was heard, even if the listener pauses
     // afterwards and closes the app before a title change or stop.
     maybeRecordPlay();
@@ -118,12 +126,19 @@ void PlayerController::handleEvents() {
     while (auto ev = engine_.pollEvent()) {
         switch (ev->kind) {
         case EngineEvent::Kind::Error: {
-            emit notify(describeEngineError(ev->code, QString::fromStdString(ev->detail)));
+            const bool liveStream = currentIsLiveStream();
+            if (!liveStream)
+                emit notify(describeEngineError(ev->code, QString::fromStdString(ev->detail)));
             // Device / flush errors use track 0 and must not abort an in-flight load.
             // Skip only when the track we just asked the engine to open cannot be decoded.
             if (ev->track != 0 && ev->track == expectUid_) {
                 expectUid_ = 0;
                 expectTimer_.invalidate();
+                if (liveStream) {
+                    // Retry instead of advancing to the next queue entry.
+                    handleLiveStreamLost();
+                    break;
+                }
                 if (restorePending_) {
                     // A restored session stays paused when its file is missing; never start
                     // playing the next track just because the app was opened.
@@ -172,6 +187,10 @@ void PlayerController::updateMetaFor(const TrackRecord* rec) {
 }
 
 void PlayerController::updatePodcastProgress(bool finalize) {
+    // Live radio streams are not podcast episodes: storing their running time as a resume
+    // position would put them into the podcast progress store and evict real episodes.
+    if (currentIsLiveStream())
+        return;
     if (path_.isEmpty() || !(path_.startsWith(QStringLiteral("http://"), Qt::CaseInsensitive) ||
                              path_.startsWith(QStringLiteral("https://"), Qt::CaseInsensitive)))
         return;
@@ -184,6 +203,8 @@ void PlayerController::updatePodcastProgress(bool finalize) {
 }
 
 void PlayerController::maybeRecordPlay() {
+    if (currentIsLiveStream())
+        return;
     if (playCounted_ || playCountAttempted_ || path_.isEmpty() || durationMs() <= 0)
         return;
     // Count a play once the listener has heard at least half the track.
@@ -223,6 +244,11 @@ void PlayerController::onTrackAdvanced(TrackUid uid) {
 }
 
 void PlayerController::onQueueEnded() {
+    if (currentIsLiveStream()) {
+        // A live stream ended or lost its connection: retry instead of rewinding it paused.
+        handleLiveStreamLost();
+        return;
+    }
     maybeRecordPlay();
     updatePodcastProgress(true);
     const int cur = queue_.indexOfUid(currentUid_);
@@ -277,15 +303,21 @@ void PlayerController::loadIndex(int row, bool autoplay, bool recordHistory, qin
     const auto* rec = queue_.record(row);
     if (!rec)
         return;
+    const bool liveStream = rec->liveStream;
+    streamReconnectTimer_.stop();
+    if (!liveStream) {
+        streamReconnectAttempts_ = 0;
+        streamStableTimer_.invalidate();
+    }
     const TrackUid uid = queue_.uidAt(row);
     // Count a play when the user leaves the current track after listening to ≥ 50 %.
     if (currentUid_ != 0 && currentUid_ != uid) {
         maybeRecordPlay();
         updatePodcastProgress(true);
     }
-    // Podcast/stream URLs resume at the stored position unless the caller asked for a start time.
+    // Podcast episode URLs resume at the stored position; live radio streams never do.
     qint64 resume = startMs;
-    if (resume <= 0 && (rec->path.starts_with("http://") || rec->path.starts_with("https://")))
+    if (resume <= 0 && !liveStream && (rec->path.starts_with("http://") || rec->path.starts_with("https://")))
         resume = podcasts_.resumePositionFor(QString::fromStdString(rec->path));
     if (resume < 0)
         resume = 0;
@@ -330,8 +362,13 @@ void PlayerController::play() {
     int row = currentUid_ != 0 ? queue_.indexOfUid(currentUid_) : -1;
     if (row < 0 && queue_.count() > 0)
         row = 0;
-    if (row >= 0)
+    if (row >= 0) {
+        if (const auto* rec = queue_.record(row); rec && rec->liveStream) {
+            streamReconnectAttempts_ = 0;
+            streamStableTimer_.invalidate();
+        }
         loadIndex(row, true, false);
+    }
 }
 
 void PlayerController::pause() {
@@ -340,6 +377,9 @@ void PlayerController::pause() {
 }
 
 void PlayerController::stop() {
+    streamReconnectTimer_.stop();
+    streamReconnectAttempts_ = 0;
+    streamStableTimer_.invalidate();
     maybeRecordPlay();
     updatePodcastProgress(true);
     engine_.stop();
@@ -520,24 +560,88 @@ void PlayerController::applyLibraryPlay(const std::vector<TrackRecord>& rows,
     loadIndex(start, true, false);
 }
 
-void PlayerController::playStream(const QString& title, const QString& subtitle, const QString& url) {
-    const QUrl u(url);
-    if (!u.isValid() || (u.scheme() != QLatin1String("http") && u.scheme() != QLatin1String("https"))) {
+bool PlayerController::makeStreamRecord(const QString& title, const QString& subtitle, const QString& url,
+                                        bool live, TrackRecord& out) const {
+    const QUrl u(url.trimmed());
+    if (!u.isValid() || u.host().isEmpty() ||
+        (u.scheme() != QLatin1String("http") && u.scheme() != QLatin1String("https")))
+        return false;
+    TrackRecord rec;
+    // QUrl::toString() normalises the scheme to lower case, which the decoder's http(s) check
+    // and the podcast progress lookup rely on.
+    rec.path = u.toString().toStdString();
+    rec.title = title.trimmed().toStdString();
+    rec.artist = subtitle.trimmed().toStdString();
+    rec.album = tr("Stream").toStdString();
+    rec.liveStream = live;
+    out = std::move(rec);
+    return true;
+}
+
+void PlayerController::startStream(const QString& title, const QString& subtitle, const QString& url,
+                                   bool live) {
+    TrackRecord rec;
+    if (!makeStreamRecord(title, subtitle, url, live, rec)) {
         emit notify(tr("Ungültige Stream-Adresse"));
         return;
     }
-    TrackRecord rec;
-    rec.path = url.toStdString();
-    rec.title = title.toStdString();
-    rec.artist = subtitle.toStdString();
-    rec.album = tr("Stream").toStdString();
     finalizeCurrent();
+    streamReconnectTimer_.stop();
+    streamReconnectAttempts_ = 0;
+    streamStableTimer_.invalidate();
     queue_.clear();
     currentUid_ = 0;
     navigator_.reset();
     queue_.append(rec);
     loadIndex(0, true, false);
     emit notify(tr("Stream: %1").arg(title));
+}
+
+void PlayerController::playStream(const QString& title, const QString& subtitle, const QString& url) {
+    startStream(title, subtitle, url, /*live=*/false);
+}
+
+void PlayerController::playRadioStream(const QString& title, const QString& subtitle, const QString& url) {
+    startStream(title, subtitle, url, /*live=*/true);
+}
+
+const TrackRecord* PlayerController::currentRecord() const {
+    if (currentUid_ == 0)
+        return nullptr;
+    return queue_.record(queue_.indexOfUid(currentUid_));
+}
+
+bool PlayerController::currentIsLiveStream() const {
+    const auto* rec = currentRecord();
+    return rec && rec->liveStream;
+}
+
+void PlayerController::handleLiveStreamLost() {
+    if (!currentIsLiveStream()) {
+        stop();
+        return;
+    }
+    if (streamReconnectAttempts_ >= kStreamRetries) {
+        emit notify(tr("Stream nicht erreichbar"));
+        stop();
+        return;
+    }
+    ++streamReconnectAttempts_;
+    emit notify(tr("Stream-Verbindung verloren – versuche erneut (%1/%2)")
+                    .arg(streamReconnectAttempts_)
+                    .arg(kStreamRetries));
+    streamReconnectTimer_.start(kStreamRetryDelayMs);
+}
+
+void PlayerController::reconnectLiveStream() {
+    if (!currentIsLiveStream())
+        return;
+    const int row = queue_.indexOfUid(currentUid_);
+    if (row < 0) {
+        stop();
+        return;
+    }
+    loadIndex(row, true, false);
 }
 QString PlayerController::formatTime(qint64 ms) {
     const qint64 s = std::max<qint64>(0, ms) / 1000;

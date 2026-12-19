@@ -162,7 +162,7 @@
 | Formate | MP3, FLAC, WAV, AAC, OGG/Opus, M4A, WavPack, AIFF, WMA, APE, Musepack, DSF/DFF (FFmpeg); HTTP(S)-Streams |
 | Gapless | Look-ahead im Ringpuffer, Übergang ohne Lücke |
 | Ausgabe | Gerätewahl, Hotplug, Wiederherstellung nach Geräteverlust, Pegelanzeige |
-| Warteschlange | Shuffle ohne Wiederholung, Repeat aus/alle/eins, Verlauf, Drag-Umsortieren, Leeren mit Rückfrage, Wiederherstellung nach Neustart |
+| Warteschlange | Shuffle ohne Wiederholung, Repeat aus/alle/eins, Verlauf, Drag-Umsortieren, Leeren mit Rückfrage, Wiederherstellung nach Neustart, Gesamt- und Restdauer, hervorgehobener aktueller Titel |
 | Bibliothek | FTS5-Suche (inkl. Genre, Albuminterpret und Kommentar), Alben/Künstler mit Drilldown, Ordneransicht (Unterordner mit Covern, ganzen Ordner abspielen), Dubletten-Suche, Root-Filter, Mehrfachauswahl, Batch-Tags/-Rating, Eigenschaften, Sortiermenü (Titel, Künstler, Album, Dauer, Hinzugefügt, Bewertung, Wiedergaben, Jahr), Watcher, Scan-Fortschritt/-Abbruch, Cleanup, Pagination in SQL |
 | Playlists | Anlegen, Umbenennen, Duplizieren, Löschen, Drag-Umsortieren, Tracks hinzufügen/entfernen, Suche, M3U/M3U8- und CUE-Import, M3U8-Export |
 | Smart Playlists | Regel-Engine (verschachtelte AND/OR-Gruppen), Vorlagen, vollständiger Regel-Editor, Limit und Sortierung, Live-Auswertung |
@@ -172,7 +172,7 @@
 | Import/Export | M3U/M3U8- und CUE-Import, Playlist- und Queue-Export als M3U8 |
 | Integration | MPRIS, Media-Tasten, Sperrbildschirm, `playerctl`, Tray mit Benachrichtigungen, Single-Instance-Dateiübergabe |
 | Metadaten | TagLib lesen **und schreiben** (im Hintergrund-Thread mit Fortschritt, die UI bleibt bedienbar; atomar über eine temporäre Kopie und Umbenennen); Genre, Jahr, Track/Disc, Kommentar, Albuminterpret; ReplayGain-Tags; Cover ersetzen/entfernen; Cover aus ID3v2, FLAC, MP4, OGG/Opus, WAV und Ordnerdateien; Online-Vorschläge |
-| Oberfläche | Studio-Dark-Theme plus Hell/Kontrast, UI-Skalierung mit mitwachsender Sidebar, zentrale Farb-Tokens, maskierte Cover, Wellenform mit Zeitvorschau, Animationen, Kontextmenüs (Rechtsklick), frei belegbare Tastenkürzel, Tastaturfokus inkl. Space/Enter, A11y-Rollen/Namen, vollständiger englischer Katalog |
+| Oberfläche | Studio-Dark-Theme plus Hell/Kontrast, UI-Skalierung mit mitwachsender Sidebar, zentrale Farb-Tokens, maskierte Cover, Wellenform mit Zeitvorschau, Animationen, Kontextmenüs (Rechtsklick), frei belegbare Tastenkürzel, Tastaturfokus inkl. Space/Enter, A11y-Rollen/Namen, vollständiger englischer Katalog; einklappbare Sammlungsaktionen, einheitliche Leerzustände, klebende Einstellungs-Navigation mit aktivem Abschnitt, Regler-Endwerte, Lautstärkeprozent |
 | Packaging | Desktop-Datei, Icon, CMake-Install, AppImage-Skript, Qt-Bundle-Option |
 
 ## Bedienung
@@ -204,9 +204,13 @@ absteigend und gespeichert über Neustarts. Ein Klick auf ein Album oder einen K
 dessen exakte Titel; der Chip links neben der Ansichtswahl führt zurück. Root-Chips filtern auf
 einen Ordner (das × entfernt ihn), die Checkbox startet die Mehrfachauswahl mit Batch-Aktionen,
 und der Kontextmenüpunkt „Eigenschaften“ zeigt technische Daten und Hörstatistik. Beim Überfahren
-der Wellenform zeigt eine Einblendung die Zielzeit. Die Warteschlange wird erst nach einer
-Rückfrage geleert, und in der schmalen Sidebar erklären Tooltips die Icons. Cover werden
-asynchron geladen, auf Plausibilität geprüft und gecacht.
+der Wellenform zeigt eine Einblendung die Zielzeit. Beim Überfahren einer Album- oder
+Künstlerkarte erscheint ein Abspielen-Knopf; ein Equalizer- oder Pause-Symbol markiert die
+laufende Gruppe. Die Warteschlange zeigt Gesamt- und Restdauer und wird erst nach einer
+Rückfrage geleert. In den Einstellungen bleiben die Abschnittspills oben stehen; die
+Sammlungsaktionen der Sidebar lassen sich über „Sammlung“ ein- und ausklappen, und in der
+schmalen Sidebar erklären Tooltips die Icons. Cover werden asynchron geladen, auf Plausibilität
+geprüft und gecacht.
 
 Radio und Podcasts liegen unter eigenen Seiten in der Sidebar (Tasten `6` und `7`). Radio sucht
 nach Name, Genre und Land (deutsche Ländernamen wie „Deutschland“ oder „Österreich“ werden auf

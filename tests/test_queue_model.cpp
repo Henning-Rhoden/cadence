@@ -44,6 +44,20 @@ TEST_CASE("QueueModel append, current uid and bulk insert") {
     REQUIRE(q.totalDurationMs() == 4000);
 }
 
+TEST_CASE("QueueModel remaining duration counts from the current entry") {
+    ensureApp();
+    QueueModel q;
+    REQUIRE(q.remainingDurationMs() == 0);
+    q.append(rec("A", "/a.flac", 1000));
+    const auto b = q.append(rec("B", "/b.flac", 2000));
+    q.append(rec("C", "/c.flac", 3000));
+    REQUIRE(q.remainingDurationMs() == 6000);
+    q.setCurrentUid(b);
+    REQUIRE(q.remainingDurationMs() == 5000);
+    REQUIRE(q.remainingDurationMs(500) == 4500);
+    REQUIRE(q.remainingDurationMs(999999) == 3000);
+}
+
 TEST_CASE("QueueModel move and remove keep the current uid") {
     ensureApp();
     QueueModel q;

@@ -296,18 +296,15 @@ Item {
                             onContextRequested: (id, x, y) => root.showPlaylistMenu(id, x, y)
                         }
 
-                        ColumnLayout {
+                        EmptyState {
                             anchors.centerIn: parent
                             visible: root.playlists.count === 0
-                            spacing: 8
-                            Icon { Layout.alignment: Qt.AlignHCenter; name: "playlist"; size: 34; color: Theme.bg4 }
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: qsTr("Noch keine Playlists")
-                                color: Theme.textSecondary
-                                font.pixelSize: Theme.fontS
-                                font.family: Theme.fontFamily
-                            }
+                            icon: "playlist"
+                            title: qsTr("Noch keine Playlists")
+                            text: qsTr("Erstelle eine neue Playlist oder speichere die Warteschlange.")
+                            primaryText: qsTr("Neue Playlist")
+                            primaryIcon: "plus"
+                            onPrimaryClicked: root.askCreate(false)
                         }
                     }
                 }
@@ -460,51 +457,26 @@ Item {
                                 root.showTrackMenu(index, path, x, y)
                         }
 
-                        ColumnLayout {
+                        EmptyState {
                             anchors.centerIn: parent
                             visible: root.hasOpen && root.tracks.count === 0
-                            spacing: 8
-                            Icon { Layout.alignment: Qt.AlignHCenter; name: "plus"; size: 30; color: Theme.bg4 }
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: qsTr("Noch keine Titel in dieser Playlist")
-                                color: Theme.textSecondary
-                                font.pixelSize: Theme.fontS
-                                font.family: Theme.fontFamily
-                            }
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: qsTr("In der Bibliothek auf das Playlist-Symbol klicken.")
-                                color: Theme.textTertiary
-                                font.pixelSize: Theme.fontXS
-                                font.family: Theme.fontFamily
-                            }
+                            icon: "plus"
+                            title: qsTr("Noch keine Titel in dieser Playlist")
+                            text: qsTr("In der Bibliothek auf das Playlist-Symbol klicken.")
                         }
                     }
 
                     // placeholder when no playlist is selected
-                    ColumnLayout {
+                    Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         visible: !root.hasOpen
-                        spacing: 8
-                        Item { Layout.fillHeight: true }
-                        Icon { Layout.alignment: Qt.AlignHCenter; name: "playlist"; size: 40; color: Theme.bg4 }
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: qsTr("Keine Playlist geöffnet")
-                            color: Theme.textSecondary
-                            font.pixelSize: Theme.fontM
-                            font.family: Theme.fontFamily
-                        }
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
+                        EmptyState {
+                            anchors.centerIn: parent
+                            icon: "playlist"
+                            title: qsTr("Keine Playlist geöffnet")
                             text: qsTr("Wähle links eine Playlist aus.")
-                            color: Theme.textTertiary
-                            font.pixelSize: Theme.fontS
-                            font.family: Theme.fontFamily
                         }
-                        Item { Layout.fillHeight: true }
                     }
 
                     Rectangle {

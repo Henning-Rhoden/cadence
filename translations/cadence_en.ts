@@ -4,18 +4,18 @@
 <context>
     <name>AboutDialog</name>
     <message>
-        <location filename="../qml/components/AboutDialog.qml" line="+71"/>
+        <location filename="../qml/components/AboutDialog.qml" line="+74"/>
         <source>Ein ruhiger, schneller Musikplayer für den Desktop.</source>
         <translation>A calm, fast music player for the desktop.</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+238"/>
+        <location line="+255"/>
         <source>Schließen</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location line="-185"/>
+        <location line="-186"/>
         <source>Henning Rhoden</source>
         <translation>Henning Rhoden</translation>
     </message>
@@ -56,7 +56,7 @@
         <translation>Cadence is an independent open-source project in the studio dark look (warm black-brown, parchment, amber). Gapless engine, real waveform, ReplayGain with peak protection, 10-band equalizer, crossfade, folder covers, smart playlists with nested rules and star ratings. Library with album/artist drill-down, root filters, multi-select and batch tags; playlists from M3U and CUE. Optional online metadata and covers, lyrics, internet radio, podcasts with artwork and ListenBrainz scrobbling join in – failed scrobbles are saved offline and resent later – only when you open them. Cadence writes tags atomically through a temporary file so a crash cannot damage a music file. Queue and position are saved on exit and restored on start. Without a system keychain, the ListenBrainz token is stored in the settings readable by the owner only. No tracking, no cloud, no account needed – your library stays local.</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+41"/>
         <source>%1 öffnet diesen Dialog</source>
         <translation>%1 opens this dialog</translation>
     </message>
@@ -478,12 +478,12 @@
 <context>
     <name>LibraryGroupCard</name>
     <message>
-        <location filename="../qml/components/library/LibraryGroupCard.qml" line="+125"/>
+        <location filename="../qml/components/library/LibraryGroupCard.qml" line="+131"/>
         <source>Abspielen</source>
         <translation>Play</translation>
     </message>
     <message numerus="yes">
-        <location line="+53"/>
+        <location line="+61"/>
         <source>%n Titel</source>
         <translation>
             <numerusform>%n track</numerusform>
@@ -1151,7 +1151,7 @@
         <translation>Open the library and pick a track</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+36"/>
         <source>Zufall</source>
         <translation>Shuffle</translation>
     </message>
@@ -1186,7 +1186,7 @@
         <translation>Waveform, click or drag to seek</translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+92"/>
         <source>Lyrics</source>
         <translation>Lyrics</translation>
     </message>
@@ -1196,7 +1196,7 @@
         <translation>Queue</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+42"/>
         <source>Ton an</source>
         <translation>Unmute</translation>
     </message>
@@ -1206,12 +1206,12 @@
         <translation>Mute</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+11"/>
         <source>Lautstärke</source>
         <translation>Volume</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+38"/>
         <source>Equalizer</source>
         <translation>Equalizer</translation>
     </message>
@@ -1338,17 +1338,18 @@
     <message>
         <location line="+20"/>
         <location line="+9"/>
-        <location line="+326"/>
+        <location line="+75"/>
+        <location line="+223"/>
         <source>Neue Playlist</source>
         <translation>New playlist</translation>
     </message>
     <message>
-        <location line="-299"/>
+        <location line="-271"/>
         <source>DEINE PLAYLISTS</source>
         <translation>YOUR PLAYLISTS</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+46"/>
         <source>Noch keine Playlists</source>
         <translation>No playlists yet</translation>
     </message>
@@ -1376,13 +1377,18 @@
         <translation>Playlist to queue</translation>
     </message>
     <message>
-        <location line="-281"/>
-        <location line="+303"/>
+        <location line="-278"/>
+        <location line="+300"/>
         <source>Umbenennen</source>
         <translation>Rename</translation>
     </message>
     <message>
-        <location line="-16"/>
+        <location line="-106"/>
+        <source>Erstelle eine neue Playlist oder speichere die Warteschlange.</source>
+        <translation>Create a new playlist or save the queue.</translation>
+    </message>
+    <message>
+        <location line="+90"/>
         <source>Playlist duplizieren</source>
         <translation>Duplicate playlist</translation>
     </message>
@@ -1397,27 +1403,27 @@
         <translation>Delete playlist</translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+47"/>
         <source>Noch keine Titel in dieser Playlist</source>
         <translation>No tracks in this playlist yet</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+1"/>
         <source>In der Bibliothek auf das Playlist-Symbol klicken.</source>
         <translation>Click the playlist icon in the library.</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+12"/>
         <source>Keine Playlist geöffnet</source>
         <translation>No playlist open</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+1"/>
         <source>Wähle links eine Playlist aus.</source>
         <translation>Pick a playlist on the left.</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+14"/>
         <source>Tipp: Titel aus der Bibliothek über das Playlist-Symbol hinzufügen.</source>
         <translation>Tip: add tracks from the library via the playlist icon.</translation>
     </message>
@@ -1470,13 +1476,13 @@
         <translation>The files themselves stay untouched.</translation>
     </message>
     <message>
-        <location line="-559"/>
-        <location line="+569"/>
+        <location line="-531"/>
+        <location line="+541"/>
         <source>Löschen</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location line="-587"/>
+        <location line="-559"/>
         <source>Öffnen</source>
         <translation>Open</translation>
     </message>
@@ -1556,12 +1562,12 @@
     </message>
     <message>
         <location line="+85"/>
-        <location line="+262"/>
+        <location line="+245"/>
         <source>Öffnen</source>
         <translation>Open</translation>
     </message>
     <message>
-        <location line="-248"/>
+        <location line="-231"/>
         <source>Abo entfernen</source>
         <translation>Remove subscription</translation>
     </message>
@@ -1571,22 +1577,23 @@
         <translation>Subscribe</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+25"/>
         <source>Podcast suchen, abonnieren und eine Folge auswählen.</source>
         <translation>Search a podcast, subscribe and pick an episode.</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="-2"/>
+        <location line="+3"/>
         <source>Podcast suchen</source>
         <translation>Search podcasts</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+3"/>
         <source>Feed-URL öffnen</source>
         <translation>Open feed URL</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+7"/>
         <source>Lade Folgen …</source>
         <translation>Loading episodes …</translation>
     </message>
@@ -1639,7 +1646,7 @@
 <context>
     <name>QueueView</name>
     <message>
-        <location filename="../qml/components/QueueView.qml" line="+38"/>
+        <location filename="../qml/components/QueueView.qml" line="+46"/>
         <source>Sammlung</source>
         <translation>Collection</translation>
     </message>
@@ -1649,12 +1656,17 @@
         <translation>Queue</translation>
     </message>
     <message numerus="yes">
-        <location line="+1"/>
+        <location line="+2"/>
         <source>%n Titel</source>
         <translation>
             <numerusform>%n track</numerusform>
             <numerusform>%n tracks</numerusform>
         </translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Rest %1</source>
+        <translation>Remaining %1</translation>
     </message>
     <message>
         <location line="+14"/>
@@ -1663,12 +1675,12 @@
     </message>
     <message>
         <location line="+5"/>
-        <location line="+499"/>
+        <location line="+460"/>
         <source>Leeren</source>
         <translation>Clear</translation>
     </message>
     <message>
-        <location line="-452"/>
+        <location line="-413"/>
         <source>LÄUFT JETZT</source>
         <translation>NOW PLAYING</translation>
     </message>
@@ -1693,7 +1705,7 @@
         <translation>DURATION</translation>
     </message>
     <message>
-        <location line="+132"/>
+        <location line="+134"/>
         <source>Titel verschieben</source>
         <translation>Move track</translation>
     </message>
@@ -1708,23 +1720,22 @@
         <translation>Edit tags…</translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+33"/>
         <source>Die Warteschlange ist leer</source>
         <translation>The queue is empty</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+1"/>
         <source>Wähle einen Titel in der Bibliothek oder öffne Dateien.</source>
         <translation>Pick a track in the library or open files.</translation>
     </message>
     <message>
-        <location line="+14"/>
-        <location line="+5"/>
+        <location line="+1"/>
         <source>Bibliothek öffnen</source>
         <translation>Open library</translation>
     </message>
     <message numerus="yes">
-        <location line="+36"/>
+        <location line="+30"/>
         <source>Warteschlange mit %n Titeln leeren?</source>
         <translation>
             <numerusform>Clear the queue with %n track?</numerusform>
@@ -1742,7 +1753,7 @@
         <translation>Cancel</translation>
     </message>
     <message>
-        <location line="-127"/>
+        <location line="-86"/>
         <source>Abspielen</source>
         <translation>Play</translation>
     </message>
@@ -1842,28 +1853,29 @@
         <translation>No favorites yet</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+23"/>
         <source>Sender suchen – nach Name, Genre oder Land (z. B. „Jazz“, „Klassik“, „Deutschland“).</source>
         <translation>Search stations – by name, genre or country (e.g. “jazz”, “classical”, “Germany”).</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+1"/>
         <source>Erneut suchen</source>
         <translation>Search again</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-4"/>
+        <location line="+4"/>
         <source>Sender suchen</source>
         <translation>Search stations</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+12"/>
         <source>Suche Sender …</source>
         <translation>Searching stations …</translation>
     </message>
     <message>
-        <location line="-105"/>
-        <location line="+177"/>
+        <location line="-94"/>
+        <location line="+166"/>
         <source>Aus Favoriten entfernen</source>
         <translation>Remove from favorites</translation>
     </message>
@@ -1902,7 +1914,7 @@
 <context>
     <name>SettingsView</name>
     <message>
-        <location filename="../qml/components/SettingsView.qml" line="+91"/>
+        <location filename="../qml/components/SettingsView.qml" line="+100"/>
         <source>Cadence</source>
         <translation>Cadence</translation>
     </message>
@@ -1917,13 +1929,13 @@
         <translation>Playback, appearance, library and integrations</translation>
     </message>
     <message>
-        <location line="+7"/>
-        <location line="+10"/>
+        <location line="+12"/>
+        <location line="+40"/>
         <source>Wiedergabe</source>
         <translation>Playback</translation>
     </message>
     <message>
-        <location line="-6"/>
+        <location line="-36"/>
         <source>Scrobbling</source>
         <translation>Scrobbling</translation>
     </message>
@@ -1933,7 +1945,7 @@
         <translation>About</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+38"/>
         <source>Ausgabegerät</source>
         <translation>Output device</translation>
     </message>
@@ -1944,8 +1956,8 @@
     </message>
     <message>
         <location line="+3"/>
-        <location line="+17"/>
-        <location line="+105"/>
+        <location line="+22"/>
+        <location line="+115"/>
         <location line="+27"/>
         <location line="+10"/>
         <location line="+13"/>
@@ -1954,7 +1966,7 @@
         <translation>Off</translation>
     </message>
     <message>
-        <location line="-192"/>
+        <location line="-207"/>
         <source>Titel</source>
         <translation>Track</translation>
     </message>
@@ -1969,18 +1981,18 @@
         <translation>Preamp: %1 dB</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+7"/>
         <source>ReplayGain-Vorverstärkung</source>
         <translation>ReplayGain preamp</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+9"/>
         <source>Crossfade</source>
         <translation>Crossfade</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+105"/>
+        <location line="+115"/>
         <location line="+27"/>
         <location line="+10"/>
         <location line="+33"/>
@@ -1988,12 +2000,12 @@
         <translation>On</translation>
     </message>
     <message>
-        <location line="-167"/>
+        <location line="-174"/>
         <source>Crossfade-Dauer</source>
         <translation>Crossfade duration</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+6"/>
         <source>%1 s</source>
         <translation>%1 s</translation>
     </message>
@@ -2004,12 +2016,12 @@
     </message>
     <message>
         <location line="+2"/>
-        <location line="+155"/>
+        <location line="+160"/>
         <source>Aktiv</source>
         <translation>Active</translation>
     </message>
     <message>
-        <location line="-155"/>
+        <location line="-160"/>
         <source>Öffnen</source>
         <translation>Open</translation>
     </message>
@@ -2019,8 +2031,8 @@
         <translation>10-band equalizer with presets; applies immediately.</translation>
     </message>
     <message>
-        <location line="-66"/>
-        <location line="+72"/>
+        <location line="-106"/>
+        <location line="+112"/>
         <source>Darstellung</source>
         <translation>Appearance</translation>
     </message>
@@ -2050,7 +2062,7 @@
         <translation>App icon</translation>
     </message>
     <message>
-        <location line="+139"/>
+        <location line="+144"/>
         <source>API-Token aus den ListenBrainz-Einstellungen eintragen. Der Token liegt im System-Schlüsselbund (QtKeychain); ohne Token bleibt alles offline.</source>
         <translation>Enter the API token from your ListenBrainz settings. The token is stored in the system keychain (QtKeychain); without a token everything stays offline.</translation>
     </message>
@@ -2060,7 +2072,7 @@
         <translation>No system keychain available: the token is stored in plain text in the settings file (readable by the owner only).</translation>
     </message>
     <message>
-        <location line="-358"/>
+        <location line="-417"/>
         <source>Klangwelle</source>
         <translation>Sound wave</translation>
     </message>
@@ -2085,19 +2097,19 @@
         <translation>Metronome</translation>
     </message>
     <message>
-        <location line="+212"/>
+        <location line="+266"/>
         <source>Ändert Fenster- und Tray-Icon sofort.</source>
         <translation>Changes the window and tray icon immediately.</translation>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+4"/>
+        <location line="+7"/>
         <source>Schriftgröße</source>
         <translation>Font size</translation>
     </message>
     <message>
-        <location line="-133"/>
-        <location line="+143"/>
+        <location line="-176"/>
+        <location line="+188"/>
         <source>Bibliothek</source>
         <translation>Library</translation>
     </message>
@@ -2127,8 +2139,8 @@
         <translation>Scan now</translation>
     </message>
     <message>
-        <location line="-159"/>
-        <location line="+169"/>
+        <location line="-204"/>
+        <location line="+214"/>
         <source>Desktop</source>
         <translation>Desktop</translation>
     </message>
@@ -2270,7 +2282,7 @@
 <context>
     <name>Sidebar</name>
     <message>
-        <location filename="../qml/components/Sidebar.qml" line="+77"/>
+        <location filename="../qml/components/Sidebar.qml" line="+78"/>
         <source>STUDIO PLAYER</source>
         <translation>STUDIO PLAYER</translation>
     </message>
@@ -2320,12 +2332,27 @@
         <translation>Settings</translation>
     </message>
     <message>
-        <location line="+100"/>
+        <location line="+116"/>
         <source>SAMMLUNG</source>
         <translation>COLLECTION</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+16"/>
+        <source>Sammlung</source>
+        <translation>Collection</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Aktionen ausblenden</source>
+        <translation>Hide actions</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Aktionen einblenden</source>
+        <translation>Show actions</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>Ordner hinzufügen</source>
         <translation>Add folder</translation>
     </message>
@@ -2345,7 +2372,7 @@
         <translation>Export queue</translation>
     </message>
     <message>
-        <location line="+98"/>
+        <location line="+100"/>
         <location line="+10"/>
         <location line="+18"/>
         <source>Bibliothek neu einlesen</source>

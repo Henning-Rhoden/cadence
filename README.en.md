@@ -159,7 +159,7 @@
 | Formats | MP3, FLAC, WAV, AAC, OGG/Opus, M4A, WavPack, AIFF, WMA, APE, Musepack, DSF/DFF (FFmpeg); HTTP(S) streams |
 | Gapless | Ring-buffer look-ahead, seamless track transitions |
 | Output | Device picker, hotplug, recovery after device loss, level meter |
-| Queue | Shuffle without repeats, repeat off/all/one, history, drag reordering, clear with confirmation, restored across restarts |
+| Queue | Shuffle without repeats, repeat off/all/one, history, drag reordering, clear with confirmation, restored across restarts, total and remaining duration, highlighted current track |
 | Library | FTS5 search (incl. genre, album artist and comment), albums/artists with drill-down, folder view (subfolders with covers, play a whole folder), duplicate finder, root filters, multi-select, batch tags/rating, properties, sort menu (title, artist, album, duration, date added, rating, play count, year), watcher, scan progress/cancel, cleanup, SQL-side pagination |
 | Playlists | Create, rename, duplicate, delete, drag reordering, add/remove tracks, search, M3U/M3U8 and CUE import, M3U8 export |
 | Smart Playlists | Rule engine (nested AND/OR groups), templates, full rule editor, limit and sorting, live evaluation |
@@ -169,7 +169,7 @@
 | Import/export | M3U/M3U8 and CUE import, playlist and queue export as M3U8 |
 | Integration | MPRIS, media keys, lock screen, `playerctl`, tray with notifications, single-instance file hand-off |
 | Metadata | TagLib read **and write** (in a worker thread with progress, the UI stays responsive; atomic via a temporary copy and rename); genre, year, track/disc, comment, album artist; ReplayGain tags; replace/remove cover; artwork from ID3v2, FLAC, MP4, OGG/Opus, WAV and folder files; online suggestions |
-| Interface | Studio Dark theme plus light/contrast, UI scaling with a matching sidebar width, central colour tokens, masked covers, waveform with time preview, animation, context menus (right click), keyboard focus incl. Space/Enter, a11y roles and names, complete English catalogue |
+| Interface | Studio Dark theme plus light/contrast, UI scaling with a matching sidebar width, central colour tokens, masked covers, waveform with time preview, animation, context menus (right click), keyboard focus incl. Space/Enter, a11y roles and names, complete English catalogue; collapsible collection actions, shared empty states, sticky settings navigation with active section, slider end values, volume percentage |
 | Packaging | Desktop file, icon, CMake install, AppImage script, Qt bundle option |
 
 ## Controls
@@ -198,8 +198,11 @@ the library by title, artist, album, duration, date added, rating, play count or
 or descending, persisted across restarts. Clicking an album or artist opens its exact tracks; the
 chip left of the view switch takes you back. Root chips filter to one folder (the × removes it),
 the checkbox starts multi-select with batch actions, and the context menu's “Properties” shows
-technical data and listening stats. Hovering the waveform shows the target time. Clearing the
-queue asks for confirmation, and tooltips explain the icons in the narrow sidebar. Artwork is
+technical data and listening stats. Hovering the waveform shows the target time. Hovering an
+album or artist card shows a play button; an equalizer or pause symbol marks the loaded group.
+The queue shows total and remaining duration and asks for confirmation before clearing. The
+settings section pills stay at the top while scrolling; the sidebar's collection actions expand
+and collapse via “Sammlung”, and tooltips explain the icons in the narrow sidebar. Artwork is
 loaded asynchronously, validated and cached.
 
 Radio and podcasts live on their own sidebar pages (keys `6` and `7`). Radio searches by name,

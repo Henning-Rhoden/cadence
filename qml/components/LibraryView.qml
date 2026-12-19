@@ -7,7 +7,7 @@ Item {
     readonly property var lib: Player.library
     readonly property bool isNarrow: width < 1000
     readonly property bool gridFocused: groupGrid.activeFocus
-    readonly property int gridColumns: Math.max(2, Math.floor((width - Theme.pagePadding * 2) / 176))
+    readonly property int gridColumns: Math.max(2, Math.floor((width - Theme.pagePadding * 2) / 196))
     property int drilldownFrom: -1
     property bool selectMode: false
     property var selectedPaths: []

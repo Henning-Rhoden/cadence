@@ -14,13 +14,30 @@ Item {
     ]
     signal aboutRequested()
     signal shortcutsRequested()
+    property int activeSection: 0
 
+    function sectionList() {
+        return [playbackSection, appearanceSection, librarySection,
+                desktopSection, scrobblingSection, aboutSection]
+    }
+    function updateActiveSection() {
+        const sections = root.sectionList()
+        const probe = settingsFlick.contentY + 28
+        var current = 0
+        for (var i = 0; i < sections.length; ++i) {
+            if (sections[i] && probe >= sections[i].y - 12)
+                current = i
+        }
+        root.activeSection = current
+    }
     function jumpTo(section) {
         if (!section)
             return
         const maxY = Math.max(0, settingsFlick.contentHeight - settingsFlick.height)
         settingsFlick.contentY = Math.max(0, Math.min(maxY, section.y - 10))
+        Qt.callLater(root.updateActiveSection)
     }
+    Component.onCompleted: Qt.callLater(root.updateActiveSection)
 
     component Section: Rectangle {
         id: section
@@ -64,13 +81,58 @@ Item {
         font.family: Theme.fontFamily
     }
 
+    component EndLabel: Text {
+        color: Theme.textTertiary
+        font.pixelSize: Theme.fontXS
+        font.family: Theme.fontFamily
+        font.features: { "tnum": 1 }
+        verticalAlignment: Text.AlignVCenter
+    }
+
+    PageTitle {
+        id: pageTitle
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.topMargin: Theme.pagePadding
+        anchors.leftMargin: Theme.pagePadding
+        anchors.rightMargin: Theme.pagePadding
+        eyebrow: qsTr("Cadence")
+        title: qsTr("Einstellungen")
+        subtitle: qsTr("Wiedergabe, Darstellung, Bibliothek und Integrationen")
+    }
+
+    Flow {
+        id: sectionNav
+        anchors.top: pageTitle.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.topMargin: Theme.spacingM
+        anchors.leftMargin: Theme.pagePadding
+        anchors.rightMargin: Theme.pagePadding
+        spacing: 6
+        AppButton { text: qsTr("Wiedergabe"); tone: root.activeSection === 0 ? 0 : 1; buttonHeight: 30; onClicked: root.jumpTo(playbackSection) }
+        AppButton { text: qsTr("Darstellung"); tone: root.activeSection === 1 ? 0 : 1; buttonHeight: 30; onClicked: root.jumpTo(appearanceSection) }
+        AppButton { text: qsTr("Bibliothek"); tone: root.activeSection === 2 ? 0 : 1; buttonHeight: 30; onClicked: root.jumpTo(librarySection) }
+        AppButton { text: qsTr("Desktop"); tone: root.activeSection === 3 ? 0 : 1; buttonHeight: 30; onClicked: root.jumpTo(desktopSection) }
+        AppButton { text: qsTr("Scrobbling"); tone: root.activeSection === 4 ? 0 : 1; buttonHeight: 30; onClicked: root.jumpTo(scrobblingSection) }
+        AppButton { text: qsTr("Über"); tone: root.activeSection === 5 ? 0 : 1; buttonHeight: 30; onClicked: root.jumpTo(aboutSection) }
+    }
+
     Flickable {
         id: settingsFlick
-        anchors.fill: parent
-        anchors.margins: Theme.pagePadding
+        anchors.top: sectionNav.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.topMargin: Theme.spacingM
+        anchors.leftMargin: Theme.pagePadding
+        anchors.rightMargin: Theme.pagePadding
+        anchors.bottomMargin: Theme.pagePadding
         contentHeight: settingsColumn.implicitHeight + 20
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        onContentYChanged: root.updateActiveSection()
         ScrollBar.vertical: ScrollBar {
             id: settingsScroll
             policy: ScrollBar.AsNeeded
@@ -86,24 +148,6 @@ Item {
             id: settingsColumn
             width: parent.width
             spacing: Theme.spacingM
-
-            PageTitle {
-                eyebrow: qsTr("Cadence")
-                title: qsTr("Einstellungen")
-                subtitle: qsTr("Wiedergabe, Darstellung, Bibliothek und Integrationen")
-            }
-
-            Flow {
-                Layout.fillWidth: true
-                Layout.preferredHeight: implicitHeight
-                spacing: 6
-                AppButton { text: qsTr("Wiedergabe"); tone: 1; buttonHeight: 30; onClicked: root.jumpTo(playbackSection) }
-                AppButton { text: qsTr("Darstellung"); tone: 1; buttonHeight: 30; onClicked: root.jumpTo(appearanceSection) }
-                AppButton { text: qsTr("Bibliothek"); tone: 1; buttonHeight: 30; onClicked: root.jumpTo(librarySection) }
-                AppButton { text: qsTr("Desktop"); tone: 1; buttonHeight: 30; onClicked: root.jumpTo(desktopSection) }
-                AppButton { text: qsTr("Scrobbling"); tone: 1; buttonHeight: 30; onClicked: root.jumpTo(scrobblingSection) }
-                AppButton { text: qsTr("Über"); tone: 1; buttonHeight: 30; onClicked: root.jumpTo(aboutSection) }
-            }
 
             Section {
                 id: playbackSection
@@ -130,12 +174,17 @@ Item {
                         onActivated: Player.replayGainMode = currentIndex
                     }
                     Hint { text: qsTr("Vorverstärkung: %1 dB").arg(Player.replayGainPreamp.toFixed(1)) }
-                    AppSlider {
-                        Layout.preferredWidth: 160
-                        value: (Player.replayGainPreamp + 15) / 30
-                        accessibleName: qsTr("ReplayGain-Vorverstärkung")
-                        onMoved: (v) => Player.replayGainPreamp = v * 30 - 15
-                        onCommitted: (v) => Player.replayGainPreamp = v * 30 - 15
+                    RowLayout {
+                        spacing: 6
+                        EndLabel { text: "-15 dB" }
+                        AppSlider {
+                            Layout.preferredWidth: 150
+                            value: (Player.replayGainPreamp + 15) / 30
+                            accessibleName: qsTr("ReplayGain-Vorverstärkung")
+                            onMoved: (v) => Player.replayGainPreamp = v * 30 - 15
+                            onCommitted: (v) => Player.replayGainPreamp = v * 30 - 15
+                        }
+                        EndLabel { text: "+15 dB" }
                     }
                 }
                 RowLayout {
@@ -146,15 +195,23 @@ Item {
                         tone: Player.crossfadeEnabled ? 0 : 1
                         onClicked: Player.crossfadeEnabled = !Player.crossfadeEnabled
                     }
-                    AppSlider {
-                        Layout.preferredWidth: 160
-                        value: (Player.crossfadeSeconds - 0.5) / 5.5
-                        enabled: Player.crossfadeEnabled
-                        accessibleName: qsTr("Crossfade-Dauer")
-                        onMoved: (v) => Player.crossfadeSeconds = 0.5 + v * 5.5
-                        onCommitted: (v) => Player.crossfadeSeconds = 0.5 + v * 5.5
+                    RowLayout {
+                        spacing: 6
+                        EndLabel { text: "0.5 s" }
+                        AppSlider {
+                            Layout.preferredWidth: 130
+                            value: (Player.crossfadeSeconds - 0.5) / 5.5
+                            enabled: Player.crossfadeEnabled
+                            accessibleName: qsTr("Crossfade-Dauer")
+                            onMoved: (v) => Player.crossfadeSeconds = 0.5 + v * 5.5
+                            onCommitted: (v) => Player.crossfadeSeconds = 0.5 + v * 5.5
+                        }
+                        EndLabel { text: "6 s" }
                     }
-                    Hint { text: qsTr("%1 s").arg(Player.crossfadeSeconds.toFixed(1)) }
+                    Hint {
+                        Layout.leftMargin: 8
+                        text: qsTr("%1 s").arg(Player.crossfadeSeconds.toFixed(1))
+                    }
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -229,14 +286,22 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     Label { text: qsTr("Schriftgröße") }
-                    AppSlider {
-                        Layout.preferredWidth: 220
-                        value: (Player.uiScale - 0.8) / 0.6
-                        accessibleName: qsTr("Schriftgröße")
-                        onMoved: (v) => Player.uiScale = 0.8 + v * 0.6
-                        onCommitted: (v) => Player.uiScale = 0.8 + v * 0.6
+                    RowLayout {
+                        spacing: 6
+                        EndLabel { text: "80 %" }
+                        AppSlider {
+                            Layout.preferredWidth: 180
+                            value: (Player.uiScale - 0.8) / 0.6
+                            accessibleName: qsTr("Schriftgröße")
+                            onMoved: (v) => Player.uiScale = 0.8 + v * 0.6
+                            onCommitted: (v) => Player.uiScale = 0.8 + v * 0.6
+                        }
+                        EndLabel { text: "140 %" }
                     }
-                    Hint { text: Math.round(Player.uiScale * 100) + " %" }
+                    Hint {
+                        Layout.leftMargin: 8
+                        text: Math.round(Player.uiScale * 100) + " %"
+                    }
                 }
             }
 

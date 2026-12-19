@@ -6,6 +6,7 @@ Rectangle {
     id: root
     property int page: 0
     property bool compact: false
+    property bool actionsExpanded: false
     signal pageSelected(int index)
     signal addFolder()
     signal importPlaylist()
@@ -203,16 +204,47 @@ Rectangle {
 
         Item { Layout.fillHeight: true }
 
-        Text {
+        Rectangle {
+            id: collectionHeader
             visible: !root.compact
-            text: qsTr("SAMMLUNG")
-            color: Theme.textTertiary
-            font.pixelSize: 10
-            font.letterSpacing: 1.7
-            font.weight: Font.DemiBold
-            font.family: Theme.fontFamily
-            Layout.leftMargin: 9
+            Layout.fillWidth: true
+            Layout.preferredHeight: 34
             Layout.bottomMargin: 2
+            radius: Theme.radiusS
+            activeFocusOnTab: !root.compact
+            color: collectionHover.hovered || collectionHeader.activeFocus ? Theme.bgGlass : "transparent"
+            border.width: collectionHeader.activeFocus ? 2 : 0
+            border.color: Theme.accent
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 9
+                anchors.rightMargin: 9
+                spacing: 8
+                Text {
+                    Layout.fillWidth: true
+                    text: qsTr("SAMMLUNG")
+                    color: Theme.textTertiary
+                    font.pixelSize: 10
+                    font.letterSpacing: 1.7
+                    font.weight: Font.DemiBold
+                    font.family: Theme.fontFamily
+                }
+                Icon {
+                    name: "next"
+                    size: 11
+                    rotation: root.actionsExpanded ? 90 : 0
+                    color: collectionHover.hovered ? Theme.textSecondary : Theme.textTertiary
+                    Behavior on rotation { NumberAnimation { duration: Theme.durFast; easing.type: Theme.easeOut } }
+                }
+            }
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Sammlung")
+            Accessible.description: root.actionsExpanded ? qsTr("Aktionen ausblenden") : qsTr("Aktionen einblenden")
+            Accessible.onPressAction: root.actionsExpanded = !root.actionsExpanded
+            Keys.onReturnPressed: root.actionsExpanded = !root.actionsExpanded
+            Keys.onEnterPressed: root.actionsExpanded = !root.actionsExpanded
+            HoverHandler { id: collectionHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: root.actionsExpanded = !root.actionsExpanded }
         }
         Repeater {
             model: [
@@ -224,6 +256,7 @@ Rectangle {
             delegate: Rectangle {
                 id: act
                 required property var modelData
+                visible: root.compact || root.actionsExpanded
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
                 radius: Theme.radiusS
@@ -296,11 +329,12 @@ Rectangle {
             Layout.topMargin: 8
             Layout.preferredHeight: 1
             color: Theme.stroke
-            visible: !root.compact
+            visible: !root.compact && root.actionsExpanded
         }
 
         Rectangle {
             id: rescanItem
+            visible: root.compact || root.actionsExpanded
             Layout.fillWidth: true
             Layout.preferredHeight: 34
             radius: Theme.radiusS

@@ -6,6 +6,14 @@ Item {
     id: root
     readonly property var queue: Player.queue
     readonly property bool isNarrow: width < 1000
+    readonly property real remainingMs: {
+        const count = root.queue.count
+        const current = root.queue.currentIndex
+        const total = root.queue.totalDurationMs
+        if (count === 0 || total < 0 || current < -1)
+            return 0
+        return root.queue.remainingDurationMs(Player.hasTrack ? Player.positionMs : 0)
+    }
     signal browseRequested()
 
     function moveSelection(delta) {
@@ -37,8 +45,13 @@ Item {
             PageTitle {
                 eyebrow: qsTr("Sammlung")
                 title: qsTr("Warteschlange")
-                subtitle: qsTr("%n Titel", "", root.queue.count) + "  ·  "
-                          + Player.formatTime(root.queue.totalDurationMs)
+                subtitle: {
+                    const count = qsTr("%n Titel", "", root.queue.count)
+                    if (root.queue.count === 0)
+                        return count
+                    return count + "  ·  " + Player.formatTime(root.queue.totalDurationMs)
+                            + "  ·  " + qsTr("Rest %1").arg(Player.formatTime(root.remainingMs))
+                }
             }
             Item { Layout.fillWidth: true }
             Rectangle {
@@ -240,6 +253,8 @@ Item {
                 width: ListView.view.width
                 height: 54
                 radius: Theme.radiusS
+                border.width: row.isCurrent ? 1 : 0
+                border.color: Theme.accentBorder
                 color: row.dragging ? Theme.bg3
                        : (row.dropActive ? Theme.accentSoft
                           : (isCurrent ? Theme.accentSoft
@@ -250,7 +265,7 @@ Item {
 
                 Rectangle {
                     width: 3
-                    height: row.isCurrent ? 20 : 0
+                    height: row.isCurrent ? 36 : 0
                     radius: 1.5
                     anchors.verticalCenter: parent.verticalCenter
                     color: Theme.accent
@@ -262,9 +277,9 @@ Item {
                     anchors.right: parent.right
                     anchors.leftMargin: 8
                     anchors.rightMargin: 8
-                    height: 1
-                    color: Theme.stroke
-                    visible: !row.isCurrent && index < list.count - 1
+                    height: row.isCurrent ? 2 : 1
+                    color: row.isCurrent ? Theme.accentBorder : Theme.stroke
+                    visible: index < list.count - 1
                 }
 
                 RowLayout {
@@ -367,7 +382,7 @@ Item {
                             elide: Text.ElideRight
                             color: row.isCurrent ? Theme.accent : Theme.textPrimary
                             font.pixelSize: Theme.fontM - 1
-                            font.weight: Font.Medium
+                            font.weight: row.isCurrent ? Font.DemiBold : Font.Medium
                             font.family: Theme.fontFamily
                         }
                         Text {
@@ -459,56 +474,15 @@ Item {
                 }
             }
 
-            ColumnLayout {
+            EmptyState {
                 anchors.centerIn: parent
                 visible: root.queue.count === 0
-                spacing: 10
-                Rectangle {
-                    Layout.alignment: Qt.AlignHCenter
-                    implicitWidth: 64; implicitHeight: 64; radius: 20
-                    color: Theme.bgGlass
-                    border.width: 1
-                    border.color: Theme.stroke
-                    Icon { anchors.centerIn: parent; name: "queue"; size: 26; color: Theme.textTertiary }
-                }
-                Text {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: qsTr("Die Warteschlange ist leer")
-                    color: Theme.textPrimary
-                    font.pixelSize: Theme.fontL
-                    font.weight: Font.Medium
-                    font.family: Theme.fontFamily
-                }
-                Text {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: qsTr("Wähle einen Titel in der Bibliothek oder öffne Dateien.")
-                    color: Theme.textSecondary
-                    font.pixelSize: Theme.fontS
-                    font.family: Theme.fontFamily
-                }
-                Rectangle {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.topMargin: 6
-                    implicitHeight: 38
-                    implicitWidth: cta.implicitWidth + 34
-                    radius: 19
-                    color: ctaHover.hovered ? Theme.accentHover : Theme.accent
-                    Behavior on color { ColorAnimation { duration: Theme.durFast } }
-                    Accessible.role: Accessible.Button
-                    Accessible.name: qsTr("Bibliothek öffnen")
-                    Accessible.onPressAction: root.browseRequested()
-                    Text {
-                        id: cta
-                        anchors.centerIn: parent
-                        text: qsTr("Bibliothek öffnen")
-                        color: Theme.textOnAccent
-                        font.pixelSize: Theme.fontS
-                        font.weight: Font.DemiBold
-                        font.family: Theme.fontFamily
-                    }
-                    HoverHandler { id: ctaHover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: root.browseRequested() }
-                }
+                icon: "queue"
+                title: qsTr("Die Warteschlange ist leer")
+                text: qsTr("Wähle einen Titel in der Bibliothek oder öffne Dateien.")
+                primaryText: qsTr("Bibliothek öffnen")
+                primaryIcon: "library"
+                onPrimaryClicked: root.browseRequested()
             }
         }
     }

@@ -35,7 +35,7 @@ set(QML_SRC Main.qml Theme.qml UiState.qml Keymap.qml components/Icon.qml compon
     components/PlayerBar.qml components/NowPlayingView.qml components/QueueView.qml components/LibraryView.qml
     components/Sidebar.qml components/SearchField.qml components/Toast.qml components/DevicePopup.qml
     components/LevelMeter.qml components/PlaylistsView.qml components/AboutDialog.qml
-    components/PlaylistPicker.qml components/PlayButton.qml components/PageTitle.qml
+    components/PlaylistPicker.qml components/PlayButton.qml components/PageTitle.qml components/EmptyState.qml
     components/Pill.qml components/EqBars.qml components/AppHeader.qml components/RoundedImage.qml
     components/RatingStars.qml components/EqualizerDialog.qml components/SmartPlaylistsPanel.qml
     components/SmartPlaylistEditor.qml components/DarkComboBox.qml components/ContextMenu.qml

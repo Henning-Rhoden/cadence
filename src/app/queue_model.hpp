@@ -40,6 +40,8 @@ class QueueModel : public QAbstractListModel {
     int count() const { return static_cast<int>(items_.size()); }
     int currentIndex() const { return current_; }
     qint64 totalDurationMs() const;
+    /// Plays from the current entry to the end, minus the position inside the current track.
+    Q_INVOKABLE qint64 remainingDurationMs(qint64 positionMs = 0) const;
 
     TrackUid append(const TrackRecord& rec);
     /// Appends many rows with a single model reset notification (fast bulk import).

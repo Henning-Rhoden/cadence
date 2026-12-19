@@ -29,7 +29,7 @@ Rectangle {
         anchors.fill: parent
         anchors.leftMargin: Theme.spacingL
         anchors.rightMargin: Theme.spacingL
-        spacing: Theme.spacingL
+        spacing: Theme.spacingM
 
         // ------------------------------------------------ track info
         RowLayout {
@@ -100,6 +100,13 @@ Rectangle {
             }
         }
 
+        Rectangle {
+            Layout.preferredWidth: 1
+            Layout.preferredHeight: 40
+            color: Theme.stroke
+            opacity: 0.7
+        }
+
         // ------------------------------------------------ transport + waveform
         ColumnLayout {
             Layout.fillWidth: true
@@ -110,12 +117,12 @@ Rectangle {
                 Layout.alignment: Qt.AlignHCenter
                 spacing: 1
                 IconButton {
-                    icon: "shuffle"; iconSize: 15; buttonSize: 30; active: Player.shuffle
+                    icon: "shuffle"; iconSize: 16; buttonSize: 34; active: Player.shuffle
                     tooltip: qsTr("Zufall")
                     onClicked: Player.shuffle = !Player.shuffle
                 }
                 IconButton {
-                    icon: "prev"; iconSize: 17; buttonSize: 34; iconColor: Theme.textPrimary
+                    icon: "prev"; iconSize: 18; buttonSize: 36; iconColor: Theme.textPrimary
                     tooltip: qsTr("Zurück"); onClicked: Player.previous()
                 }
                 PlayButton {
@@ -125,12 +132,12 @@ Rectangle {
                     onClicked: Player.togglePlay()
                 }
                 IconButton {
-                    icon: "next"; iconSize: 17; buttonSize: 34; iconColor: Theme.textPrimary
+                    icon: "next"; iconSize: 18; buttonSize: 36; iconColor: Theme.textPrimary
                     tooltip: qsTr("Weiter"); onClicked: Player.next()
                 }
                 IconButton {
                     icon: Player.repeatMode === 2 ? "repeat-one" : "repeat"
-                    iconSize: 15; buttonSize: 30
+                    iconSize: 16; buttonSize: 34
                     active: Player.repeatMode !== 0
                     tooltip: [qsTr("Wiederholen: aus"), qsTr("Alle wiederholen"), qsTr("Titel wiederholen")][Player.repeatMode]
                     onClicked: Player.cycleRepeat()
@@ -226,27 +233,34 @@ Rectangle {
             }
         }
 
+        Rectangle {
+            Layout.preferredWidth: 1
+            Layout.preferredHeight: 40
+            color: Theme.stroke
+            opacity: 0.7
+        }
+
         // ------------------------------------------------ queue / volume / device
         RowLayout {
-            Layout.preferredWidth: root.narrow ? 224 : 268
-            Layout.maximumWidth: root.narrow ? 224 : 268
-            spacing: 1
+            Layout.preferredWidth: root.narrow ? 252 : 300
+            Layout.maximumWidth: root.narrow ? 252 : 300
+            spacing: 2
 
             IconButton {
                 icon: "disc"
-                iconSize: 16
-                buttonSize: 30
+                iconSize: 17
+                buttonSize: 34
                 active: Player.lyrics.hasLyrics
                 tooltip: qsTr("Lyrics")
                 onClicked: root.lyricsRequested()
             }
             Item {
-                Layout.preferredWidth: 34
-                Layout.preferredHeight: 34
+                Layout.preferredWidth: 38
+                Layout.preferredHeight: 38
                 IconButton {
                     anchors.fill: parent
                     icon: "queue"
-                    iconSize: 17
+                    iconSize: 18
                     tooltip: qsTr("Warteschlange")
                     onClicked: root.queueRequested()
                 }
@@ -272,35 +286,78 @@ Rectangle {
                 }
             }
 
+            Rectangle {
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 20
+                Layout.leftMargin: 4
+                Layout.rightMargin: 4
+                color: Theme.stroke
+                opacity: 0.7
+            }
             LevelMeter {
                 visible: !root.narrow
                 level: Player.level
-                Layout.rightMargin: 4
+                Layout.rightMargin: 2
             }
             IconButton {
                 icon: Player.muted || Player.volume === 0 ? "mute" : Player.volume < 0.5 ? "volume-low" : "volume"
-                iconSize: 16; buttonSize: 30
+                iconSize: 17; buttonSize: 34
                 iconColor: Player.muted ? Theme.danger : Theme.textSecondary
                 tooltip: Player.muted ? qsTr("Ton an") : qsTr("Stumm")
                 onClicked: Player.toggleMute()
             }
-            AppSlider {
+            Item {
                 Layout.fillWidth: true
                 Layout.minimumWidth: root.narrow ? 54 : 72
-                value: Player.muted ? 0 : Player.volume
-                accessibleName: qsTr("Lautstärke")
-                onMoved: (v) => Player.volume = v
-                onCommitted: (v) => Player.volume = v
+                Layout.preferredHeight: 20
+                AppSlider {
+                    id: volumeSlider
+                    anchors.fill: parent
+                    value: Player.muted ? 0 : Player.volume
+                    accessibleName: qsTr("Lautstärke")
+                    onMoved: (v) => Player.volume = v
+                    onCommitted: (v) => Player.volume = v
+                }
+                Rectangle {
+                    visible: volumeSlider.hot
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.top
+                    anchors.bottomMargin: 2
+                    width: volumePercent.implicitWidth + 14
+                    height: 20
+                    radius: 6
+                    color: Theme.bg4
+                    border.width: 1
+                    border.color: Theme.strokeStrong
+                    z: 3
+                    Text {
+                        id: volumePercent
+                        anchors.centerIn: parent
+                        text: Math.round((Player.muted ? 0 : Player.volume) * 100) + " %"
+                        color: Theme.textPrimary
+                        font.pixelSize: Theme.fontXS
+                        font.family: Theme.fontFamily
+                        font.features: { "tnum": 1 }
+                    }
+                }
+            }
+            Rectangle {
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 20
+                Layout.leftMargin: 4
+                Layout.rightMargin: 4
+                color: Theme.stroke
+                opacity: 0.7
             }
             IconButton {
-                icon: "sort"; iconSize: 15; buttonSize: 30
+                icon: "sort"; iconSize: 16; buttonSize: 34
                 active: Player.eqEnabled
                 tooltip: qsTr("Equalizer")
                 onClicked: eqDialog.openDialog()
                 EqualizerDialog { id: eqDialog }
             }
             IconButton {
-                icon: "speaker"; iconSize: 15; buttonSize: 30
+                icon: "speaker"; iconSize: 16; buttonSize: 34
                 active: Player.deviceIndex > 0
                 tooltip: qsTr("Ausgabegerät")
                 onClicked: { Player.refreshDevices(); devices.open() }

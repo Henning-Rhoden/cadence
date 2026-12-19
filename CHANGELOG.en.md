@@ -4,6 +4,28 @@
 
 All released versions of Cadence and their changes, newest first.
 
+## 0.9.9
+- **Interface**:
+  - Radio and podcasts: search has its own wrapping row; the radio fields carry short labels.
+    The favourites bar shows arrows when not all stations fit.
+  - Library: the play button on album and artist cards starts the group. An equalizer or pause
+    symbol marks the loaded album or artist. The cover grid uses larger cards without an empty
+    right-hand column.
+  - Queue: the header shows total and remaining duration. The current track stands out more
+    (border, wider bar, stronger type, divider before the next tracks).
+  - Player bar: thin dividers group playback, volume and extra controls; hit areas are larger,
+    and the volume slider shows its percentage while dragging or hovering.
+  - Settings: the section pills stay at the top while scrolling and mark the active section.
+    Sliders show their end values; the About dialog scrolls when space is short so the close
+    button stays visible.
+  - Shared empty states for radio, podcasts, playlists and queue with icon, title, text and
+    actions. The sidebar's collection actions expand and collapse via “Sammlung” (collapsed by
+    default).
+  - Font sizes increased by 1 px; sidebar widened to 252 px.
+- **Improvements**:
+  - Tests: 160 cases including the queue's remaining duration; the QML smoke test still covers
+    all eight pages. Screenshots show 0.9.9.
+
 ## 0.9.8
 - **Bug fixes**:
   - MPRIS: the executable now registers the D-Bus interface too. `CADENCE_HAS_MPRIS` was

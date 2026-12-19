@@ -262,32 +262,21 @@ Item {
             border.width: 1
             border.color: Theme.stroke
 
-            ColumnLayout {
+            EmptyState {
                 anchors.centerIn: parent
-                width: parent.width - 48
-                spacing: 14
                 visible: radio.stations.length === 0 && !radio.loading
-                Text {
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    text: radio.error.length > 0
-                          ? radio.error
-                          : qsTr("Sender suchen – nach Name, Genre oder Land (z. B. „Jazz“, „Klassik“, „Deutschland“).")
-                    color: Theme.textTertiary
-                    font.pixelSize: Theme.fontS
-                    font.family: Theme.fontFamily
-                }
-                AppButton {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: root.hasQuery() ? qsTr("Erneut suchen") : qsTr("Sender suchen")
-                    icon: "search"
-                    onClicked: {
-                        if (root.hasQuery())
-                            root.search()
-                        else
-                            searchField.forceActiveFocus()
-                    }
+                icon: "radio"
+                title: qsTr("Sender suchen")
+                text: radio.error.length > 0
+                      ? radio.error
+                      : qsTr("Sender suchen – nach Name, Genre oder Land (z. B. „Jazz“, „Klassik“, „Deutschland“).")
+                primaryText: root.hasQuery() ? qsTr("Erneut suchen") : qsTr("Sender suchen")
+                primaryIcon: "search"
+                onPrimaryClicked: {
+                    if (root.hasQuery())
+                        root.search()
+                    else
+                        searchField.forceActiveFocus()
                 }
             }
             Text {

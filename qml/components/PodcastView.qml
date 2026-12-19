@@ -202,36 +202,19 @@ Item {
             border.width: 1
             border.color: Theme.stroke
 
-            ColumnLayout {
+            EmptyState {
                 anchors.centerIn: parent
-                width: parent.width - 48
-                spacing: 14
                 visible: podcasts.episodes.length === 0 && !podcasts.loading
-                Text {
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    text: podcasts.error.length > 0 ? podcasts.error
-                                                    : qsTr("Podcast suchen, abonnieren und eine Folge auswählen.")
-                    color: Theme.textTertiary
-                    font.pixelSize: Theme.fontS
-                    font.family: Theme.fontFamily
-                }
-                RowLayout {
-                    Layout.alignment: Qt.AlignHCenter
-                    spacing: 10
-                    AppButton {
-                        text: qsTr("Podcast suchen")
-                        icon: "search"
-                        onClicked: searchField.forceActiveFocus()
-                    }
-                    AppButton {
-                        text: qsTr("Feed-URL öffnen")
-                        icon: "plus"
-                        tone: 1
-                        onClicked: feedDialog.open()
-                    }
-                }
+                icon: "podcast"
+                title: qsTr("Podcast suchen")
+                text: podcasts.error.length > 0 ? podcasts.error
+                                                : qsTr("Podcast suchen, abonnieren und eine Folge auswählen.")
+                primaryText: qsTr("Podcast suchen")
+                primaryIcon: "search"
+                onPrimaryClicked: searchField.forceActiveFocus()
+                secondaryText: qsTr("Feed-URL öffnen")
+                secondaryIcon: "plus"
+                onSecondaryClicked: feedDialog.open()
             }
             Text {
                 anchors.centerIn: parent

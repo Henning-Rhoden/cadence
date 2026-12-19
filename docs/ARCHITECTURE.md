@@ -506,7 +506,7 @@ erwarteten Band, Bass vor Höhen, Auslaufen in Stille) und das Veröffentlichen 
 (`LIMIT/OFFSET`, Wildcard-Escaping), der `removeMissing`-Sweep mit Keep-Liste und ein
 Crossfade-Fall, in dem `setNext` einen laufenden Übergang nicht neu startet. Dazu kommen der
 exakte Album-/Künstler-Drilldown samt Disc-/Track-Reihenfolge, die Albuminterpret-/Kommentar-
-Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 159 Testfälle. Dazu kommen Tests für die Ordnerabfragen und die Ordneransicht des Modells,
+Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 160 Testfälle. Dazu kommen Tests für die Ordnerabfragen und die Ordneransicht des Modells,
 die Dubletten-Gruppierung, Podcast-Dauerformate und Fortschritt/Gehört-Status, eigene EQ-Presets
 (inklusive Neustart-Persistenz) und den Wellenform-Cache auf Datenträger. Neu sind Tests für den `LibraryWatcher` (verschachtelte Ordner,
 Symlink-Schleifen) und den Crossfade-Übergang vor dem Titelende. Neu in 0.9.1 sind Tests für die
@@ -527,6 +527,7 @@ Länderzuordnung, ISO-Codes), die Server-Reihenfolge, das Entfernen und die Gren
 sowie das Überspringen von Live-Streams in der Sitzung. Neu in 0.9.8 sind ein Test für die
 `valid`-Prüfung der ListenBrainz-Token-Antwort (inklusive HTTP 200 mit `valid: false`) und ein
 Test für das sofortige Leeren von `audio/eqPreset` beim Löschen des aktiven EQ-Presets.
+Neu in 0.9.9 ist ein Test für die Restdauer der Warteschlange ab dem aktuellen Titel.
 
 CI baut mit `-Werror` und prüft clang-format/clang-tidy. Der ASan/UBSan-Job baut mit
 `CADENCE_BUILD_APP=ON` und `CADENCE_ENABLE_TEST_HOOKS=ON`, deckt also neben dem Kern auch
@@ -589,7 +590,7 @@ gemessen, zeigt also das tatsächlich hörbare Signal. Wird das aktive eigene Pr
 leert `deleteEqPreset()` `eqPreset_` und plant sofort den Settings-Save, damit
 `audio/eqPreset` nicht veraltet in `QSettings` stehen bleibt.
 
-## Bekannte Grenzen (Stand 0.9.8)
+## Bekannte Grenzen (Stand 0.9.9)
 
 - `PlayerController` bleibt eine breite QML-Fassade (nach Themen in `player_*.cpp` geteilt); die
   vielen `Q_INVOKABLE`-Methoden sind Teil der QML-API.

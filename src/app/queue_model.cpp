@@ -43,6 +43,19 @@ qint64 QueueModel::totalDurationMs() const {
     return t;
 }
 
+qint64 QueueModel::remainingDurationMs(qint64 positionMs) const {
+    if (items_.empty())
+        return 0;
+    if (!valid(current_))
+        return totalDurationMs();
+    qint64 t = 0;
+    for (int i = current_; i < count(); ++i)
+        t += items_[static_cast<size_t>(i)].rec.durationMs;
+    const qint64 position =
+        std::clamp<qint64>(positionMs, 0, items_[static_cast<size_t>(current_)].rec.durationMs);
+    return std::max<qint64>(0, t - position);
+}
+
 TrackUid QueueModel::append(const TrackRecord& rec) {
     const int row = count();
     beginInsertRows({}, row, row);

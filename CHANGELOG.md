@@ -4,6 +4,29 @@
 
 Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuerst.
 
+## 0.9.9
+- **Oberfläche**:
+  - Radio und Podcasts: Die Suche steht in einer eigenen, umbruchfähigen Zeile; Radio-Felder
+    haben kurze Labels. Die Favoritenleiste zeigt Pfeile zum Blättern, wenn nicht alle Sender
+    hineinpassen.
+  - Bibliothek: Der Abspielen-Knopf auf Album- und Künstlerkarten startet die Gruppe. Ein
+    Equalizer- bzw. Pause-Symbol markiert das gerade geladene Album oder den Künstler. Das
+    Cover-Raster nutzt größere Karten ohne leere rechte Spalte.
+  - Warteschlange: Der Kopf zeigt Gesamtdauer und Restdauer. Der aktuelle Titel hebt sich
+    stärker ab (Rahmen, breiter Balken, kräftigere Schrift, Trennlinie zu den nächsten Titeln).
+  - Player-Leiste: Dünne Trennlinien gruppieren Wiedergabe, Lautstärke und Zusatzfunktionen;
+    die Klickflächen sind größer, und beim Lautstärkeregler erscheint der Prozentwert.
+  - Einstellungen: Die Abschnitts-Pills bleiben beim Scrollen oben stehen und markieren den
+    aktiven Abschnitt. Regler zeigen ihre Endwerte; der Info-Dialog scrollt bei Platzmangel,
+    damit der Schließen-Knopf sichtbar bleibt.
+  - Einheitliche Leerzustände für Radio, Podcasts, Playlists und Warteschlange mit Icon, Titel,
+    Text und Aktionen. Die Sammlungsaktionen der Seitenleiste lassen sich über „Sammlung“
+    ein- und ausklappen (standardmäßig eingeklappt).
+  - Schriftgrößen um 1 px erhöht; die Seitenleiste ist auf 252 px verbreitert.
+- **Verbesserungen**:
+  - Tests: 160 Testfälle inklusive Restdauer der Warteschlange; der QML-Smoke-Test deckt weiter
+    alle acht Seiten ab. Die Screenshots zeigen 0.9.9.
+
 ## 0.9.8
 - **Fehlerbehebungen**:
   - MPRIS: Die D-Bus-Schnittstelle wird jetzt auch vom Executable registriert. Dort fehlte

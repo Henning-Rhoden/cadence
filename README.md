@@ -302,9 +302,14 @@ Commits gepinnt; FFmpeg, TagLib, libsecret-1 und SQLite kommen aus dem System.
 
 ## Installieren und paketieren
 
-Auf der [Release-Seite](https://github.com/Henning-Rhoden/cadence/releases/latest) liegt das
-AppImage `Cadence-<Version>-x86_64.AppImage` für x86_64 bereit. Es enthält Qt 6 und die
-benötigten Bibliotheken. Herunterladen, ausführbar machen und starten:
+Auf der [Release-Seite](https://github.com/Henning-Rhoden/cadence/releases/latest) liegen zwei
+Dateien für x86_64 bereit:
+
+- `Cadence-<Version>-x86_64.AppImage` – enthält Qt 6 und die benötigten Bibliotheken.
+- `cadence-<Version>-linux-x86_64` – Release-Binary; benötigt Qt 6.8+ und die
+  Systembibliotheken (FFmpeg, TagLib, SQLite, QtKeychain).
+
+AppImage herunterladen, ausführbar machen und starten:
 
 ```bash
 chmod +x Cadence-<Version>-x86_64.AppImage

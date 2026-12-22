@@ -294,9 +294,14 @@ miniaudio, Catch2, ECM and QtKeychain are pinned to fixed commits via
 
 ## Install and package
 
-The [release page](https://github.com/Henning-Rhoden/cadence/releases/latest) offers the
-AppImage `Cadence-<version>-x86_64.AppImage` for x86_64. It includes Qt 6 and the required
-libraries. Download it, make it executable and start it:
+The [release page](https://github.com/Henning-Rhoden/cadence/releases/latest) offers two files
+for x86_64:
+
+- `Cadence-<version>-x86_64.AppImage` – includes Qt 6 and the required libraries.
+- `cadence-<version>-linux-x86_64` – release binary; requires Qt 6.8+ and the system
+  libraries (FFmpeg, TagLib, SQLite, QtKeychain).
+
+Download the AppImage, make it executable and start it:
 
 ```bash
 chmod +x Cadence-<version>-x86_64.AppImage

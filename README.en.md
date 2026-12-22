@@ -19,6 +19,13 @@
 <p align="center">Created by <strong>Henning Rhoden (Henne)</strong> – design &amp; development.</p>
 
 <p align="center">
+  <a href="https://github.com/Henning-Rhoden/cadence/releases/latest">Download</a>
+  · <a href="https://github.com/Henning-Rhoden/cadence">GitHub repository</a>
+  · <a href="https://github.com/Henning-Rhoden/cadence/issues">Issues</a>
+  · <a href="CHANGELOG.en.md">Changelog</a>
+</p>
+
+<p align="center">
   <a href="docs/screenshots/en/now-playing.png"><img src="docs/screenshots/thumbs/en/now-playing.png" width="800" alt="Now playing"></a>
 </p>
 
@@ -286,6 +293,17 @@ miniaudio, Catch2, ECM and QtKeychain are pinned to fixed commits via
 | `CADENCE_ENABLE_TEST_HOOKS` | `OFF` | Build test and screenshot hooks (smoke/CI) |
 
 ## Install and package
+
+The [release page](https://github.com/Henning-Rhoden/cadence/releases/latest) offers the
+AppImage `Cadence-<version>-x86_64.AppImage` for x86_64. It includes Qt 6 and the required
+libraries. Download it, make it executable and start it:
+
+```bash
+chmod +x Cadence-<version>-x86_64.AppImage
+./Cadence-<version>-x86_64.AppImage
+```
+
+Build and package it yourself:
 
 ```bash
 DESTDIR=/tmp/cadence-root cmake --install build/release --prefix /usr

@@ -19,6 +19,13 @@
 <p align="center">Von <strong>Henning Rhoden (Henne)</strong> – Design &amp; Entwicklung.</p>
 
 <p align="center">
+  <a href="https://github.com/Henning-Rhoden/cadence/releases/latest">Download</a>
+  · <a href="https://github.com/Henning-Rhoden/cadence">GitHub-Repository</a>
+  · <a href="https://github.com/Henning-Rhoden/cadence/issues">Issues</a>
+  · <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+<p align="center">
   <a href="docs/screenshots/now-playing.png"><img src="docs/screenshots/thumbs/now-playing.png" width="800" alt="Wiedergabe"></a>
 </p>
 
@@ -294,6 +301,17 @@ Commits gepinnt; FFmpeg, TagLib, libsecret-1 und SQLite kommen aus dem System.
 | `CADENCE_ENABLE_TEST_HOOKS` | `OFF` | Test- und Screenshot-Hooks (Smoke/CI) einbauen |
 
 ## Installieren und paketieren
+
+Auf der [Release-Seite](https://github.com/Henning-Rhoden/cadence/releases/latest) liegt das
+AppImage `Cadence-<Version>-x86_64.AppImage` für x86_64 bereit. Es enthält Qt 6 und die
+benötigten Bibliotheken. Herunterladen, ausführbar machen und starten:
+
+```bash
+chmod +x Cadence-<Version>-x86_64.AppImage
+./Cadence-<Version>-x86_64.AppImage
+```
+
+Selbst bauen und paketieren:
 
 ```bash
 DESTDIR=/tmp/cadence-root cmake --install build/release --prefix /usr

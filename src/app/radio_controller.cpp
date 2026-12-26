@@ -286,8 +286,23 @@ void RadioController::startRequest(quint64 generation, const QString& query, con
 void RadioController::loadFavorites() {
     QSettings s;
     const auto doc = QJsonDocument::fromJson(s.value(QStringLiteral("radio/favorites")).toByteArray());
-    favorites_ = doc.array().toVariantList();
-    emit favoritesChanged();
+    const QVariantList stored = doc.array().toVariantList();
+    favorites_.clear();
+    for (const auto& value : stored) {
+        QVariantMap station = value.toMap();
+        const QString url = station.value(QStringLiteral("url")).toString().trimmed();
+        if (!isHttpStream(url))
+            continue;
+        station.insert(QStringLiteral("url"), url);
+        favorites_.append(station);
+    }
+    constexpr qsizetype kMaxFavorites = 200;
+    while (favorites_.size() > kMaxFavorites)
+        favorites_.removeFirst();
+    if (favorites_.size() != stored.size())
+        saveFavorites();
+    else
+        emit favoritesChanged();
 }
 
 void RadioController::saveFavorites() {
@@ -306,8 +321,8 @@ bool RadioController::isFavorite(const QVariantMap& station) const {
 }
 
 void RadioController::toggleFavorite(const QVariantMap& station) {
-    const QString url = station.value(QStringLiteral("url")).toString();
-    if (url.isEmpty())
+    const QString url = station.value(QStringLiteral("url")).toString().trimmed();
+    if (!isHttpStream(url))
         return;
     for (int i = 0; i < favorites_.size(); ++i) {
         if (favorites_[i].toMap().value(QStringLiteral("url")).toString() == url) {
@@ -319,7 +334,9 @@ void RadioController::toggleFavorite(const QVariantMap& station) {
     constexpr qsizetype kMaxFavorites = 200;
     if (favorites_.size() >= kMaxFavorites)
         favorites_.removeFirst();
-    favorites_.append(station);
+    QVariantMap favourite = station;
+    favourite.insert(QStringLiteral("url"), url);
+    favorites_.append(favourite);
     saveFavorites();
 }
 

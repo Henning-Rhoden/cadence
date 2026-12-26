@@ -167,19 +167,27 @@ void OnlineMetadata::downloadCover(const QString& releaseId) {
             emit failed(tr("Cover ist zu groß"));
             return;
         }
-        const QString dir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
-        QDir().mkpath(dir);
+        // Keep downloaded covers in Cadence's per-user cache, never in the shared temp
+        // directory where a predictable name could be pre-created as a symlink.
+        QString base = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+        if (base.isEmpty())
+            base = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+        const QString dir = QDir(base).filePath(QStringLiteral("covers"));
         QString safeId = releaseId;
         safeId.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9-]")), QStringLiteral("_"));
         const QString file = QDir(dir).filePath(QStringLiteral("cadence-cover-%1.jpg").arg(safeId));
-        if (!lastCoverFile_.isEmpty() && lastCoverFile_ != file)
-            QFile::remove(lastCoverFile_);
-        QFile f(file);
-        if (!f.open(QIODevice::WriteOnly) || f.write(*coverData) <= 0) {
+        if (dir.isEmpty() || !QDir().mkpath(dir)) {
             emit failed(tr("Cover konnte nicht gespeichert werden"));
             return;
         }
-        f.close();
+        QSaveFile f(file);
+        if (!f.open(QIODevice::WriteOnly) || f.write(*coverData) != coverData->size() || !f.commit()) {
+            f.cancelWriting();
+            emit failed(tr("Cover konnte nicht gespeichert werden"));
+            return;
+        }
+        if (!lastCoverFile_.isEmpty() && lastCoverFile_ != file)
+            QFile::remove(lastCoverFile_);
         lastCoverFile_ = file;
         emit coverReady(file);
     });

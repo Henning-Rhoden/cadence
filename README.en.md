@@ -366,7 +366,7 @@ cmake --build build/asan && ctest --test-dir build/asan
 cmake --preset tsan && cmake --build --preset tsan && ctest --test-dir build/tsan
 ```
 
-There are currently 159 Catch2 test cases; they cover the core, the app layer and QML-facing
+There are currently 166 Catch2 test cases; they cover the core, the app layer and QML-facing
 controllers.
 
 The UI can load without a display:

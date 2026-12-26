@@ -4,6 +4,24 @@
 
 All released versions of Cadence and their changes, newest first.
 
+## 0.9.12
+- **Bug fixes**:
+  - ListenBrainz: listens added while a flush request is in flight stay queued even when the
+    queue limit evicted older entries.
+  - Podcasts: episode and subscription URLs must be HTTP(S); invalid feed items and stored
+    subscriptions are dropped.
+  - Radio: favourites require a valid HTTP(S) stream URL; damaged entries are removed on load.
+  - EQ: a newly saved custom preset is immediately persisted as the active preset, even without
+    applying it afterwards.
+  - Settings: NaN/infinity values from a damaged configuration fall back to safe defaults.
+  - Cover download: covers are stored in the user cache and written atomically instead of using
+    a predictable name in the shared temp directory.
+  - Tag writing: symlinked files edit the target and keep the symlink in place.
+  - Library watcher: removed roots are not re-watched after a background collection finishes.
+- **Docs and tests**: test count in README and architecture corrected to 166; new tests for the
+  queue acknowledgement, URL validation, preset persistence, non-finite settings and symlink tags.
+  Screenshots show version number 0.9.12.
+
 ## 0.9.11
 - **Interaction**:
   - Duplicates dialog: the entries are reachable with Tab; Up/Down moves to the next row,

@@ -352,6 +352,7 @@ bool PlayerController::saveEqPreset(const QString& rawName) {
         it->bands[static_cast<std::size_t>(i)] = static_cast<qreal>(eqBands_[static_cast<std::size_t>(i)]);
     saveCustomEqPresets();
     eqPreset_ = name;
+    scheduleSettingsSave();
     emit eqChanged();
     return true;
 }

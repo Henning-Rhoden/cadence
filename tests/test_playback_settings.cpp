@@ -125,4 +125,18 @@ TEST_CASE("PlaybackSettings clamps damaged or hand-edited values") {
     REQUIRE(in.theme == 0);
     REQUIRE(in.appIcon == kAppIconCount - 1);
     REQUIRE(in.uiScale == 0.8);
+
+    // NaN/infinity from a damaged config file fall back to the defaults instead of reaching the
+    // audio callback as non-finite gain.
+    {
+        QSettings s;
+        s.setValue(QStringLiteral("audio/volume"), QStringLiteral("nan"));
+        s.setValue(QStringLiteral("audio/replayGainPreamp"), QStringLiteral("-inf"));
+        s.setValue(QStringLiteral("audio/eqBand4"), QStringLiteral("inf"));
+        s.sync();
+    }
+    const PlaybackSettings nonFinite = PlaybackSettings::load();
+    REQUIRE(nonFinite.volume == Catch::Approx(0.8));
+    REQUIRE(nonFinite.replayGainPreamp == 0.0);
+    REQUIRE(nonFinite.eqBands[4] == 0.0);
 }

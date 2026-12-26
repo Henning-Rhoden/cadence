@@ -143,6 +143,23 @@ TEST_CASE("PlayerController saves, applies and deletes custom EQ presets") {
     REQUIRE(p.eqPresets().contains(QStringLiteral("Flat")));
 }
 
+TEST_CASE("PlayerController saving a custom EQ preset persists the active preset") {
+    ensureApp();
+    PlayerController p;
+    QSettings settings;
+    settings.remove(QStringLiteral("eq/customPresets"));
+    settings.remove(QStringLiteral("audio/eqPreset"));
+    p.deleteEqPreset(QStringLiteral("SaveActive"));
+    p.setEqBand(0, 2.5);
+    REQUIRE(p.saveEqPreset(QStringLiteral("SaveActive")));
+    REQUIRE(p.eqPreset() == QStringLiteral("SaveActive"));
+    // saveEqPreset itself must schedule the settings write; no applyEqPreset in between.
+    REQUIRE(waitFor([&settings] {
+        return settings.value(QStringLiteral("audio/eqPreset")).toString() == QStringLiteral("SaveActive");
+    }));
+    p.deleteEqPreset(QStringLiteral("SaveActive"));
+}
+
 TEST_CASE("PlayerController deleting the active EQ preset clears the stored preset") {
     ensureApp();
     PlayerController p;

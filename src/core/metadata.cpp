@@ -683,20 +683,30 @@ std::filesystem::path tempPathFor(const std::filesystem::path& file) {
 std::expected<void, TagWriteError> writeTrackTags(const std::filesystem::path& file,
                                                   const TagEditFields& fields) {
     std::error_code ec;
-    if (!std::filesystem::is_regular_file(file, ec))
+    // Edit the target of a symlink, not the link itself: renaming over `file` would otherwise
+    // replace the symlink with a regular copy and leave the linked file untouched.
+    auto target = file;
+    if (std::filesystem::is_symlink(file, ec)) {
+        if (ec)
+            return std::unexpected(TagWriteError{TagWriteErrorCode::NotFound, file.string()});
+        target = std::filesystem::canonical(file, ec);
+        if (ec)
+            return std::unexpected(TagWriteError{TagWriteErrorCode::NotFound, file.string()});
+    }
+    if (!std::filesystem::is_regular_file(target, ec))
         return std::unexpected(TagWriteError{TagWriteErrorCode::NotFound, file.string()});
 
     // Work on a copy in the same folder and rename it over the original at the end: a crash,
     // power loss or full disk while TagLib rewrites the file leaves the original intact.
-    const auto tmp = tempPathFor(file);
+    const auto tmp = tempPathFor(target);
     std::error_code copyEc;
-    std::filesystem::copy_file(file, tmp, std::filesystem::copy_options::overwrite_existing, copyEc);
+    std::filesystem::copy_file(target, tmp, std::filesystem::copy_options::overwrite_existing, copyEc);
     if (copyEc) {
         std::error_code rmEc;
         std::filesystem::remove(tmp, rmEc);
         return std::unexpected(TagWriteError{TagWriteErrorCode::TempFailed, file.string()});
     }
-    const auto perms = std::filesystem::status(file, copyEc).permissions();
+    const auto perms = std::filesystem::status(target, copyEc).permissions();
     if (!copyEc)
         std::filesystem::permissions(tmp, perms, copyEc);
     auto cleanup = [&tmp] {
@@ -768,7 +778,7 @@ std::expected<void, TagWriteError> writeTrackTags(const std::filesystem::path& f
     }
 
     std::error_code renameEc;
-    std::filesystem::rename(tmp, file, renameEc);
+    std::filesystem::rename(tmp, target, renameEc);
     if (renameEc) {
         cleanup();
         return std::unexpected(TagWriteError{TagWriteErrorCode::SaveFailed, file.string()});

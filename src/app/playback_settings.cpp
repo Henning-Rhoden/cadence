@@ -3,14 +3,20 @@
 #include "app_icon.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <type_traits>
 
 namespace cadence {
 
 namespace {
 template <typename T>
 T clamped(QSettings& s, const char* key, T fallback, T low, T high) {
-    return std::clamp(static_cast<T>(s.value(QString::fromLatin1(key), fallback).template value<T>()), low,
-                      high);
+    T value = static_cast<T>(s.value(QString::fromLatin1(key), fallback).template value<T>());
+    if constexpr (std::is_floating_point_v<T>) {
+        if (!std::isfinite(value))
+            value = fallback;
+    }
+    return std::clamp(value, low, high);
 }
 } // namespace
 

@@ -513,7 +513,7 @@ erwarteten Band, Bass vor Höhen, Auslaufen in Stille) und das Veröffentlichen 
 (`LIMIT/OFFSET`, Wildcard-Escaping), der `removeMissing`-Sweep mit Keep-Liste und ein
 Crossfade-Fall, in dem `setNext` einen laufenden Übergang nicht neu startet. Dazu kommen der
 exakte Album-/Künstler-Drilldown samt Disc-/Track-Reihenfolge, die Albuminterpret-/Kommentar-
-Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 162 Testfälle. Dazu kommen Tests für die Ordnerabfragen und die Ordneransicht des Modells,
+Suche, Root-Filter in allen Aggregaten, die Playlist-Suche, der CUE-Parser (quoted/unquoted FILE, relative Pfade, Dedupe, Track-Titel-Abgrenzung) und ein CUE-Import als echte Playlist. Insgesamt 166 Testfälle. Dazu kommen Tests für die Ordnerabfragen und die Ordneransicht des Modells,
 die Dubletten-Gruppierung, Podcast-Dauerformate und Fortschritt/Gehört-Status, eigene EQ-Presets
 (inklusive Neustart-Persistenz) und den Wellenform-Cache auf Datenträger. Neu sind Tests für den `LibraryWatcher` (verschachtelte Ordner,
 Symlink-Schleifen) und den Crossfade-Übergang vor dem Titelende. Neu in 0.9.1 sind Tests für die
@@ -562,7 +562,7 @@ spät im Zeitfenster, Mausbewegung, Druck und Loslassen sind getrennte Schritte,
 folgen nach dem Klick, damit die Eingaben unter xcb zuverlässig ankommen; `CADENCE_SMOKE_KEYS`
 kennt dafür `Pause` (400 ms Pause, etwa für ein Popup, das per Taste öffnet und erst Fokus
 bekommen muss). Pillow prüft, dass sich das Bild sichtbar ändert, und nennt die Pixelzahl je
-Paar, damit die Schwellen nicht knapp werden. Auf dem CI-Renderer (Stand 0.9.11) lagen die Werte
+Paar, damit die Schwellen nicht knapp werden. Auf dem CI-Renderer (Stand 0.9.12) lagen die Werte
 bei etwa 9.500 (Sammlungskopf), 68.500 (leere Warteschlange), 84.700 (Sortiermenü), 121.300
 (Playlist-Auswahl), 1,17 Mio. (Neue Playlist) und 1,23 Mio. (Smart-Regel, Duplikate-Dialog); das
 Geräte-Popup änderte auf dem Runner ohne Audiogeräte nur rund 290 Pixel (Schwelle 50, sonst
@@ -629,7 +629,7 @@ gemessen, zeigt also das tatsächlich hörbare Signal. Wird das aktive eigene Pr
 leert `deleteEqPreset()` `eqPreset_` und plant sofort den Settings-Save, damit
 `audio/eqPreset` nicht veraltet in `QSettings` stehen bleibt.
 
-## Bekannte Grenzen (Stand 0.9.11)
+## Bekannte Grenzen (Stand 0.9.12)
 
 - `PlayerController` bleibt eine breite QML-Fassade (nach Themen in `player_*.cpp` geteilt); die
   vielen `Q_INVOKABLE`-Methoden sind Teil der QML-API.

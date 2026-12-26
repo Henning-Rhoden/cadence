@@ -83,6 +83,12 @@ QString plain(const QString& html) {
     return out.simplified();
 }
 
+bool isHttpUrl(const QString& value) {
+    const QUrl url(value.trimmed());
+    return url.isValid() && !url.host().isEmpty() &&
+           (url.scheme() == QLatin1String("http") || url.scheme() == QLatin1String("https"));
+}
+
 /// Parses "HH:MM:SS", "MM:SS" or plain seconds (RSS feeds use all three) into milliseconds.
 qint64 parseDurationMs(const QString& text) {
     const QString trimmed = text.trimmed();
@@ -176,8 +182,8 @@ void PodcastController::search(const QString& query) {
         results_.clear();
         for (const auto& value : arr) {
             const auto o = value.toObject();
-            const QString feed = o.value(QStringLiteral("feedUrl")).toString();
-            if (feed.isEmpty())
+            const QString feed = o.value(QStringLiteral("feedUrl")).toString().trimmed();
+            if (!isHttpUrl(feed))
                 continue;
             QVariantMap m;
             m.insert(QStringLiteral("id"), o.value(QStringLiteral("collectionId")).toVariant());
@@ -198,10 +204,21 @@ void PodcastController::search(const QString& query) {
 
 void PodcastController::loadSubscriptions() {
     QSettings s;
-    subscriptions_ = QJsonDocument::fromJson(s.value(QStringLiteral("podcasts/subscriptions")).toByteArray())
-                         .array()
-                         .toVariantList();
-    emit subscriptionsChanged();
+    const QVariantList stored =
+        QJsonDocument::fromJson(s.value(QStringLiteral("podcasts/subscriptions")).toByteArray())
+            .array()
+            .toVariantList();
+    subscriptions_.clear();
+    for (const auto& value : stored) {
+        const QVariantMap podcast = value.toMap();
+        if (!isHttpUrl(podcast.value(QStringLiteral("feedUrl")).toString()))
+            continue;
+        subscriptions_.append(podcast);
+    }
+    if (subscriptions_.size() != stored.size())
+        saveSubscriptions();
+    else
+        emit subscriptionsChanged();
 }
 
 void PodcastController::saveSubscriptions() {
@@ -220,8 +237,8 @@ bool PodcastController::isSubscribed(const QVariantMap& podcast) const {
 }
 
 void PodcastController::toggleSubscription(const QVariantMap& podcast) {
-    const QString feed = podcast.value(QStringLiteral("feedUrl")).toString();
-    if (feed.isEmpty())
+    const QString feed = podcast.value(QStringLiteral("feedUrl")).toString().trimmed();
+    if (!isHttpUrl(feed))
         return;
     for (int i = 0; i < subscriptions_.size(); ++i) {
         if (subscriptions_[i].toMap().value(QStringLiteral("feedUrl")).toString() == feed) {
@@ -250,8 +267,8 @@ void PodcastController::openFeedUrl(const QString& feedUrl, const QString& title
         setLoading(false);
         return;
     }
-    const QUrl url(feedUrl);
-    if (!url.isValid() || (url.scheme() != QLatin1String("http") && url.scheme() != QLatin1String("https"))) {
+    const QUrl url(feedUrl.trimmed());
+    if (!isHttpUrl(feedUrl)) {
         setLoading(false);
         error_ = tr("Ungültige Feed-Adresse");
         emit resultsChanged();
@@ -511,20 +528,25 @@ void PodcastController::parseFeed(const QByteArray& data) {
                 continue;
             if (name == QLatin1String("enclosure")) {
                 const auto attrs = xml.attributes();
-                current.insert(QStringLiteral("url"), attrs.value(QStringLiteral("url")).toString());
-                current.insert(QStringLiteral("type"), attrs.value(QStringLiteral("type")).toString());
-                current.insert(QStringLiteral("size"), attrs.value(QStringLiteral("length")).toString());
+                const QString url = attrs.value(QStringLiteral("url")).toString().trimmed();
+                // Never hand a file:// or other local URL from an untrusted feed to the player.
+                if (isHttpUrl(url)) {
+                    current.insert(QStringLiteral("url"), url);
+                    current.insert(QStringLiteral("type"), attrs.value(QStringLiteral("type")).toString());
+                    current.insert(QStringLiteral("size"), attrs.value(QStringLiteral("length")).toString());
+                }
                 continue;
             }
             if (name == QLatin1String("link")) {
                 const auto attrs = xml.attributes();
-                const QString href = attrs.value(QStringLiteral("href")).toString();
+                const QString href = attrs.value(QStringLiteral("href")).toString().trimmed();
                 if (!href.isEmpty()) {
                     // Atom: <link rel="enclosure" href="..."/> is the audio URL; an alternate
                     // link is only a fallback when no enclosure has been seen yet.
                     const bool enclosure =
                         attrs.value(QStringLiteral("rel")).toString() == QLatin1String("enclosure");
-                    if (enclosure || current.value(QStringLiteral("url")).toString().isEmpty()) {
+                    if (isHttpUrl(href) &&
+                        (enclosure || current.value(QStringLiteral("url")).toString().isEmpty())) {
                         current.insert(QStringLiteral("url"), href);
                         if (!attrs.value(QStringLiteral("type")).toString().isEmpty())
                             current.insert(QStringLiteral("type"),
@@ -543,7 +565,7 @@ void PodcastController::parseFeed(const QByteArray& data) {
         } else if (xml.isEndElement()) {
             const QString name = xml.name().toString().toLower();
             if (name == QLatin1String("item") || name == QLatin1String("entry")) {
-                if (!current.value(QStringLiteral("url")).toString().isEmpty())
+                if (isHttpUrl(current.value(QStringLiteral("url")).toString()))
                     episodes_.append(current);
                 inItem = false;
                 current.clear();
@@ -571,8 +593,11 @@ void PodcastController::parseFeed(const QByteArray& data) {
                 current.insert(QStringLiteral("description"),
                                current.value(QStringLiteral("description")).toString() + text);
             else if (field == QLatin1String("link") &&
-                     current.value(QStringLiteral("url")).toString().isEmpty())
-                current.insert(QStringLiteral("url"), text.trimmed());
+                     current.value(QStringLiteral("url")).toString().isEmpty()) {
+                const QString link = text.trimmed();
+                if (isHttpUrl(link))
+                    current.insert(QStringLiteral("url"), link);
+            }
         }
     }
     for (auto& episode : episodes_) {

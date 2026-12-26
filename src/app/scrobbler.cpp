@@ -215,6 +215,31 @@ QJsonArray Scrobbler::appendPending(const QJsonArray& pending, const QJsonObject
     return out;
 }
 
+QJsonArray Scrobbler::removeSentBatch(const QJsonArray& pending, const QJsonArray& sent) {
+    // While a flush is in flight the queue can only append and drop from the front. The part
+    // of the acknowledged batch that is still queued is therefore a prefix of `pending` and a
+    // suffix of `sent`; find the longest such overlap and keep everything after it.
+    qsizetype acknowledged = 0;
+    for (qsizetype keep = std::min(pending.size(), sent.size()); keep > 0; --keep) {
+        bool matches = true;
+        const qsizetype sentStart = sent.size() - keep;
+        for (qsizetype i = 0; i < keep; ++i) {
+            if (pending.at(i) != sent.at(sentStart + i)) {
+                matches = false;
+                break;
+            }
+        }
+        if (matches) {
+            acknowledged = keep;
+            break;
+        }
+    }
+    QJsonArray remaining;
+    for (qsizetype i = acknowledged; i < pending.size(); ++i)
+        remaining.append(pending.at(i));
+    return remaining;
+}
+
 QJsonObject Scrobbler::buildPendingPayload(const QJsonArray& pending) {
     QJsonObject body;
     body.insert(QStringLiteral("listen_type"), QStringLiteral("imported"));
@@ -283,22 +308,20 @@ void Scrobbler::flushPending() {
     if (flushing_ || pending_.isEmpty() || !configured())
         return;
     flushing_ = true;
-    const qsizetype batchSize = pending_.size();
+    const QJsonArray sent = pending_;
     auto* reply =
-        net_.post(request(), QJsonDocument(buildPendingPayload(pending_)).toJson(QJsonDocument::Compact));
-    connect(reply, &QNetworkReply::finished, this, [this, reply, batchSize] {
+        net_.post(request(), QJsonDocument(buildPendingPayload(sent)).toJson(QJsonDocument::Compact));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, sent] {
         reply->deleteLater();
         flushing_ = false;
         if (reply->error() == QNetworkReply::NoError) {
-            // Keep listens that were queued while this request was in flight.
-            const qsizetype removeCount = std::min(batchSize, pending_.size());
-            QJsonArray remaining;
-            for (qsizetype i = removeCount; i < pending_.size(); ++i)
-                remaining.append(pending_.at(i));
-            pending_ = remaining;
+            // Keep listens that were queued while this request was in flight; the cap may
+            // already have evicted some of the acknowledged batch from the front.
+            const qsizetype before = pending_.size();
+            pending_ = removeSentBatch(pending_, sent);
             savePending();
-            const int sent = static_cast<int>(removeCount);
-            status_ = tr("%1 gescrobbelte Titel nachgesendet").arg(sent);
+            const int removed = static_cast<int>(before - pending_.size());
+            status_ = tr("%1 gescrobbelte Titel nachgesendet").arg(removed);
             emit statusChanged();
             return;
         }

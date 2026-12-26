@@ -4,6 +4,28 @@
 
 Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuerst.
 
+## 0.9.12
+- **Fehlerbehebungen**:
+  - ListenBrainz: Beim Nachsenden bleiben Listens erhalten, die während der laufenden Anfrage
+    hinzukamen, auch wenn das Queue-Limit ältere Einträge verdrängt hat.
+  - Podcasts: Folgen- und Abo-Adressen werden nur noch als HTTP(S)-URLs akzeptiert; ungültige
+    Feed-Einträge und gespeicherte Abos werden verworfen.
+  - Radio: Favoriten erfordern eine gültige HTTP(S)-Stream-Adresse; beschädigte Einträge werden
+    beim Laden entfernt.
+  - EQ: Ein neu gespeichertes eigenes Preset wird sofort als aktives Preset gespeichert, auch
+    ohne anschließendes Anwenden.
+  - Einstellungen: NaN/Infinity-Werte aus beschädigter Konfiguration fallen auf sichere
+    Standardwerte zurück.
+  - Cover-Download: Cover landen im Benutzer-Cache und werden atomar geschrieben, nicht mehr
+    unter vorhersehbarem Namen im gemeinsamen Temp-Verzeichnis.
+  - Tag-Schreiben: Bei symbolisch verlinkten Dateien wird das Ziel bearbeitet und der Symlink
+    bleibt erhalten.
+  - Bibliotheks-Watcher: Entfernte Wurzelordner werden nach einem laufenden Hintergrund-Scan
+    nicht erneut überwacht.
+- **Doku und Tests**: Testanzahl in README und Architektur auf 166 korrigiert; neue Tests für
+  Queue-Ack, URL-Prüfung, Preset-Persistenz, nicht-endliche Einstellungen und Symlink-Tags.
+  Screenshots zeigen die Versionsnummer 0.9.12.
+
 ## 0.9.11
 - **Bedienung**:
   - Duplikate-Dialog: Die Einträge sind per Tab erreichbar; Pfeil hoch/runter wechselt die Zeile,

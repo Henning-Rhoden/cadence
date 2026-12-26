@@ -156,6 +156,52 @@ TEST_CASE("PodcastController stores episode progress and marks episodes done") {
     clearPodcastSettings();
 }
 
+TEST_CASE("PodcastController drops episodes and subscriptions with non-http URLs") {
+    ensureApp();
+    clearPodcastSettings();
+    PodcastController pc;
+    const QByteArray rss = R"RSS(<?xml version="1.0"?>
+<rss version="2.0"><channel><title>Show</title>
+<item><title>Local</title><enclosure url="file:///etc/passwd" type="audio/mpeg"/></item>
+<item><title>Script</title><enclosure url="javascript:alert(1)" type="audio/mpeg"/></item>
+<item><title>Relative</title><enclosure url="/relative.mp3" type="audio/mpeg"/></item>
+<item><title>Good</title><enclosure url="https://example.com/good.mp3" type="audio/mpeg"/></item>
+</channel></rss>)RSS";
+    pc.parseFeed(rss);
+    REQUIRE(pc.episodes().size() == 1);
+    REQUIRE(pc.episodes().at(0).toMap().value(QStringLiteral("url")).toString() ==
+            QStringLiteral("https://example.com/good.mp3"));
+
+    const QByteArray atom = R"ATOM(<?xml version="1.0"?>
+<feed xmlns="http://www.w3.org/2005/Atom"><entry>
+  <title>Fallback</title>
+  <link rel="enclosure" href="file:///bad.mp3"/>
+  <link rel="alternate" href="https://example.com/page.mp3"/>
+</entry></feed>)ATOM";
+    pc.parseFeed(atom);
+    REQUIRE(pc.episodes().size() == 1);
+    REQUIRE(pc.episodes().at(0).toMap().value(QStringLiteral("url")).toString() ==
+            QStringLiteral("https://example.com/page.mp3"));
+
+    pc.toggleSubscription(QVariantMap{{QStringLiteral("feedUrl"), QStringLiteral("file:///feed.xml")}});
+    pc.toggleSubscription(
+        QVariantMap{{QStringLiteral("feedUrl"), QStringLiteral("https://example.com/feed.xml")}});
+    REQUIRE(pc.subscriptions().size() == 1);
+    REQUIRE(pc.subscriptions().at(0).toMap().value(QStringLiteral("feedUrl")).toString() ==
+            QStringLiteral("https://example.com/feed.xml"));
+
+    // A damaged stored list is cleaned on load as well.
+    QSettings s;
+    const QByteArray stored = R"([{"feedUrl":"file:///bad.xml"},{"feedUrl":"https://example.com/ok.xml"}])";
+    s.setValue(QStringLiteral("podcasts/subscriptions"), stored);
+    s.sync();
+    PodcastController reloaded;
+    REQUIRE(reloaded.subscriptions().size() == 1);
+    REQUIRE(reloaded.subscriptions().at(0).toMap().value(QStringLiteral("feedUrl")).toString() ==
+            QStringLiteral("https://example.com/ok.xml"));
+    clearPodcastSettings();
+}
+
 TEST_CASE("PodcastController rejects non-http feed URLs") {
     ensureApp();
     PodcastController pc;

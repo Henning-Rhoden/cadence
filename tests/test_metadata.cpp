@@ -154,6 +154,31 @@ TEST_CASE("writeTrackTags writes fields and embeds a cover in WAV") {
     std::filesystem::remove(audio);
 }
 
+TEST_CASE("writeTrackTags edits the target of a symlinked file and keeps the symlink") {
+    const auto tagDir = kDir / "symlink-tags";
+    std::filesystem::create_directories(tagDir);
+    const auto audio = tagDir / "real.wav";
+    const auto link = tagDir / "link.wav";
+    std::filesystem::rename(test::writeSineWav(1), audio);
+    std::error_code ec;
+    std::filesystem::create_symlink(audio, link, ec);
+    if (ec)
+        return; // symlinks unavailable on this platform
+
+    TagEditFields edit;
+    edit.title = "Linked Title";
+    REQUIRE(writeTrackTags(link, edit).has_value());
+    REQUIRE(std::filesystem::is_symlink(std::filesystem::symlink_status(link)));
+    const auto rec = readTrackRecord(audio);
+    REQUIRE(rec.has_value());
+    REQUIRE(rec->title == "Linked Title");
+    const auto viaLink = readTrackRecord(link);
+    REQUIRE(viaLink.has_value());
+    REQUIRE(viaLink->title == "Linked Title");
+    std::filesystem::remove(link, ec);
+    std::filesystem::remove(audio, ec);
+}
+
 TEST_CASE("writeTrackTags embeds and removes a cover in AIFF") {
     // Own subfolder: the shared kDir holds cover.png from another test, and readCoverBytes()
     // falls back to folder artwork, which would hide the removed embedded cover.

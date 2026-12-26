@@ -95,14 +95,33 @@ TEST_CASE("RadioController removes a favourite passed from its own list") {
     REQUIRE(reloaded.favorites().isEmpty());
 }
 
-TEST_CASE("RadioController ignores favourites without a stream URL") {
+TEST_CASE("RadioController ignores favourites without a valid HTTP stream URL") {
     ensureApp();
     const CleanRadioFavorites clean;
     RadioController c;
     c.toggleFavorite(QVariantMap{});
     c.toggleFavorite(QVariantMap{{QStringLiteral("name"), QStringLiteral("No URL")}});
     c.toggleFavorite(station("", "Empty URL"));
+    c.toggleFavorite(station("file:///etc/passwd", "Local"));
+    c.toggleFavorite(station("javascript:alert(1)", "Script"));
+    c.toggleFavorite(station("https://", "No host"));
     REQUIRE(c.favorites().isEmpty());
+
+    c.toggleFavorite(station("  https://example.org/ok  ", "Trimmed"));
+    REQUIRE(c.favorites().size() == 1);
+    REQUIRE(c.favorites().first().toMap().value(QStringLiteral("url")).toString() ==
+            QStringLiteral("https://example.org/ok"));
+
+    // A damaged stored list is cleaned when it is loaded.
+    QSettings s;
+    const QByteArray stored =
+        R"([{"url":"file:///bad","name":"Bad"},{"url":"https://example.org/ok","name":"Ok"}])";
+    s.setValue(QStringLiteral("radio/favorites"), stored);
+    s.sync();
+    RadioController reloaded;
+    REQUIRE(reloaded.favorites().size() == 1);
+    REQUIRE(reloaded.favorites().first().toMap().value(QStringLiteral("name")).toString() ==
+            QStringLiteral("Ok"));
 }
 
 TEST_CASE("RadioController caps stored favourites at 200 and drops the oldest") {

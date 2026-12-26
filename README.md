@@ -374,7 +374,7 @@ cmake --build build/asan && ctest --test-dir build/asan
 cmake --preset tsan && cmake --build --preset tsan && ctest --test-dir build/tsan
 ```
 
-Aktuell sind es 159 Catch2-Testfälle; sie decken Kern, App-Schicht und QML-nahe Controller ab.
+Aktuell sind es 166 Catch2-Testfälle; sie decken Kern, App-Schicht und QML-nahe Controller ab.
 
 Die Oberfläche lässt sich ohne Display laden:
 

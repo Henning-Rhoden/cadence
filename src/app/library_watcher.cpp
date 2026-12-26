@@ -60,7 +60,7 @@ LibraryWatcher::LibraryWatcher(QObject* parent) : QObject(parent), debounce_(thi
         const QString changed = QString::fromStdString(normalizedDir(path.toStdString()));
         QString root;
         for (const auto& r : roots_) {
-            const auto rootStd = r.toStdString();
+            const auto rootStd = normalizedDir(r.toStdString());
             const bool matches = changed.toStdString() == rootStd ||
                                  (rootStd == "/" ? changed.startsWith(u'/')
                                                  : changed.toStdString().starts_with(rootStd + "/"));
@@ -109,6 +109,19 @@ void LibraryWatcher::addWatches(const QStringList& dirs) {
     for (const QString& path : dirs) {
         if (existing.contains(path))
             continue;
+        // A root removed while its directory list was still being collected must not get
+        // its watches re-added when the worker finishes. With no roots set yet, keep the old
+        // behaviour for direct LibraryWatcher callers.
+        if (!roots_.isEmpty()) {
+            const auto normalized = normalizedDir(path.toStdString());
+            const bool underRoot = std::ranges::any_of(roots_, [&](const QString& root) {
+                const auto rootStd = normalizedDir(root.toStdString());
+                return normalized == rootStd ||
+                       (rootStd == "/" ? normalized.starts_with('/') : normalized.starts_with(rootStd + "/"));
+            });
+            if (!underRoot)
+                continue;
+        }
         if (existing.size() >= kMaxWatchDirs)
             break;
         if (watcher_.addPath(path)) {

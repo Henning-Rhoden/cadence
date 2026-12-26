@@ -55,6 +55,9 @@ class Scrobbler : public QObject {
                                     const QString& album, qint64 durationMs, qint64 listenedAtSecs);
     /// Appends a listen and drops the oldest entries above `maxItems`.
     static QJsonArray appendPending(const QJsonArray& pending, const QJsonObject& listen, int maxItems);
+    /// Removes only the listens that were part of an acknowledged flush batch. Listens added
+    /// while the request was in flight stay queued, even when the cap already evicted old ones.
+    static QJsonArray removeSentBatch(const QJsonArray& pending, const QJsonArray& sent);
     /// Builds the "imported" payload for queued listens.
     static QJsonObject buildPendingPayload(const QJsonArray& pending);
     /// Result of the ListenBrainz validate-token answer. Public for unit tests.

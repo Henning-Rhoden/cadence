@@ -4,6 +4,11 @@
 
 All released versions of Cadence and their changes, newest first.
 
+## 0.9.13
+- **Maintenance release**: version number raised to 0.9.13; no functional changes compared to
+  0.9.12.
+- **Docs and tests**: screenshots show version number 0.9.13; test count remains 166.
+
 ## 0.9.12
 - **Bug fixes**:
   - ListenBrainz: listens added while a flush request is in flight stay queued even when the

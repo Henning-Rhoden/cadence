@@ -4,6 +4,11 @@
 
 Alle veröffentlichten Versionen von Cadence mit ihren Änderungen, neueste zuerst.
 
+## 0.9.13
+- **Wartungsrelease**: Versionsnummer auf 0.9.13 angehoben; keine funktionalen Änderungen
+  gegenüber 0.9.12.
+- **Doku und Tests**: Screenshots zeigen die Versionsnummer 0.9.13; Testanzahl unverändert 166.
+
 ## 0.9.12
 - **Fehlerbehebungen**:
   - ListenBrainz: Beim Nachsenden bleiben Listens erhalten, die während der laufenden Anfrage
